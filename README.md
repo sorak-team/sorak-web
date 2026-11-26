@@ -60,21 +60,26 @@ sorak-web/
 ### Installation & Setup
 
 1. Clone the repository and enter the directory:
+
    ```bash
    git clone https://github.com/sorak-team/sorak-web.git
    cd sorak-web
    ```
 
 2. Configure environment variables:
+
    ```bash
    cp .env.example .env
    ```
+
    Set the API backend URL:
+
    ```env
    VITE_API_URL=http://localhost:3000/api
    ```
 
 3. Install dependencies:
+
    ```bash
    npm install
    ```
@@ -98,8 +103,8 @@ The application will run locally at `http://localhost:5173`.
 
 Use the following accounts (password: `Sorak@2026`) to access different role views:
 
-| Role | Username | Accessible View |
-| :--- | :--- | :--- |
-| Principal / Admin | `ADMIN01` | Management dashboard, academic years, class transfers |
-| Teacher | `CB24001` | Attendance, routine timetable, lesson plans, health logs |
-| Parent | `HS26001` | Parent portal timeline, leave requests, pickup delegation |
+| Role              | Username  | Accessible View                                           |
+| :---------------- | :-------- | :-------------------------------------------------------- |
+| Principal / Admin | `ADMIN01` | Management dashboard, academic years, class transfers     |
+| Teacher           | `CB24001` | Attendance, routine timetable, lesson plans, health logs  |
+| Parent            | `HS26001` | Parent portal timeline, leave requests, pickup delegation |
