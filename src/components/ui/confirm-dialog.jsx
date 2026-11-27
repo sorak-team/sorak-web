@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { create } from 'zustand';
+import i18n from '@/shared/lib/i18n';
 import {
   Dialog,
   DialogContent,
@@ -9,22 +10,21 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, HelpCircle } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 
 export const useConfirmDialogStore = create((set) => ({
   isOpen: false,
-  title: 'Xác nhận',
+  title: i18n.t('common.confirm', 'Xác nhận'),
   description: '',
-  confirmText: 'Xác nhận',
-  cancelText: 'Hủy',
+  confirmText: i18n.t('common.confirm', 'Xác nhận'),
+  cancelText: i18n.t('common.cancel', 'Hủy'),
   variant: 'destructive', // 'destructive' | 'default'
   resolve: null,
   open: ({
-    title = 'Xác nhận',
+    title = i18n.t('common.confirm', 'Xác nhận'),
     description = '',
-    confirmText = 'Xác nhận',
-    cancelText = 'Hủy',
+    confirmText = i18n.t('common.confirm', 'Xác nhận'),
+    cancelText = i18n.t('common.cancel', 'Hủy'),
     variant = 'destructive',
   } = {}) =>
     new Promise((resolve) => {
@@ -63,68 +63,52 @@ export const confirmDialog = (opts) => {
 };
 
 export function ConfirmDialogContainer() {
-  const {
-    isOpen,
-    title,
-    description,
-    confirmText,
-    cancelText,
-    variant,
-    confirm,
-    cancel,
-  } = useConfirmDialogStore();
+  const { isOpen, title, description, confirmText, cancelText, variant, confirm, cancel } =
+    useConfirmDialogStore();
 
   const isDestructive = variant === 'destructive';
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && cancel()}>
       <DialogContent
-        className="w-[92vw] max-w-[440px] p-6 rounded-none border border-border bg-card shadow-2xl text-foreground select-none"
+        className="w-[92vw] max-w-[400px] p-5 gap-0 rounded-none border border-border bg-card shadow-2xl text-foreground select-none"
         data-name="Dialog · Confirm Action"
       >
-        <DialogHeader className="space-y-2">
-          <div className="flex items-center gap-3">
-            {isDestructive ? (
-              <div className="w-8 h-8 rounded-full bg-destructive/10 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-4 h-4 text-destructive" />
-              </div>
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                <HelpCircle className="w-4 h-4 text-primary" />
-              </div>
+        <DialogHeader className="pb-3 border-b border-border/60 mb-3 text-left pr-6">
+          <DialogTitle
+            className={cn(
+              'text-[15px] font-semibold tracking-tight',
+              isDestructive ? 'text-rose-600 dark:text-rose-400' : 'text-foreground',
             )}
-            <DialogTitle
-              className={cn(
-                'text-[15px] font-semibold tracking-tight',
-                isDestructive ? 'text-destructive' : 'text-foreground',
-              )}
-            >
-              {title}
-            </DialogTitle>
-          </div>
-          {description && (
-            <DialogDescription className="text-[13px] text-muted-foreground leading-relaxed whitespace-pre-wrap pt-1 pl-11">
-              {description}
-            </DialogDescription>
-          )}
+          >
+            {title}
+          </DialogTitle>
         </DialogHeader>
 
-        <DialogFooter className="mt-5 flex flex-row items-center justify-end gap-2">
+        {description && (
+          <DialogDescription className="text-[13px] text-foreground/90 leading-relaxed whitespace-pre-wrap mb-4">
+            {description}
+          </DialogDescription>
+        )}
+
+        <DialogFooter className="flex flex-row items-center justify-end gap-2 pt-3 border-t border-border/60">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={cancel}
-            className="h-8 px-3.5 text-[12.5px] rounded-none cursor-pointer"
+            className="h-8 px-3 text-[12.5px] rounded-none cursor-pointer"
           >
             {cancelText}
           </Button>
           <Button
             type="button"
-            variant={isDestructive ? 'destructive' : 'default'}
             size="sm"
             onClick={confirm}
-            className="h-8 px-3.5 text-[12.5px] rounded-none cursor-pointer"
+            className={cn(
+              'h-8 px-4 text-[12.5px] font-medium rounded-none cursor-pointer shadow-none transition-colors text-white',
+              isDestructive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#1447e6] hover:bg-[#123ec4]',
+            )}
           >
             {confirmText}
           </Button>

@@ -2,49 +2,48 @@ import React, { useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  SidebarLeftIcon,
-  ArrowRight01Icon,
-} from '@hugeicons/core-free-icons';
+import { SidebarLeftIcon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
-import { useAcademicYearStore } from '@/features/academic-years';
-import { useTeacherStore } from '@/features/teachers';
-import { useStudentStore } from '@/features/students';
-import { useAccountStore } from '@/features/accounts';
-import { useCurriculumStore, ThemeCommandMenu } from '@/features/curriculum';
-import { ClassCommandMenu, useClassesStore, findTeacherClassForYear } from '@/features/classes';
-import { useAuthStore } from '@/features/auth';
+import { useAcademicYearStore } from '@/features/academic-years/academic-years.store';
+import { useTeacherStore } from '@/features/teachers/teachers.store';
+import { useStudentStore } from '@/features/students/students.store';
+import { useAccountStore } from '@/features/accounts/accounts.store';
+import { useCurriculumStore } from '@/features/curriculum/curriculum.store';
+import { ThemeCommandMenu } from '@/features/curriculum/components/ThemeCommandMenu';
+import { ClassCommandMenu } from '@/features/classes/components/ClassCommandMenu';
+import { useClassesStore, findTeacherClassForYear } from '@/features/classes/classes.store';
+import { useAuthStore } from '@/features/auth/auth.store';
 import { PageMoreMenu } from './PageMoreMenu';
 
 const getDefaultThemeName = (key, t) => {
   const map = {
     'th-1': t('curriculum.themeSelf', 'Bản thân'),
     '01': t('curriculum.themeSelf', 'Bản thân'),
-    '1': t('curriculum.themeSelf', 'Bản thân'),
+    1: t('curriculum.themeSelf', 'Bản thân'),
     'th-2': t('curriculum.themeFamily', 'Gia đình'),
     '02': t('curriculum.themeFamily', 'Gia đình'),
-    '2': t('curriculum.themeFamily', 'Gia đình'),
+    2: t('curriculum.themeFamily', 'Gia đình'),
     'th-3': t('curriculum.themeKindergarten', 'Trường mầm non'),
     '03': t('curriculum.themeKindergarten', 'Trường mầm non'),
-    '3': t('curriculum.themeKindergarten', 'Trường mầm non'),
+    3: t('curriculum.themeKindergarten', 'Trường mầm non'),
     'th-4': t('curriculum.themeOccupation', 'Nghề nghiệp'),
     '04': t('curriculum.themeOccupation', 'Nghề nghiệp'),
-    '4': t('curriculum.themeOccupation', 'Nghề nghiệp'),
+    4: t('curriculum.themeOccupation', 'Nghề nghiệp'),
     'th-5': t('curriculum.themePlants', 'Thế giới thực vật'),
     '05': t('curriculum.themePlants', 'Thế giới thực vật'),
-    '5': t('curriculum.themePlants', 'Thế giới thực vật'),
+    5: t('curriculum.themePlants', 'Thế giới thực vật'),
     'th-6': t('curriculum.themeAnimals', 'Thế giới động vật'),
     '06': t('curriculum.themeAnimals', 'Thế giới động vật'),
-    '6': t('curriculum.themeAnimals', 'Thế giới động vật'),
+    6: t('curriculum.themeAnimals', 'Thế giới động vật'),
     'th-7': t('curriculum.themeTransportation', 'Giao thông'),
     '07': t('curriculum.themeTransportation', 'Giao thông'),
-    '7': t('curriculum.themeTransportation', 'Giao thông'),
+    7: t('curriculum.themeTransportation', 'Giao thông'),
     'th-8': t('curriculum.themeWaterNature', 'Nước & hiện tượng tự nhiên'),
     '08': t('curriculum.themeWaterNature', 'Nước & hiện tượng tự nhiên'),
-    '8': t('curriculum.themeWaterNature', 'Nước & hiện tượng tự nhiên'),
+    8: t('curriculum.themeWaterNature', 'Nước & hiện tượng tự nhiên'),
     'th-9': t('curriculum.themeHomeland', 'Quê hương đất nước'),
     '09': t('curriculum.themeHomeland', 'Quê hương đất nước'),
-    '9': t('curriculum.themeHomeland', 'Quê hương đất nước'),
+    9: t('curriculum.themeHomeland', 'Quê hương đất nước'),
   };
   return map[key];
 };
@@ -85,7 +84,12 @@ const PLANNING_GOALS_LOOKUP = {
   'g-nhatre-3': 'MT 03',
 };
 
-export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
+export function AppHeader({
+  sidebarCollapsed,
+  onToggleSidebar,
+  currentTitle,
+  isHistoricalYear = false,
+}) {
   const { t } = useTranslation();
   const location = useLocation();
 
@@ -103,13 +107,17 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
       academicYears.find(
         (y) =>
           String(y.id) === String(selectedYearId) ||
-          (String(selectedYearId) === '2026-2027' && (String(y.id) === '1' || y.name?.includes('2026'))),
+          (String(selectedYearId) === '2026-2027' &&
+            (String(y.id) === '1' || y.name?.includes('2026'))),
       ) ||
       academicYears.find((y) => y.active) ||
       academicYears[0] ||
       {},
     [academicYears, selectedYearId],
   );
+  const selectedYearDetailPath = selectedYear?.id
+    ? `/school-years/${selectedYear.id}`
+    : '/school-years';
 
   const user = useAuthStore((state) => state.user);
   const isTeacher =
@@ -125,15 +133,11 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
 
   const renderYearBreadcrumb = () => {
     if (isTeacher) {
-      return (
-        <span className="text-muted-foreground font-normal">
-          {getYearName(selectedYear)}
-        </span>
-      );
+      return <span className="text-muted-foreground font-normal">{getYearName(selectedYear)}</span>;
     }
     return (
       <Link
-        to="/school-years"
+        to={selectedYearDetailPath}
         className="text-muted-foreground hover:text-foreground font-normal transition-colors"
       >
         {getYearName(selectedYear)}
@@ -151,25 +155,28 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
         >
           {t('nav.classes', 'Lớp học')}
         </Link>
-        <HugeiconsIcon
-          icon={ArrowRight01Icon}
-          size={14}
-          className="text-muted-foreground/70"
-        />
+        <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
       </>
     );
   };
 
   const isTeacherDetail = location.pathname.startsWith('/teachers/');
   const currentTeacherId = isTeacherDetail ? location.pathname.replace('/teachers/', '') : null;
-  const currentTeacher = isTeacherDetail ? teachers.find((item) => item.id === currentTeacherId) : null;
+  const currentTeacher = isTeacherDetail
+    ? teachers.find((item) => item.id === currentTeacherId)
+    : null;
 
   const isStudents = location.pathname === '/students';
-  const classStudentDetailMatch = location.pathname.match(/\/classes\/([^/]+)\/(?:students|reports)\/([^/]+)/);
-  const isStudentDetail = location.pathname.startsWith('/students/') || Boolean(classStudentDetailMatch);
+  const classStudentDetailMatch = location.pathname.match(
+    /\/classes\/([^/]+)\/(?:students|reports)\/([^/]+)/,
+  );
+  const isStudentDetail =
+    location.pathname.startsWith('/students/') || Boolean(classStudentDetailMatch);
   const currentStudentId = classStudentDetailMatch
     ? classStudentDetailMatch[2]
-    : (location.pathname.startsWith('/students/') ? location.pathname.replace('/students/', '') : null);
+    : location.pathname.startsWith('/students/')
+      ? location.pathname.replace('/students/', '')
+      : null;
   const currentStudent = isStudentDetail
     ? students.find((item) => item.id === currentStudentId || item.studentCode === currentStudentId)
     : null;
@@ -179,7 +186,7 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
   const currentAccountId = isAccountDetail ? location.pathname.replace('/accounts/', '') : null;
   const currentAccount = isAccountDetail
     ? staffAccounts.find((item) => item.id === currentAccountId) ||
-    parentAccounts.find((item) => item.id === currentAccountId)
+      parentAccounts.find((item) => item.id === currentAccountId)
     : null;
 
   const classIdMatch = location.pathname.match(/\/classes\/([^/]+)/);
@@ -237,7 +244,11 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
 
   return (
     <header
-      className="h-14 border-b border-border bg-background flex items-center px-4 gap-2.5 z-20 shrink-0 text-foreground"
+      className={`h-14 border-b flex items-center px-4 gap-2.5 z-20 shrink-0 text-foreground transition-colors ${
+        isHistoricalYear
+          ? 'bg-amber-50/65 dark:bg-amber-950/30 border-amber-200/70 dark:border-amber-800/50'
+          : 'bg-background border-border'
+      }`}
       data-node-id="4053:1126"
     >
       {/* Sidebar toggle button (size 32x32) */}
@@ -247,7 +258,11 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
         size="icon"
         onClick={onToggleSidebar}
         className="size-8 rounded-none text-foreground/80 hover:text-foreground hover:bg-muted"
-        title={sidebarCollapsed ? t('sidebar.expand', 'Mở rộng sidebar') : t('sidebar.collapse', 'Thu gọn sidebar')}
+        title={
+          sidebarCollapsed
+            ? t('sidebar.expand', 'Mở rộng sidebar')
+            : t('sidebar.collapse', 'Thu gọn sidebar')
+        }
         data-node-id="4053:1127"
       >
         <HugeiconsIcon icon={SidebarLeftIcon} size={16} />
@@ -257,18 +272,11 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
       <div className="h-4 w-px bg-border mx-1" />
 
       {/* Breadcrumb matching Figma */}
-      <div
-        className="flex items-center gap-1.5 text-sm"
-        data-node-id="4053:1130"
-      >
+      <div className="flex items-center gap-1.5 text-sm" data-node-id="4053:1130">
         {location.pathname === '/classes' ? (
           <>
             {renderYearBreadcrumb()}
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <span className="text-foreground font-normal">
               {isTeacher ? t('classes.myClass', 'Lớp của tôi') : t('nav.classes', 'Lớp học')}
             </span>
@@ -276,11 +284,7 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
         ) : location.pathname.startsWith('/classes/') ? (
           <>
             {renderYearBreadcrumb()}
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             {renderClassesBreadcrumb()}
             {isTeacher ? (
               <Link
@@ -424,37 +428,38 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
             )}
 
             {/* Sub-route: Reports (Báo cáo) */}
-            {(location.pathname.includes('/students') || location.pathname.includes('/reports')) && !location.pathname.includes('/settings') && (
-              <>
-                <HugeiconsIcon
-                  icon={ArrowRight01Icon}
-                  size={14}
-                  className="text-muted-foreground/70"
-                />
-                {classStudentDetailMatch ? (
-                  <>
-                    <Link
-                      to={`/classes/${currentClassId}/students`}
-                      className="text-muted-foreground hover:text-foreground font-normal transition-colors"
-                    >
-                      {t('classes.reports', 'Báo cáo')}
-                    </Link>
-                    <HugeiconsIcon
-                      icon={ArrowRight01Icon}
-                      size={14}
-                      className="text-muted-foreground/70"
-                    />
+            {(location.pathname.includes('/students') || location.pathname.includes('/reports')) &&
+              !location.pathname.includes('/settings') && (
+                <>
+                  <HugeiconsIcon
+                    icon={ArrowRight01Icon}
+                    size={14}
+                    className="text-muted-foreground/70"
+                  />
+                  {classStudentDetailMatch ? (
+                    <>
+                      <Link
+                        to={`/classes/${currentClassId}/students`}
+                        className="text-muted-foreground hover:text-foreground font-normal transition-colors"
+                      >
+                        {t('classes.reports', 'Báo cáo')}
+                      </Link>
+                      <HugeiconsIcon
+                        icon={ArrowRight01Icon}
+                        size={14}
+                        className="text-muted-foreground/70"
+                      />
+                      <span className="text-foreground font-normal">
+                        {currentStudent?.fullName || currentTitle}
+                      </span>
+                    </>
+                  ) : (
                     <span className="text-foreground font-normal">
-                      {currentStudent?.fullName || currentTitle}
+                      {t('classes.reports', 'Báo cáo')}
                     </span>
-                  </>
-                ) : (
-                  <span className="text-foreground font-normal">
-                    {t('classes.reports', 'Báo cáo')}
-                  </span>
-                )}
-              </>
-            )}
+                  )}
+                </>
+              )}
 
             {/* Sub-route: Attendance under class */}
             {location.pathname.includes('/attendance') && (
@@ -500,9 +505,7 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
                   size={14}
                   className="text-muted-foreground/70"
                 />
-                <span className="text-foreground font-normal">
-                  {t('nav.health', 'Sức khỏe')}
-                </span>
+                <span className="text-foreground font-normal">{t('nav.health', 'Sức khỏe')}</span>
               </>
             )}
 
@@ -510,22 +513,20 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
             {(location.pathname === `/classes/${currentClassId}` ||
               location.pathname === `/classes/${currentClassId}/` ||
               location.pathname.endsWith('/daily')) && (
-                <>
-                  <HugeiconsIcon
-                    icon={ArrowRight01Icon}
-                    size={14}
-                    className="text-muted-foreground/70"
-                  />
-                  <span className="text-foreground font-normal">
-                    {t('nav.dailyRoutine', 'Nhật ký ngày')}
-                  </span>
-                </>
-              )}
+              <>
+                <HugeiconsIcon
+                  icon={ArrowRight01Icon}
+                  size={14}
+                  className="text-muted-foreground/70"
+                />
+                <span className="text-foreground font-normal">
+                  {t('nav.dailyRoutine', 'Nhật ký ngày')}
+                </span>
+              </>
+            )}
           </>
         ) : isAccounts ? (
-          <span className="text-foreground font-normal">
-            {t('nav.accounts', 'Tài khoản')}
-          </span>
+          <span className="text-foreground font-normal">{t('nav.accounts', 'Tài khoản')}</span>
         ) : isAccountDetail ? (
           <>
             <Link
@@ -534,19 +535,13 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
             >
               {t('nav.accounts', 'Tài khoản')}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <span className="text-foreground font-normal">
               {currentAccount?.fullName || currentTitle}
             </span>
           </>
         ) : location.pathname === '/teachers' ? (
-          <span className="text-foreground font-normal">
-            {t('nav.teachers')}
-          </span>
+          <span className="text-foreground font-normal">{t('nav.teachers')}</span>
         ) : isTeacherDetail ? (
           <>
             <Link
@@ -555,63 +550,77 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
             >
               {t('nav.teachers')}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <span className="text-foreground font-normal">
               {currentTeacher?.fullName || currentTitle}
             </span>
           </>
         ) : location.pathname === '/notifications' ? (
-          <span className="text-foreground font-normal">
-            {t('nav.notifications', 'Bản tin')}
-          </span>
+          <>
+            <Link
+              to={selectedYearDetailPath}
+              className="text-muted-foreground hover:text-foreground font-normal transition-colors"
+            >
+              {getYearName(selectedYear)}
+            </Link>
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
+            <span className="text-foreground font-normal">{t('nav.notifications', 'Bản tin')}</span>
+          </>
         ) : location.pathname.startsWith('/notifications/') ? (
           <>
+            <Link
+              to={selectedYearDetailPath}
+              className="text-muted-foreground hover:text-foreground font-normal transition-colors"
+            >
+              {getYearName(selectedYear)}
+            </Link>
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <Link
               to="/notifications"
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {t('nav.notifications', 'Bản tin')}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <span className="text-foreground font-normal">
               {t('notifications.detailTitle', 'Chi tiết bản tin')}
             </span>
           </>
         ) : isStudents ? (
-          <span className="text-foreground font-normal">
-            {t('nav.students', 'Học sinh')}
-          </span>
+          <span className="text-foreground font-normal">{t('nav.students', 'Học sinh')}</span>
         ) : isStudentDetail ? (
           (() => {
             const searchParams = new URLSearchParams(location.search);
             const classIdFromQuery = searchParams.get('classId');
             const isViewingInClassContext = isTeacher || Boolean(classIdFromQuery);
 
-            const studentClassId = classIdFromQuery || (isTeacher ? (teacherClass?.id || currentStudent?.currentClass?.classId) : null);
+            const studentClassId =
+              classIdFromQuery ||
+              (isTeacher ? teacherClass?.id || currentStudent?.currentClass?.classId : null);
             const targetClassObj = studentClassId
-              ? classes.find((c) => String(c.id) === String(studentClassId) || String(c.publicId) === String(studentClassId))
+              ? classes.find(
+                  (c) =>
+                    String(c.id) === String(studentClassId) ||
+                    String(c.publicId) === String(studentClassId),
+                )
               : null;
-            const studentClassName = targetClassObj?.name || (isTeacher ? teacherClass?.name : currentStudent?.currentClass?.className);
-            const yearName = targetClassObj?.schoolYear?.name || currentStudent?.currentClass?.schoolYearName || getYearName(selectedYear) || `${t('schoolYear.title', 'Năm học')} 2026–2027`;
+            const studentClassName =
+              targetClassObj?.name ||
+              (isTeacher ? teacherClass?.name : currentStudent?.currentClass?.className);
+            const yearName =
+              targetClassObj?.schoolYear?.name ||
+              currentStudent?.currentClass?.schoolYearName ||
+              getYearName(selectedYear) ||
+              `${t('schoolYear.title', 'Năm học')} 2026–2027`;
 
             if (isViewingInClassContext && studentClassId) {
               return (
                 <>
                   {isTeacher ? (
-                    <span className="text-muted-foreground font-normal">
-                      {yearName}
-                    </span>
+                    <span className="text-muted-foreground font-normal">{yearName}</span>
                   ) : (
                     <Link
-                      to="/school-years"
+                      to={selectedYearDetailPath}
                       className="text-muted-foreground hover:text-foreground font-normal transition-colors"
                     >
                       {yearName}
@@ -671,9 +680,7 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
             );
           })()
         ) : location.pathname === '/school-years' ? (
-          <span className="text-foreground font-normal">
-            {t('nav.schoolYears')}
-          </span>
+          <span className="text-foreground font-normal">{t('nav.schoolYears')}</span>
         ) : location.pathname.startsWith('/school-years/') ? (
           <>
             <Link
@@ -682,30 +689,21 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
             >
               {t('nav.schoolYears')}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <span className="text-foreground font-normal">
-              {academicYears.find(
-                (y) => y.id === location.pathname.replace('/school-years/', ''),
-              )?.name || currentTitle}
+              {academicYears.find((y) => y.id === location.pathname.replace('/school-years/', ''))
+                ?.name || currentTitle}
             </span>
           </>
         ) : location.pathname === '/curriculum' ? (
           <>
             <Link
-              to="/school-years"
+              to={selectedYearDetailPath}
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {getYearName(selectedYear)}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <span className="text-foreground font-normal">
               {currentTab === 'goals'
                 ? t('curriculum.tabGoals', 'Ngân hàng mục tiêu')
@@ -714,7 +712,9 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
           </>
         ) : location.pathname.match(/^\/curriculum\/themes\/[^/]+\/[^/]+\/[^/]+$/) ? (
           (() => {
-            const match = location.pathname.match(/^\/curriculum\/themes\/([^/]+)\/([^/]+)\/([^/]+)$/);
+            const match = location.pathname.match(
+              /^\/curriculum\/themes\/([^/]+)\/([^/]+)\/([^/]+)$/,
+            );
             const parentThemePath = `/curriculum/themes/${match[1]}/${match[2]}`;
             const themeTitle =
               activeCurriculumThemeName ||
@@ -723,7 +723,7 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
             return (
               <>
                 <Link
-                  to="/school-years"
+                  to={selectedYearDetailPath}
                   className="text-muted-foreground hover:text-foreground font-normal transition-colors"
                 >
                   {getCurriculumYearLabel(location.pathname)}
@@ -767,16 +767,12 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
         ) : location.pathname.startsWith('/curriculum/') ? (
           <>
             <Link
-              to="/school-years"
+              to={selectedYearDetailPath}
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {getCurriculumYearLabel(location.pathname)}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             {location.pathname.includes('/themes') ? (
               <>
                 <Link
@@ -796,7 +792,9 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
               </>
             ) : location.pathname.match(/^\/curriculum\/goals\/[^/]+\/[^/]+\/[^/]+$/) ? (
               (() => {
-                const match = location.pathname.match(/^\/curriculum\/goals\/([^/]+)\/([^/]+)\/([^/]+)$/);
+                const match = location.pathname.match(
+                  /^\/curriculum\/goals\/([^/]+)\/([^/]+)\/([^/]+)$/,
+                );
                 const parentGoalPath = `/curriculum/goals/${match[1]}/${match[2]}`;
                 return (
                   <>
@@ -823,7 +821,8 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
                       className="text-muted-foreground/70"
                     />
                     <span className="text-foreground font-normal">
-                      {activeCurriculumGoal?.code || t('curriculum.goalDetail', 'Chi tiết mục tiêu')}
+                      {activeCurriculumGoal?.code ||
+                        t('curriculum.goalDetail', 'Chi tiết mục tiêu')}
                     </span>
                   </>
                 );
@@ -850,33 +849,24 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
         ) : location.pathname === '/transfers' ? (
           <>
             <Link
-              to="/school-years"
+              to={selectedYearDetailPath}
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {getYearName(selectedYear)}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
-            <span className="text-foreground font-normal">
-              {t('nav.transfers', 'Chuyển lớp')}
-            </span>
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
+            <span className="text-foreground font-normal">{t('nav.transfers', 'Chuyển lớp')}</span>
           </>
-        ) : location.pathname === '/planning/reviews' || location.pathname === '/curriculum/reviews' ? (
+        ) : location.pathname === '/planning/reviews' ||
+          location.pathname === '/curriculum/reviews' ? (
           <>
             <Link
-              to="/school-years"
+              to={selectedYearDetailPath}
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {getYearName(selectedYear)}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <span className="text-foreground font-normal">
               {t('nav.planReviews', 'Duyệt kế hoạch')}
             </span>
@@ -884,27 +874,19 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
         ) : location.pathname.startsWith('/transfers/') ? (
           <>
             <Link
-              to="/school-years"
+              to={selectedYearDetailPath}
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {getYearName(selectedYear)}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <Link
               to="/transfers"
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {t('nav.transfers', 'Chuyển lớp')}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <span className="text-foreground font-normal">
               {t('transfers.requestDetail', 'Chi tiết yêu cầu')}
             </span>
@@ -912,27 +894,19 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
         ) : location.pathname === '/daily' ? (
           <>
             <Link
-              to="/school-years"
+              to={selectedYearDetailPath}
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {getYearName(selectedYear)}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <Link
               to="/classes"
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {t('nav.classes', 'Lớp học')}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <span className="text-foreground font-normal">
               {t('nav.dailyRoutine', 'Nhật ký ngày')}
             </span>
@@ -940,105 +914,69 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
         ) : location.pathname === '/attendance' ? (
           <>
             <Link
-              to="/school-years"
+              to={selectedYearDetailPath}
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {getYearName(selectedYear)}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <Link
               to="/classes"
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {t('nav.classes', 'Lớp học')}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <Link
               to="/daily"
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {t('nav.dailyRoutine', 'Nhật ký ngày')}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
-            <span className="text-foreground font-normal">
-              {t('nav.attendance', 'Điểm danh')}
-            </span>
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
+            <span className="text-foreground font-normal">{t('nav.attendance', 'Điểm danh')}</span>
           </>
         ) : location.pathname === '/health' ? (
           <>
             <Link
-              to="/school-years"
+              to={selectedYearDetailPath}
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {getYearName(selectedYear)}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <Link
               to="/classes"
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {t('nav.classes', 'Lớp học')}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <Link
               to="/daily"
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {t('nav.dailyRoutine', 'Nhật ký ngày')}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
-            <span className="text-foreground font-normal">
-              {t('nav.health', 'Sức khỏe')}
-            </span>
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
+            <span className="text-foreground font-normal">{t('nav.health', 'Sức khỏe')}</span>
           </>
         ) : location.pathname === '/assessment' ? (
           <>
             <Link
-              to="/school-years"
+              to={selectedYearDetailPath}
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {getYearName(selectedYear)}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <Link
               to="/classes"
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {t('nav.classes', 'Lớp học')}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <span className="text-foreground font-normal">
               {currentTab === 'semester'
                 ? t('assessment.tabSemester', 'Đánh giá học kỳ')
@@ -1050,80 +988,53 @@ export function AppHeader({ sidebarCollapsed, onToggleSidebar, currentTitle }) {
         ) : location.pathname === '/reports' ? (
           <>
             <Link
-              to="/school-years"
+              to={selectedYearDetailPath}
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {getYearName(selectedYear)}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <Link
               to="/classes"
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {t('nav.classes', 'Lớp học')}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
-            <span className="text-foreground font-normal">
-              {t('nav.reports', 'Báo cáo')}
-            </span>
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
+            <span className="text-foreground font-normal">{t('nav.reports', 'Báo cáo')}</span>
           </>
-        ) : location.pathname === '/good-behavior' || location.pathname === '/reports/good-behavior' ? (
+        ) : location.pathname === '/good-behavior' ||
+          location.pathname === '/reports/good-behavior' ? (
           <>
             <Link
-              to="/school-years"
+              to={selectedYearDetailPath}
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {getYearName(selectedYear)}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <Link
               to="/classes"
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {t('nav.classes', 'Lớp học')}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <Link
               to="/assessment"
               className="text-muted-foreground hover:text-foreground font-normal transition-colors"
             >
               {t('nav.assessment', 'Đánh giá giai đoạn')}
             </Link>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <span className="text-foreground font-normal">
               {t('nav.goodBehavior', 'Hoa bé ngoan')}
             </span>
           </>
         ) : (
           <>
-            <span className="text-muted-foreground font-normal">
-              {getYearName(selectedYear)}
-            </span>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              className="text-muted-foreground/70"
-            />
+            <span className="text-muted-foreground font-normal">{getYearName(selectedYear)}</span>
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground/70" />
             <span className="text-foreground font-normal">{currentTitle}</span>
           </>
         )}

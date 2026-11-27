@@ -1,11 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  FileSpreadsheetIcon,
-  Download01Icon,
-  Upload01Icon,
-} from '@hugeicons/core-free-icons';
+import { FileSpreadsheetIcon, Download01Icon, Upload01Icon } from '@hugeicons/core-free-icons';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -56,8 +52,14 @@ export function ExcelActionsDropdown({
               isExporting ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-muted/60'
             }`}
           >
-            <HugeiconsIcon icon={Download01Icon} size={15} className="text-muted-foreground shrink-0" />
-            <span>{isExporting ? t('excel.exporting', 'Đang xuất tệp...') : effectiveExportLabel}</span>
+            <HugeiconsIcon
+              icon={Download01Icon}
+              size={15}
+              className="text-muted-foreground shrink-0"
+            />
+            <span>
+              {isExporting ? t('excel.exporting', 'Đang xuất tệp...') : effectiveExportLabel}
+            </span>
           </DropdownMenuItem>
         )}
 
@@ -68,7 +70,11 @@ export function ExcelActionsDropdown({
             onClick={onImport}
             className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60 whitespace-nowrap text-foreground"
           >
-            <HugeiconsIcon icon={Upload01Icon} size={15} className="text-muted-foreground shrink-0" />
+            <HugeiconsIcon
+              icon={Upload01Icon}
+              size={15}
+              className="text-muted-foreground shrink-0"
+            />
             <span>{effectiveImportLabel}</span>
           </DropdownMenuItem>
         )}

@@ -11,11 +11,7 @@ import { toast } from 'sonner';
 
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/components/ui/button';
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from '@/components/ui/popover';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { useAppearanceStore } from '@/shared/stores/appearance.store';
 
 export function PageMoreMenu() {
@@ -83,7 +79,9 @@ export function PageMoreMenu() {
               <span
                 className={cn(
                   'text-[24px] leading-[30px] font-sans transition-colors',
-                  fontFamily === 'default' || fontFamily === 'inter' ? 'text-primary font-medium' : 'text-foreground',
+                  fontFamily === 'default' || fontFamily === 'inter'
+                    ? 'text-primary font-medium'
+                    : 'text-foreground',
                 )}
                 data-node-id="4290:7152"
               >
@@ -244,10 +242,7 @@ export function PageMoreMenu() {
         </div>
 
         {/* Divider */}
-        <div
-          className="h-px bg-border w-full my-0.5"
-          data-node-id="4277:7129"
-        />
+        <div className="h-px bg-border w-full my-0.5" data-node-id="4277:7129" />
 
         {/* Section 3: Fullscreen / Mở toàn trang */}
         <button
@@ -265,9 +260,7 @@ export function PageMoreMenu() {
             className="text-foreground shrink-0"
           />
           <span className="flex-1 truncate text-[14px]">
-            {isFullscreen
-              ? t('pageMore.exitFullScreen')
-              : t('pageMore.fullScreen')}
+            {isFullscreen ? t('pageMore.exitFullScreen') : t('pageMore.fullScreen')}
           </span>
         </button>
 
@@ -289,9 +282,7 @@ export function PageMoreMenu() {
             size={16}
             className="text-muted-foreground shrink-0"
           />
-          <span className="flex-1 truncate text-[14px]">
-            {t('pageMore.resetDefault')}
-          </span>
+          <span className="flex-1 truncate text-[14px]">{t('pageMore.resetDefault')}</span>
         </button>
       </PopoverContent>
     </Popover>

@@ -55,8 +55,8 @@ export function DashboardShell() {
     const style = document.createElement('style');
     style.appendChild(
       document.createTextNode(
-        '*, *::before, *::after { -webkit-transition: none !important; -moz-transition: none !important; -o-transition: none !important; -ms-transition: none !important; transition: none !important; }'
-      )
+        '*, *::before, *::after { -webkit-transition: none !important; -moz-transition: none !important; -o-transition: none !important; -ms-transition: none !important; transition: none !important; }',
+      ),
     );
     document.head.appendChild(style);
 
@@ -102,15 +102,35 @@ export function DashboardShell() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
 
-
   const isTeacher =
     user?.role === 'TEACHER_GV' ||
     user?.role === 'TEACHER' ||
     user?.role?.toLowerCase()?.includes('teacher');
 
+  const academicYears = useAcademicYearStore((state) => state.academicYears) || [];
   const selectedYearId = useAcademicYearStore((state) => state.selectedYearId);
+  const setSelectedYearId = useAcademicYearStore((state) => state.setSelectedYearId);
   const classes = useClassesStore((state) => state.classes) || [];
   const fetchClasses = useClassesStore((state) => state.fetchClasses);
+
+  const activeAcademicYear = useMemo(
+    () => academicYears.find((y) => y.active) || null,
+    [academicYears],
+  );
+  const selectedAcademicYear = useMemo(
+    () =>
+      academicYears.find((y) => String(y.id) === String(selectedYearId)) ||
+      activeAcademicYear ||
+      null,
+    [academicYears, selectedYearId, activeAcademicYear],
+  );
+  const isViewingHistoricalYear = Boolean(
+    selectedAcademicYear?.id &&
+    !selectedAcademicYear.active &&
+    (selectedAcademicYear.status === 'COMPLETED' ||
+      selectedAcademicYear.status === 'ENDED' ||
+      activeAcademicYear),
+  );
 
   // Fetch academic years on dashboard initialization to synchronize globally across all routes
   useEffect(() => {
@@ -118,28 +138,33 @@ export function DashboardShell() {
     useNotificationStore.getState().fetchMyNotifications();
   }, []);
 
-  // Automatic session monitor: check session every 10s or when tab is focused/visible to auto logout if role changed
+  // Smart session monitor: only validate session if user returns to tab after > 5 minutes of inactivity
   useEffect(() => {
     if (!user) return;
 
-    const checkSession = () => {
-      authApi.getMe().catch(() => {});
+    let lastCheckTime = Date.now();
+    const MIN_AWAY_TIME = 5 * 60 * 1000; // 5 minutes
+
+    const checkSessionIfAway = () => {
+      const now = Date.now();
+      if (now - lastCheckTime > MIN_AWAY_TIME) {
+        lastCheckTime = now;
+        authApi.getMe().catch(() => { });
+      }
     };
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
-        checkSession();
+        checkSessionIfAway();
       }
     };
 
-    window.addEventListener('focus', checkSession);
+    window.addEventListener('focus', checkSessionIfAway);
     document.addEventListener('visibilitychange', handleVisibility);
-    const interval = setInterval(checkSession, 10000);
 
     return () => {
-      window.removeEventListener('focus', checkSession);
+      window.removeEventListener('focus', checkSessionIfAway);
       document.removeEventListener('visibilitychange', handleVisibility);
-      clearInterval(interval);
     };
   }, [user]);
 
@@ -165,7 +190,9 @@ export function DashboardShell() {
   useEffect(() => {
     if (!isTeacher || classes.length === 0) return;
 
-    const hasNewYearClasses = classes.some((c) => String(c.schoolYearId) === String(selectedYearId));
+    const hasNewYearClasses = classes.some(
+      (c) => String(c.schoolYearId) === String(selectedYearId),
+    );
 
     if (isRestrictedBghRoute) {
       if (hasNewYearClasses) {
@@ -187,11 +214,13 @@ export function DashboardShell() {
         const isAssigned =
           teacherClassInYear &&
           (String(teacherClassInYear.id) === String(currentClassId) ||
-           String(teacherClassInYear.publicId) === String(currentClassId));
+            String(teacherClassInYear.publicId) === String(currentClassId));
 
         if (!isAssigned && classes.length > 0) {
           if (teacherClassInYear) {
-            navigate(`/classes/${teacherClassInYear.id || teacherClassInYear.publicId}${subPath}`, { replace: true });
+            navigate(`/classes/${teacherClassInYear.id || teacherClassInYear.publicId}${subPath}`, {
+              replace: true,
+            });
           } else {
             navigate('/classes', { replace: true });
           }
@@ -206,10 +235,26 @@ export function DashboardShell() {
         title: t('nav.inSchoolYear'),
         items: [
           { title: t('nav.classes'), path: '/classes', icon: SchoolIcon },
-          { title: t('nav.transfers', 'Chuyển lớp'), path: '/transfers', icon: ArrowDataTransferHorizontalIcon },
-          { title: t('nav.planReviews', 'Duyệt kế hoạch'), path: '/planning/reviews', icon: TaskDone01Icon },
-          { title: t('curriculum.tabThemes', 'Bộ chủ đề'), path: '/curriculum?tab=themes', icon: Book02Icon },
-          { title: t('curriculum.tabGoals', 'Ngân hàng mục tiêu'), path: '/curriculum?tab=goals', icon: Target02Icon },
+          {
+            title: t('nav.transfers', 'Chuyển lớp'),
+            path: '/transfers',
+            icon: ArrowDataTransferHorizontalIcon,
+          },
+          {
+            title: t('nav.planReviews', 'Duyệt kế hoạch'),
+            path: '/planning/reviews',
+            icon: TaskDone01Icon,
+          },
+          {
+            title: t('curriculum.tabThemes', 'Bộ chủ đề'),
+            path: '/curriculum?tab=themes',
+            icon: Book02Icon,
+          },
+          {
+            title: t('curriculum.tabGoals', 'Ngân hàng mục tiêu'),
+            path: '/curriculum?tab=goals',
+            icon: Target02Icon,
+          },
         ],
       },
       {
@@ -240,10 +285,7 @@ export function DashboardShell() {
     ) {
       return t('curriculum.tabGoals', 'Ngân hàng mục tiêu');
     }
-    if (
-      location.pathname.startsWith('/curriculum/themes') ||
-      location.pathname === '/curriculum'
-    ) {
+    if (location.pathname.startsWith('/curriculum/themes') || location.pathname === '/curriculum') {
       return t('curriculum.tabThemes', 'Bộ chủ đề');
     }
 
@@ -281,12 +323,18 @@ export function DashboardShell() {
     }
   }
 
+  const isNonYearScopedRoute =
+    location.pathname === '/accounts' ||
+    location.pathname.startsWith('/accounts/') ||
+    location.pathname === '/teachers' ||
+    location.pathname.startsWith('/teachers/') ||
+    location.pathname === '/students' ||
+    location.pathname.startsWith('/students/') ||
+    location.pathname === '/school-years';
+
   return (
     <div
-      className={cn(
-        'flex h-screen w-full bg-background overflow-hidden select-none',
-        fontClass,
-      )}
+      className={cn('flex h-screen w-full bg-background overflow-hidden select-none', fontClass)}
       data-node-id="4053:1125"
       data-name="Sorak Dashboard · Default"
     >
@@ -308,6 +356,7 @@ export function DashboardShell() {
           sidebarCollapsed={sidebarCollapsed}
           onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
           currentTitle={currentTitle}
+          isHistoricalYear={isViewingHistoricalYear && !isNonYearScopedRoute}
         />
 
         {/* Content Area - Standardized padding matching CurriculumThemeDetailPage */}
@@ -316,7 +365,7 @@ export function DashboardShell() {
             'flex-1 bg-background flex flex-col min-h-0',
             isStudioPlanningTab
               ? 'overflow-hidden p-6 lg:p-8'
-              : 'overflow-y-auto p-6 lg:p-8 [scrollbar-width:thin]'
+              : 'overflow-y-auto p-6 lg:p-8 [scrollbar-width:thin]',
           )}
         >
           <Outlet />
@@ -324,10 +373,7 @@ export function DashboardShell() {
       </div>
 
       {/* Global Modals */}
-      <LogoutDialog
-        open={logoutModalOpen}
-        onOpenChange={setLogoutModalOpen}
-      />
+      <LogoutDialog open={logoutModalOpen} onOpenChange={setLogoutModalOpen} />
 
       <SettingsDialog
         open={settingsModalOpen}

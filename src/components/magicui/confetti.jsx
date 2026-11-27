@@ -12,10 +12,12 @@ import { Button } from '@/components/ui/button';
 
 export const ConfettiContext = createContext(null);
 
+const DEFAULT_GLOBAL_OPTIONS = { resize: true, useWorker: false };
+
 export const Confetti = forwardRef((props, ref) => {
   const {
     options,
-    globalOptions = { resize: true, useWorker: true },
+    globalOptions = DEFAULT_GLOBAL_OPTIONS,
     manualstart = false,
     children,
     className,
@@ -52,8 +54,7 @@ export const Confetti = forwardRef((props, ref) => {
   useEffect(() => {
     if (canvasNodeRef.current && !instanceRef.current) {
       instanceRef.current = confetti.create(canvasNodeRef.current, {
-        resize: true,
-        useWorker: true,
+        ...DEFAULT_GLOBAL_OPTIONS,
         ...globalOptionsRef.current,
       });
     }
@@ -62,7 +63,7 @@ export const Confetti = forwardRef((props, ref) => {
       instanceRef.current?.reset();
       instanceRef.current = null;
     };
-  }, [globalOptions]);
+  }, []);
 
   useEffect(() => {
     if (!manualstart) {
@@ -82,12 +83,7 @@ export const Confetti = forwardRef((props, ref) => {
 
 Confetti.displayName = 'Confetti';
 
-export const ConfettiButton = ({
-  options,
-  children,
-  onClick,
-  ...props
-}) => {
+export const ConfettiButton = ({ options, children, onClick, ...props }) => {
   const handleClick = async (event) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const x = (rect.left + rect.width / 2) / window.innerWidth;
@@ -112,44 +108,50 @@ export const ConfettiButton = ({
  * Magic UI Confetti helper to fire side cannons celebratory burst
  */
 export const triggerConfetti = (customOptions = {}) => {
-  const end = Date.now() + 3 * 1000;
+  const duration = 2600;
+  const end = Date.now() + duration;
   const colors = ['#1447e6', '#22c55e', '#f59e0b', '#ec4899', '#8b5cf6'];
-
-  const frame = () => {
-    if (Date.now() > end) return;
-
-    confetti({
-      particleCount: 3,
-      angle: 60,
-      spread: 55,
-      origin: { x: 0, y: 0.7 },
-      colors,
-      zIndex: 9999,
-      ...customOptions,
-    });
-    confetti({
-      particleCount: 3,
-      angle: 120,
-      spread: 55,
-      origin: { x: 1, y: 0.7 },
-      colors,
-      zIndex: 9999,
-      ...customOptions,
-    });
-
-    requestAnimationFrame(frame);
-  };
+  let lastShot = 0;
 
   // Immediate central burst
   confetti({
-    particleCount: 80,
-    spread: 100,
+    particleCount: 70,
+    spread: 90,
     origin: { y: 0.6 },
+    colors,
     zIndex: 9999,
     ...customOptions,
   });
 
-  frame();
+  const frame = (now) => {
+    if (Date.now() > end) return;
+
+    if (now - lastShot >= 60) {
+      lastShot = now;
+      confetti({
+        particleCount: 4,
+        angle: 60,
+        spread: 55,
+        origin: { x: 0, y: 0.7 },
+        colors,
+        zIndex: 9999,
+        ...customOptions,
+      });
+      confetti({
+        particleCount: 4,
+        angle: 120,
+        spread: 55,
+        origin: { x: 1, y: 0.7 },
+        colors,
+        zIndex: 9999,
+        ...customOptions,
+      });
+    }
+
+    requestAnimationFrame(frame);
+  };
+
+  requestAnimationFrame(frame);
 };
 
 export default confetti;

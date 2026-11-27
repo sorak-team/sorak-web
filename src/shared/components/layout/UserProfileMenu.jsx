@@ -45,10 +45,7 @@ export function UserProfileMenu({
   const getRoleLabel = () => {
     if (!user) return t('profile.role', 'Ban giám hiệu');
     const role = (user.role || '').toUpperCase();
-    const isTeacher =
-      role === 'TEACHER_GV' ||
-      role === 'TEACHER' ||
-      role.includes('TEACHER');
+    const isTeacher = role === 'TEACHER_GV' || role === 'TEACHER' || role.includes('TEACHER');
 
     if (isTeacher) {
       return t('profile.roleTeacher', 'Giáo viên');
@@ -58,7 +55,10 @@ export function UserProfileMenu({
   };
 
   const rawName = (user?.fullName || user?.name || user?.username || '').trim();
-  const cleanName = rawName.replace(/^(GV\.|BGH\.|Tr\.|Tchr\.|Admin\.|Board\.|Prin\.)\s*/i, '').trim() || user?.fullName || t('profile.role');
+  const cleanName =
+    rawName.replace(/^(GV\.|BGH\.|Tr\.|Tchr\.|Admin\.|Board\.|Prin\.)\s*/i, '').trim() ||
+    user?.fullName ||
+    t('profile.role');
   const roleLabel = getRoleLabel();
 
   const employeeCode =
@@ -71,9 +71,7 @@ export function UserProfileMenu({
   const avatarSrc =
     (user?.avatarUrl && !user.avatarUrl.includes('api.dicebear.com')) ||
     (user?.avatar && !user.avatar.includes('api.dicebear.com')) ||
-    `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(
-      cleanName || 'User',
-    )}`;
+    `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(cleanName || 'User')}`;
 
   const handleLanguageChange = (lang) => {
     i18n.changeLanguage(lang);
@@ -118,9 +116,7 @@ export function UserProfileMenu({
                 <span className="text-[13px] font-medium text-foreground truncate">
                   {cleanName}
                 </span>
-                <span className="text-[11px] text-muted-foreground truncate">
-                  {roleLabel}
-                </span>
+                <span className="text-[11px] text-muted-foreground truncate">{roleLabel}</span>
               </div>
             )}
           </button>
@@ -212,9 +208,7 @@ export function UserProfileMenu({
               >
                 <HugeiconsIcon icon={Sun02Icon} size={16} className="shrink-0" />
                 <span className="flex-1">{t('profile.themeLight')}</span>
-                {themeMode === 'light' && (
-                  <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} />
-                )}
+                {themeMode === 'light' && <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} />}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => onThemeChange('dark')}
@@ -222,9 +216,7 @@ export function UserProfileMenu({
               >
                 <HugeiconsIcon icon={Moon02Icon} size={16} className="shrink-0" />
                 <span className="flex-1">{t('profile.themeDark')}</span>
-                {themeMode === 'dark' && (
-                  <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} />
-                )}
+                {themeMode === 'dark' && <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} />}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => onThemeChange('system')}
@@ -232,9 +224,7 @@ export function UserProfileMenu({
               >
                 <HugeiconsIcon icon={ComputerIcon} size={16} className="shrink-0" />
                 <span className="flex-1">{t('profile.themeSystem')}</span>
-                {themeMode === 'system' && (
-                  <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} />
-                )}
+                {themeMode === 'system' && <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} />}
               </DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
@@ -248,9 +238,7 @@ export function UserProfileMenu({
               <HugeiconsIcon icon={LanguageCircleIcon} size={16} className="shrink-0" />
               <span className="flex-1">{t('profile.language')}</span>
               <span className="text-[12px] text-muted-foreground mr-1">
-                {i18n.language.startsWith('en')
-                  ? t('profile.langEn')
-                  : t('profile.langVi')}
+                {i18n.language.startsWith('en') ? t('profile.langEn') : t('profile.langVi')}
               </span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent
@@ -288,8 +276,6 @@ export function UserProfileMenu({
             <span>{t('profile.settings')}</span>
           </DropdownMenuItem>
 
-
-
           <DropdownMenuSeparator className="my-1 border-t border-border" />
 
           {/* Logout Item */}
@@ -298,7 +284,11 @@ export function UserProfileMenu({
             className="flex items-center gap-2 h-8 px-2 text-[14px] text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-500/10 dark:hover:bg-red-500/15 focus:text-red-600 dark:focus:text-red-400 focus:bg-red-500/10 dark:focus:bg-red-500/15 cursor-pointer rounded-none transition-colors"
             data-node-id="4073:1809"
           >
-            <HugeiconsIcon icon={Logout01Icon} size={16} className="shrink-0 text-red-600 dark:text-red-400" />
+            <HugeiconsIcon
+              icon={Logout01Icon}
+              size={16}
+              className="shrink-0 text-red-600 dark:text-red-400"
+            />
             <span>{t('profile.logout')}</span>
           </DropdownMenuItem>
         </DropdownMenuContent>

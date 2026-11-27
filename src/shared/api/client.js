@@ -1,6 +1,9 @@
 import axios from 'axios';
 import { toast } from 'sonner';
+import i18n from '@/shared/lib/i18n';
 import { useAuthStore } from '@/features/auth/auth.store';
+
+const isViLang = () => (i18n?.language || localStorage.getItem('sorak_lang') || 'vi').startsWith('vi');
 
 const baseURL = import.meta.env.VITE_API_URL || '/api';
 
@@ -80,7 +83,9 @@ apiClient.interceptors.response.use(
     ) {
       const msg =
         error.response?.data?.message ||
-        'Vai trò tài khoản của bạn đã thay đổi. Vui lòng đăng nhập lại.';
+        (isViLang()
+          ? 'Vai trò tài khoản của bạn đã thay đổi. Vui lòng đăng nhập lại.'
+          : 'Your account role has changed. Please log in again.');
       sessionStorage.setItem('sorak_auth_notice', msg);
       useAuthStore.getState().logout();
       if (window.location.pathname !== '/login') {
@@ -97,7 +102,9 @@ apiClient.interceptors.response.use(
     ) {
       const msg =
         error.response?.data?.message ||
-        'Tài khoản của bạn đã bị tạm khóa. Vui lòng liên hệ ban quản trị.';
+        (isViLang()
+          ? 'Tài khoản của bạn đã bị tạm khóa. Vui lòng liên hệ ban quản trị.'
+          : 'Your account has been suspended. Please contact an administrator.');
       sessionStorage.setItem('sorak_auth_notice', msg);
       useAuthStore.getState().logout();
       if (window.location.pathname !== '/login') {
@@ -115,7 +122,9 @@ apiClient.interceptors.response.use(
     ) {
       const msg =
         error.response?.data?.message ||
-        'Mật khẩu của bạn đã được thay đổi. Vui lòng đăng nhập lại bằng mật khẩu mới.';
+        (isViLang()
+          ? 'Mật khẩu của bạn đã được thay đổi. Vui lòng đăng nhập lại bằng mật khẩu mới.'
+          : 'Your password was changed. Please log in again with your new password.');
       sessionStorage.setItem('sorak_auth_notice', msg);
       useAuthStore.getState().logout();
       if (window.location.pathname !== '/login') {
@@ -132,7 +141,9 @@ apiClient.interceptors.response.use(
     ) {
       const msg =
         error.response?.data?.message ||
-        'Phiên đăng nhập đã bị vô hiệu hóa hoặc đăng xuất từ thiết bị khác. Vui lòng đăng nhập lại.';
+        (isViLang()
+          ? 'Phiên đăng nhập đã bị vô hiệu hóa hoặc đăng xuất từ thiết bị khác. Vui lòng đăng nhập lại.'
+          : 'Your session was invalidated or signed out from another device. Please log in again.');
       sessionStorage.setItem('sorak_auth_notice', msg);
       useAuthStore.getState().logout();
       if (window.location.pathname !== '/login') {
@@ -166,11 +177,7 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const { data } = await axios.post(
-          `${baseURL}/auth/refresh`,
-          {},
-          { withCredentials: true },
-        );
+        const { data } = await axios.post(`${baseURL}/auth/refresh`, {}, { withCredentials: true });
 
         const newAccessToken = data.data?.accessToken;
         if (newAccessToken) {
