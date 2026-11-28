@@ -1,10 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-  AlertCircleIcon,
-} from '@hugeicons/core-free-icons';
+import { ArrowLeft01Icon, ArrowRight01Icon, AlertCircleIcon } from '@hugeicons/core-free-icons';
 import { cn } from '@/shared/lib/utils';
 
 // Helper to convert DD/MM/YYYY or ISO to YYYY-MM-DD
@@ -80,6 +76,7 @@ export function PickupCalendarPicker({
   studentName = 'bé',
   isVi = true,
   disabled = false,
+  showTodayButton = true,
   className = '',
 }) {
   const todayIso = useMemo(() => new Date().toISOString().split('T')[0], []);
@@ -112,7 +109,7 @@ export function PickupCalendarPicker({
   }, [startIso]);
 
   const parentCount = quotaInfo?.parentCount ?? 2;
-  const maxAllowed = quotaInfo?.maxAllowedPerDay ?? (4 - parentCount);
+  const maxAllowed = quotaInfo?.maxAllowedPerDay ?? 4 - parentCount;
   const isTodayDismissed = Boolean(quotaInfo?.isTodayDismissed);
 
   const blockedDatesSet = useMemo(() => {
@@ -137,7 +134,13 @@ export function PickupCalendarPicker({
     if (onChangeRange && startIso && endIso) {
       let errorMessage = null;
       if (hasConflict) {
-        errorMessage = getBlockedSummaryText(blockedInRange, isTodayDismissed, todayIso, maxAllowed, isVi);
+        errorMessage = getBlockedSummaryText(
+          blockedInRange,
+          isTodayDismissed,
+          todayIso,
+          maxAllowed,
+          isVi,
+        );
       }
 
       onChangeRange({
@@ -278,24 +281,46 @@ export function PickupCalendarPicker({
     return cells;
   }, [viewDate, blockedDatesSet, todayIso, isTodayDismissed]);
 
-  const monthNames = [
-    'Tháng 1',
-    'Tháng 2',
-    'Tháng 3',
-    'Tháng 4',
-    'Tháng 5',
-    'Tháng 6',
-    'Tháng 7',
-    'Tháng 8',
-    'Tháng 9',
-    'Tháng 10',
-    'Tháng 11',
-    'Tháng 12',
-  ];
-  const weekDays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  const monthNames = isVi
+    ? [
+        'Tháng 1',
+        'Tháng 2',
+        'Tháng 3',
+        'Tháng 4',
+        'Tháng 5',
+        'Tháng 6',
+        'Tháng 7',
+        'Tháng 8',
+        'Tháng 9',
+        'Tháng 10',
+        'Tháng 11',
+        'Tháng 12',
+      ]
+    : [
+        'January',
+        'February',
+        'March',
+        'April',
+        'May',
+        'June',
+        'July',
+        'August',
+        'September',
+        'October',
+        'November',
+        'December',
+      ];
+  const weekDays = isVi
+    ? ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+    : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   return (
-    <div className={cn('border border-border bg-card p-3.5 space-y-2.5 shadow-2xs rounded-none text-foreground select-none', className)}>
+    <div
+      className={cn(
+        'border border-border bg-card p-3.5 space-y-2.5 shadow-2xs rounded-none text-foreground select-none',
+        className,
+      )}
+    >
       {/* Month Navigation - Clean & Focused */}
       <div className="flex items-center justify-between pb-1 border-b border-border/50">
         <span className="text-[13.5px] font-semibold tracking-tight text-foreground">
@@ -303,18 +328,20 @@ export function PickupCalendarPicker({
         </span>
 
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={handleGoToday}
-            className="h-6 px-2 text-[11px] font-medium border border-border hover:bg-muted text-foreground transition-colors cursor-pointer"
-          >
-            Hôm nay
-          </button>
+          {showTodayButton && (
+            <button
+              type="button"
+              onClick={handleGoToday}
+              className="h-6 px-2 text-[11px] font-medium border border-border hover:bg-muted text-foreground transition-colors cursor-pointer"
+            >
+              {isVi ? 'Hôm nay' : 'Today'}
+            </button>
+          )}
           <button
             type="button"
             onClick={handlePrevMonth}
             className="size-6 flex items-center justify-center border border-border hover:bg-muted text-foreground transition-colors cursor-pointer"
-            title="Tháng trước"
+            title={isVi ? 'Tháng trước' : 'Previous month'}
           >
             <HugeiconsIcon icon={ArrowLeft01Icon} size={13} />
           </button>
@@ -322,7 +349,7 @@ export function PickupCalendarPicker({
             type="button"
             onClick={handleNextMonth}
             className="size-6 flex items-center justify-center border border-border hover:bg-muted text-foreground transition-colors cursor-pointer"
-            title="Tháng sau"
+            title={isVi ? 'Tháng sau' : 'Next month'}
           >
             <HugeiconsIcon icon={ArrowRight01Icon} size={13} />
           </button>
@@ -332,9 +359,7 @@ export function PickupCalendarPicker({
       {/* Day of Week Header */}
       <div className="grid grid-cols-7 gap-1 text-center font-mono text-[11px] text-muted-foreground font-semibold pb-1">
         {weekDays.map((d) => (
-          <div key={d}>
-            {d}
-          </div>
+          <div key={d}>{d}</div>
         ))}
       </div>
 
@@ -362,12 +387,14 @@ export function PickupCalendarPicker({
           if (isPast) {
             cellBg = 'bg-muted/15 text-muted-foreground/35 cursor-not-allowed';
           } else if (isBlocked) {
-            cellBg = 'bg-destructive/10 text-destructive border border-destructive/20 cursor-not-allowed';
+            cellBg =
+              'bg-destructive/10 text-destructive border border-destructive/20 cursor-not-allowed';
           }
 
           if (isInSelectedRange) {
             if (isConflictDay) {
-              cellBg = 'bg-destructive/25 text-destructive font-bold border border-destructive ring-1 ring-destructive';
+              cellBg =
+                'bg-destructive/25 text-destructive font-bold border border-destructive ring-1 ring-destructive';
             } else if (isSelectedStart || isSelectedEnd) {
               cellBg = 'bg-[#1447e6] text-white font-semibold shadow-xs';
             } else {
@@ -375,13 +402,20 @@ export function PickupCalendarPicker({
             }
           }
 
-          let tooltip = `Ngày ${toDmy(cell.dateIso)}`;
+          const dmy = toDmy(cell.dateIso);
+          let tooltip = isVi ? `Ngày ${dmy}` : `Date ${dmy}`;
           if (isPast) {
-            tooltip = `Ngày ${toDmy(cell.dateIso)}: Đã qua (không thể chọn)`;
+            tooltip = isVi
+              ? `Ngày ${dmy}: Đã qua (không thể chọn)`
+              : `Date ${dmy}: Past date (cannot select)`;
           } else if (isTodayDismissedCell) {
-            tooltip = `Ngày ${toDmy(cell.dateIso)}: Bé đã được đón hôm nay (không thể chọn)`;
+            tooltip = isVi
+              ? `Ngày ${dmy}: Bé đã được đón hôm nay (không thể chọn)`
+              : `Date ${dmy}: Student already picked up today (cannot select)`;
           } else if (isBlocked) {
-            tooltip = `Ngày ${toDmy(cell.dateIso)}: Đã đạt tối đa ${maxAllowed}/${maxAllowed} người đón (không thể chọn)`;
+            tooltip = isVi
+              ? `Ngày ${dmy}: Đã đạt tối đa ${maxAllowed}/${maxAllowed} người đón (không thể chọn)`
+              : `Date ${dmy}: Reached max ${maxAllowed}/${maxAllowed} delegates (cannot select)`;
           }
 
           return (
@@ -394,8 +428,11 @@ export function PickupCalendarPicker({
               className={cn(
                 'relative h-8 w-full flex items-center justify-center p-0.5 rounded-none transition-all text-[12px] font-mono',
                 cellBg,
-                cell.isToday && !isInSelectedRange && !isUnselectable && 'ring-1 ring-primary/60 font-semibold',
-                disabled && 'cursor-not-allowed opacity-50'
+                cell.isToday &&
+                  !isInSelectedRange &&
+                  !isUnselectable &&
+                  'ring-1 ring-primary/60 font-semibold',
+                disabled && 'cursor-not-allowed opacity-50',
               )}
             >
               <span className={cn(isBlocked && 'text-destructive font-semibold')}>
@@ -411,11 +448,11 @@ export function PickupCalendarPicker({
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5">
             <span className="size-2 bg-[#1447e6] inline-block" />
-            <span>Đang chọn</span>
+            <span>{isVi ? 'Đang chọn' : 'Selected'}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="size-2 bg-destructive/20 border border-destructive/40 inline-block" />
-            <span>Đã kín slot</span>
+            <span>{isVi ? 'Đã kín slot' : 'Fully booked'}</span>
           </div>
         </div>
 

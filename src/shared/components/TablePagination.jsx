@@ -1,10 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-} from '@hugeicons/core-free-icons';
+import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { cn } from '@/shared/lib/utils';
 import { usePaginationStore } from '@/shared/stores/pagination.store';
 
@@ -62,21 +59,45 @@ export function TablePagination({
         </button>
 
         {/* Page Numbers */}
-        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-          <button
-            key={page}
-            type="button"
-            onClick={() => onPageChange && onPageChange(page)}
-            className={cn(
-              'size-8 text-[13px] font-medium flex items-center justify-center transition-colors border-r last:border-r-0 border-border cursor-pointer',
-              currentPage === page
-                ? 'bg-muted font-semibold text-foreground'
-                : 'text-muted-foreground hover:bg-muted/40 hover:text-foreground',
-            )}
-          >
-            {page}
-          </button>
-        ))}
+        {(() => {
+          const pages = [];
+          if (totalPages <= 7) {
+            for (let i = 1; i <= totalPages; i++) pages.push(i);
+          } else {
+            pages.push(1);
+            if (currentPage > 3) pages.push('ellipsis-start');
+            const start = Math.max(2, currentPage - 1);
+            const end = Math.min(totalPages - 1, currentPage + 1);
+            for (let i = start; i <= end; i++) pages.push(i);
+            if (currentPage < totalPages - 2) pages.push('ellipsis-end');
+            pages.push(totalPages);
+          }
+
+          return pages.map((item) =>
+            typeof item === 'string' ? (
+              <span
+                key={item}
+                className="px-2 h-8 text-[13px] text-muted-foreground flex items-center justify-center border-r border-border select-none"
+              >
+                …
+              </span>
+            ) : (
+              <button
+                key={item}
+                type="button"
+                onClick={() => onPageChange && onPageChange(item)}
+                className={cn(
+                  'min-w-8 px-2 h-8 text-[13px] font-medium flex items-center justify-center transition-colors border-r last:border-r-0 border-border cursor-pointer',
+                  currentPage === item
+                    ? 'bg-muted font-semibold text-foreground'
+                    : 'text-muted-foreground hover:bg-muted/40 hover:text-foreground',
+                )}
+              >
+                {item}
+              </button>
+            ),
+          );
+        })()}
 
         {/* Next Page */}
         <button

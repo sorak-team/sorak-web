@@ -106,7 +106,8 @@
   html[data-font='mono'] select,
   html[data-font='mono'] textarea,
   html[data-font='mono'] .font-sans {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-family:
+      'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
   }
 
   /* Backward compatibility for previous choices */
@@ -135,25 +136,82 @@
   html[data-text-size='small'] {
     font-size: 13.5px !important;
   }
-  html.sorak-small-text .text-\[10px\], html[data-text-size='small'] .text-\[10px\] { font-size: 9px !important; }
-  html.sorak-small-text .text-\[11px\], html[data-text-size='small'] .text-\[11px\] { font-size: 9.5px !important; }
-  html.sorak-small-text .text-\[12px\], html[data-text-size='small'] .text-\[12px\] { font-size: 10.5px !important; }
-  html.sorak-small-text .text-\[13px\], html[data-text-size='small'] .text-\[13px\] { font-size: 11.5px !important; }
-  html.sorak-small-text .text-\[14px\], html[data-text-size='small'] .text-\[14px\] { font-size: 12.5px !important; }
-  html.sorak-small-text .text-\[15px\], html[data-text-size='small'] .text-\[15px\] { font-size: 13.5px !important; }
-  html.sorak-small-text .text-\[16px\], html[data-text-size='small'] .text-\[16px\] { font-size: 14.5px !important; }
-  html.sorak-small-text .text-\[17px\], html[data-text-size='small'] .text-\[17px\] { font-size: 15px !important; }
-  html.sorak-small-text .text-\[18px\], html[data-text-size='small'] .text-\[18px\] { font-size: 16px !important; }
-  html.sorak-small-text .text-\[19px\], html[data-text-size='small'] .text-\[19px\] { font-size: 17px !important; }
-  html.sorak-small-text .text-\[20px\], html[data-text-size='small'] .text-\[20px\] { font-size: 18px !important; }
-  html.sorak-small-text .text-\[22px\], html[data-text-size='small'] .text-\[22px\] { font-size: 19.5px !important; }
-  html.sorak-small-text .text-\[24px\], html[data-text-size='small'] .text-\[24px\] { font-size: 21px !important; }
-  html.sorak-small-text .text-\[26px\], html[data-text-size='small'] .text-\[26px\] { font-size: 23px !important; }
-  html.sorak-small-text .text-xs, html[data-text-size='small'] .text-xs { font-size: 10.5px !important; }
-  html.sorak-small-text .text-sm, html[data-text-size='small'] .text-sm { font-size: 12px !important; }
-  html.sorak-small-text .text-base, html[data-text-size='small'] .text-base { font-size: 14px !important; }
-  html.sorak-small-text .text-lg, html[data-text-size='small'] .text-lg { font-size: 16px !important; }
-  html.sorak-small-text .text-xl, html[data-text-size='small'] .text-xl { font-size: 18px !important; }
+  html.sorak-small-text .text-\[10px\],
+  html[data-text-size='small'] .text-\[10px\] {
+    font-size: 9px !important;
+  }
+  html.sorak-small-text .text-\[11px\],
+  html[data-text-size='small'] .text-\[11px\] {
+    font-size: 9.5px !important;
+  }
+  html.sorak-small-text .text-\[12px\],
+  html[data-text-size='small'] .text-\[12px\] {
+    font-size: 10.5px !important;
+  }
+  html.sorak-small-text .text-\[13px\],
+  html[data-text-size='small'] .text-\[13px\] {
+    font-size: 11.5px !important;
+  }
+  html.sorak-small-text .text-\[14px\],
+  html[data-text-size='small'] .text-\[14px\] {
+    font-size: 12.5px !important;
+  }
+  html.sorak-small-text .text-\[15px\],
+  html[data-text-size='small'] .text-\[15px\] {
+    font-size: 13.5px !important;
+  }
+  html.sorak-small-text .text-\[16px\],
+  html[data-text-size='small'] .text-\[16px\] {
+    font-size: 14.5px !important;
+  }
+  html.sorak-small-text .text-\[17px\],
+  html[data-text-size='small'] .text-\[17px\] {
+    font-size: 15px !important;
+  }
+  html.sorak-small-text .text-\[18px\],
+  html[data-text-size='small'] .text-\[18px\] {
+    font-size: 16px !important;
+  }
+  html.sorak-small-text .text-\[19px\],
+  html[data-text-size='small'] .text-\[19px\] {
+    font-size: 17px !important;
+  }
+  html.sorak-small-text .text-\[20px\],
+  html[data-text-size='small'] .text-\[20px\] {
+    font-size: 18px !important;
+  }
+  html.sorak-small-text .text-\[22px\],
+  html[data-text-size='small'] .text-\[22px\] {
+    font-size: 19.5px !important;
+  }
+  html.sorak-small-text .text-\[24px\],
+  html[data-text-size='small'] .text-\[24px\] {
+    font-size: 21px !important;
+  }
+  html.sorak-small-text .text-\[26px\],
+  html[data-text-size='small'] .text-\[26px\] {
+    font-size: 23px !important;
+  }
+  html.sorak-small-text .text-xs,
+  html[data-text-size='small'] .text-xs {
+    font-size: 10.5px !important;
+  }
+  html.sorak-small-text .text-sm,
+  html[data-text-size='small'] .text-sm {
+    font-size: 12px !important;
+  }
+  html.sorak-small-text .text-base,
+  html[data-text-size='small'] .text-base {
+    font-size: 14px !important;
+  }
+  html.sorak-small-text .text-lg,
+  html[data-text-size='small'] .text-lg {
+    font-size: 16px !important;
+  }
+  html.sorak-small-text .text-xl,
+  html[data-text-size='small'] .text-xl {
+    font-size: 18px !important;
+  }
 
   html[data-text-size='medium'] {
     font-size: 16px !important;
@@ -162,31 +220,78 @@
   html[data-text-size='large'] {
     font-size: 18px !important;
   }
-  html[data-text-size='large'] .text-\[10px\] { font-size: 11.5px !important; }
-  html[data-text-size='large'] .text-\[11px\] { font-size: 12.5px !important; }
-  html[data-text-size='large'] .text-\[12px\] { font-size: 13.5px !important; }
-  html[data-text-size='large'] .text-\[13px\] { font-size: 15px !important; }
-  html[data-text-size='large'] .text-\[14px\] { font-size: 16px !important; }
-  html[data-text-size='large'] .text-\[15px\] { font-size: 17px !important; }
-  html[data-text-size='large'] .text-\[16px\] { font-size: 18px !important; }
-  html[data-text-size='large'] .text-\[17px\] { font-size: 19px !important; }
-  html[data-text-size='large'] .text-\[18px\] { font-size: 20px !important; }
-  html[data-text-size='large'] .text-\[19px\] { font-size: 21px !important; }
-  html[data-text-size='large'] .text-\[20px\] { font-size: 22.5px !important; }
-  html[data-text-size='large'] .text-\[22px\] { font-size: 25px !important; }
-  html[data-text-size='large'] .text-\[24px\] { font-size: 27px !important; }
-  html[data-text-size='large'] .text-\[26px\] { font-size: 29px !important; }
-  html[data-text-size='large'] .text-xs { font-size: 13.5px !important; }
-  html[data-text-size='large'] .text-sm { font-size: 16px !important; }
-  html[data-text-size='large'] .text-base { font-size: 18px !important; }
-  html[data-text-size='large'] .text-lg { font-size: 20px !important; }
-  html[data-text-size='large'] .text-xl { font-size: 22.5px !important; }
+  html[data-text-size='large'] .text-\[10px\] {
+    font-size: 11.5px !important;
+  }
+  html[data-text-size='large'] .text-\[11px\] {
+    font-size: 12.5px !important;
+  }
+  html[data-text-size='large'] .text-\[12px\] {
+    font-size: 13.5px !important;
+  }
+  html[data-text-size='large'] .text-\[13px\] {
+    font-size: 15px !important;
+  }
+  html[data-text-size='large'] .text-\[14px\] {
+    font-size: 16px !important;
+  }
+  html[data-text-size='large'] .text-\[15px\] {
+    font-size: 17px !important;
+  }
+  html[data-text-size='large'] .text-\[16px\] {
+    font-size: 18px !important;
+  }
+  html[data-text-size='large'] .text-\[17px\] {
+    font-size: 19px !important;
+  }
+  html[data-text-size='large'] .text-\[18px\] {
+    font-size: 20px !important;
+  }
+  html[data-text-size='large'] .text-\[19px\] {
+    font-size: 21px !important;
+  }
+  html[data-text-size='large'] .text-\[20px\] {
+    font-size: 22.5px !important;
+  }
+  html[data-text-size='large'] .text-\[22px\] {
+    font-size: 25px !important;
+  }
+  html[data-text-size='large'] .text-\[24px\] {
+    font-size: 27px !important;
+  }
+  html[data-text-size='large'] .text-\[26px\] {
+    font-size: 29px !important;
+  }
+  html[data-text-size='large'] .text-xs {
+    font-size: 13.5px !important;
+  }
+  html[data-text-size='large'] .text-sm {
+    font-size: 16px !important;
+  }
+  html[data-text-size='large'] .text-base {
+    font-size: 18px !important;
+  }
+  html[data-text-size='large'] .text-lg {
+    font-size: 20px !important;
+  }
+  html[data-text-size='large'] .text-xl {
+    font-size: 22.5px !important;
+  }
 }
 
 @keyframes otp-shake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-5px); }
-  40%, 80% { transform: translateX(5px); }
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
 }
 
 .animate-otp-shake {
@@ -225,4 +330,3 @@
   background: rgba(20, 71, 230, 0.12);
   border: 1px solid rgba(20, 71, 230, 0.25);
 }
-

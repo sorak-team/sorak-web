@@ -34,7 +34,12 @@ export function ExcelImportModal({
 }) {
   const { t } = useTranslation();
   const effectiveTitle = title || t('excel.defaultImportTitle', 'Nhập dữ liệu từ Excel');
-  const effectiveDescription = description || t('excel.defaultImportDesc', 'Tải file mẫu, điền dữ liệu và tải lên để nhập hàng loạt vào hệ thống.');
+  const effectiveDescription =
+    description ||
+    t(
+      'excel.defaultImportDesc',
+      'Tải file mẫu, điền dữ liệu và tải lên để nhập hàng loạt vào hệ thống.',
+    );
 
   const [file, setFile] = useState(null);
   const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
@@ -63,7 +68,9 @@ export function ExcelImportModal({
       downloadBlob(blob, templateFileName);
       toast.success(t('excel.downloadTemplateSuccess', 'Đã tải xuống file mẫu thành công.'));
     } catch (err) {
-      toast.error(t('excel.downloadTemplateError', 'Không thể tải file mẫu. Vui lòng thử lại sau.'));
+      toast.error(
+        t('excel.downloadTemplateError', 'Không thể tải file mẫu. Vui lòng thử lại sau.'),
+      );
     } finally {
       setIsDownloadingTemplate(false);
     }
@@ -74,7 +81,9 @@ export function ExcelImportModal({
     if (!selectedFile) return;
 
     if (!selectedFile.name.endsWith('.xlsx') && !selectedFile.name.endsWith('.xls')) {
-      toast.error(t('excel.invalidFormat', 'Vui lòng chọn file định dạng Excel (.xlsx hoặc .xls).'));
+      toast.error(
+        t('excel.invalidFormat', 'Vui lòng chọn file định dạng Excel (.xlsx hoặc .xls).'),
+      );
       return;
     }
 
@@ -85,10 +94,14 @@ export function ExcelImportModal({
       setPreviewResult(res);
       if (res.summary?.invalidCount > 0) {
         toast.warning(
-          t('excel.validationWarning', 'Tìm thấy {{validCount}} dòng hợp lệ và {{invalidCount}} dòng lỗi.', {
-            validCount: res.summary.validCount,
-            invalidCount: res.summary.invalidCount,
-          }),
+          t(
+            'excel.validationWarning',
+            'Tìm thấy {{validCount}} dòng hợp lệ và {{invalidCount}} dòng lỗi.',
+            {
+              validCount: res.summary.validCount,
+              invalidCount: res.summary.invalidCount,
+            },
+          ),
         );
       } else {
         toast.success(
@@ -98,7 +111,9 @@ export function ExcelImportModal({
         );
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || t('excel.readError', 'Lỗi đọc tệp Excel.'));
+      toast.error(
+        err.response?.data?.message || err.message || t('excel.readError', 'Lỗi đọc tệp Excel.'),
+      );
       setFile(null);
       setPreviewResult(null);
     } finally {
@@ -117,16 +132,44 @@ export function ExcelImportModal({
     try {
       setIsImporting(true);
       const result = await onImport(validRows);
-      toast.success(
-        result.message ||
-          t('excel.importSuccess', 'Nhập thành công {{count}} bản ghi!', {
-            count: result.successCount || validRows.length,
-          }),
-      );
-      if (onSuccess) onSuccess();
-      handleClose();
+      const successCount = result?.successCount ?? validRows.length;
+      const failedCount = result?.failedCount ?? 0;
+
+      if (successCount === 0 && failedCount > 0) {
+        toast.error(
+          result?.message ||
+            t('excel.importAllFailed', 'Nhập thất bại. Không có bản ghi nào được tạo.'),
+        );
+      } else if (failedCount > 0) {
+        toast.warning(
+          result?.message ||
+            t(
+              'excel.importPartial',
+              'Đã nhập {{successCount}} bản ghi, {{failedCount}} bản ghi thất bại.',
+              {
+                successCount,
+                failedCount,
+              },
+            ),
+        );
+        if (onSuccess) onSuccess();
+        handleClose();
+      } else {
+        toast.success(
+          result?.message ||
+            t('excel.importSuccess', 'Nhập thành công {{count}} bản ghi!', {
+              count: successCount,
+            }),
+        );
+        if (onSuccess) onSuccess();
+        handleClose();
+      }
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || t('excel.importError', 'Lỗi khi nhập dữ liệu.'));
+      toast.error(
+        err.response?.data?.message ||
+          err.message ||
+          t('excel.importError', 'Lỗi khi nhập dữ liệu.'),
+      );
     } finally {
       setIsImporting(false);
     }
@@ -155,7 +198,10 @@ export function ExcelImportModal({
                   {t('excel.noTemplateQuestion', 'Chưa có file mẫu chuẩn?')}
                 </p>
                 <p className="text-[11.5px] text-muted-foreground">
-                  {t('excel.noTemplateDesc', 'Tải file mẫu có sẵn cấu trúc cột và sheet hướng dẫn nhập liệu')}
+                  {t(
+                    'excel.noTemplateDesc',
+                    'Tải file mẫu có sẵn cấu trúc cột và sheet hướng dẫn nhập liệu',
+                  )}
                 </p>
               </div>
             </div>
@@ -301,7 +347,8 @@ export function ExcelImportModal({
                         <td className="py-2 px-3">
                           {row.isValid ? (
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-100/70 dark:bg-emerald-950/60 px-2 py-0.5 rounded-none border border-emerald-300 dark:border-emerald-800">
-                              <CheckCircle2 className="w-3 h-3" /> {t('excel.statusValid', 'Hợp lệ')}
+                              <CheckCircle2 className="w-3 h-3" />{' '}
+                              {t('excel.statusValid', 'Hợp lệ')}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 dark:text-rose-400 bg-rose-100/70 dark:bg-rose-950/60 px-2 py-0.5 rounded-none border border-rose-300 dark:border-rose-800">

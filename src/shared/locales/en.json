@@ -199,10 +199,11 @@
     "gradeStructureSubtitle": "Class distribution across 4 preschool age groups",
     "classesTotal": "{{count}} classes total",
     "classCount": "{{count}} classes",
-    "ageToddler": "18–36 mos",
+    "ageToddler": "12–36 mos",
     "age34": "3–4 yrs",
     "age45": "4–5 yrs",
-    "age56": "5–6 yrs"
+    "age56": "5–6 yrs",
+    "overviewTitle": "Academic Year Overview"
   },
   "auth": {
     "contactAdminTitle": "Contact School Administration",
@@ -531,7 +532,9 @@
     "accountSecurity": "Account & Security",
     "changePassword": "Change Password",
     "securityStatus": "Security Status",
-    "updatePasswordFor": "Update new password for student account"
+    "updatePasswordFor": "Update new password for student account",
+    "logoutAll": "Log out all",
+    "logoutAllConfirmTitle": "Confirm Log Out of All Devices"
   },
   "notifications": {
     "tabInbox": "Inbox",
@@ -560,6 +563,7 @@
     "tabClassActivities": "Class Activities",
     "management": {
       "title": "Broadcasts List",
+      "subtitle": "Manage and publish school-wide, grade-level, and class announcements to teachers and parents",
       "countLabel": "{{count}} broadcast(s)",
       "searchPlaceholder": "Search broadcasts...",
       "createBtn": "Create Broadcast",
@@ -576,6 +580,7 @@
       "scopeTeachers": "All Teachers",
       "scopeParents": "All Parents",
       "scopeByClass": "By Class",
+      "scopeClass": "By Class",
       "scopeClassesCount": "{{count}} classes",
       "scopeIndividual": "Individual",
       "statusScheduled": "Scheduled",
@@ -718,7 +723,9 @@
         "publish": "Publish broadcast",
         "delete": "Revoke broadcast",
         "timingDesc": "Choose to publish immediately or schedule for future delivery",
-        "scheduleHint": "The system will automatically send notifications to recipients at this scheduled time."
+        "scheduleHint": "The system will automatically send notifications to recipients at this scheduled time.",
+        "addPhoto": "Add photo",
+        "uploadHintShort": "Max 5 photos · PNG, JPG"
       },
       "allEvents": "All events",
       "catPickup": "Pickup Delegation",
@@ -738,14 +745,16 @@
       "revoking": "Revoking...",
       "revokeBtn": "Revoke",
       "scheduleBtn": "Schedule",
-      "scopeGrade": "By Grade / Age Group"
+      "scopeGrade": "By Grade / Age Group",
+      "targetAndTiming": "Target Audience & Publishing Schedule"
     },
     "title": "Notifications",
     "read": "Read",
     "unread": "Unread",
     "markAllAsRead": "Mark all as read",
     "noNotifications": "No notifications.",
-    "detailTitle": "News details"
+    "detailTitle": "News details",
+    "readAllBtn": "Mark all as read"
   },
   "notFound": {
     "title": "Page not found",
@@ -887,7 +896,14 @@
     "statusResignedRecord": "Resigned",
     "statusEndedRecord": "Ended",
     "roleVicePrincipal": "Vice Principal",
-    "rolePrincipal": "Principal"
+    "rolePrincipal": "Principal",
+    "noDataToExport": "No matching staff data available to export to Excel.",
+    "toastNoDataExport": "No matching staff data available to export to Excel.",
+    "validationDobAgeRange": "Maximum age for this position is {{maxAge}} years.",
+    "validationDobFuture": "Date of birth cannot be in the future.",
+    "validationDobMinAge": "Staff/teacher must be at least 18 years old.",
+    "validationJoinDateFuture": "Join date cannot be in the future.",
+    "validationJoinDateMinAge": "Join date must be at least 18 years after date of birth."
   },
   "account": {
     "pageTitle": "Account Management",
@@ -1354,7 +1370,7 @@
     "actionExport": "Export list",
     "importError": "Cannot import students into the system!",
     "myClass": "My Class",
-    "nursery": "Nursery (18 - 36 months)",
+    "nursery": "Nursery (12 - 36 months)",
     "kindergarten3": "Kindergarten 3 (3 - 4 yrs)",
     "kindergarten4": "Kindergarten 4 (4 - 5 yrs)",
     "kindergarten5": "Kindergarten 5 (5 - 6 yrs)",
@@ -1513,7 +1529,10 @@
     "middleGradeWithAge": "Middle Kindergarten (4–5 yrs)",
     "seniorGradeWithAge": "Senior Kindergarten (5–6 yrs)",
     "juniorGrade": "Junior Kindergarten",
-    "loadingClassInfo": "Loading class information..."
+    "loadingClassInfo": "Loading class information...",
+    "confirmRemoveStudentTitle": "Confirm Remove Student from Class",
+    "fromLabel": "From",
+    "yearCompleted": "School year completed"
   },
   "common": {
     "actions": "Actions",
@@ -1633,7 +1652,20 @@
     "monthsCount": "{{count}} months",
     "monthsShort": "months",
     "actionFailed": "Action failed",
-    "cancelling": "Cancelling..."
+    "cancelling": "Cancelling...",
+    "clearFilter": "Reset filters",
+    "dateRange": "Date range",
+    "expired": "Expired",
+    "fromDate": "From",
+    "remove": "Remove from class",
+    "replace": "Replace",
+    "retry": "Retry",
+    "scrollLeft": "Scroll left",
+    "scrollRight": "Scroll right",
+    "toDate": "To",
+    "uploadingShort": "Uploading...",
+    "confirm": "Confirm",
+    "monthsUnit": "months"
   },
   "student": {
     "title": "Students",
@@ -1836,7 +1868,13 @@
     "expectedTransferDate": "Expected Transfer Date",
     "transferReason": "Transfer Reason",
     "transferReasonPlaceholder": "E.g., Age adjustment, parent schedule request...",
-    "submittingTransferRequest": "Submitting request..."
+    "submittingTransferRequest": "Submitting request...",
+    "joinDateFutureError": "Enrollment date cannot be in the future.",
+    "joinDateInvalidError": "Invalid enrollment date",
+    "joinDateMaxAgeError": "Preschool enrollment age must be between 24 months and 9 years.",
+    "joinDateMinAgeError": "Enrollment date must be at least 24 months after date of birth.",
+    "originAddressTitle": "Origin & Address",
+    "parentCccdFormatIndex": "Parent #{{index}} ID / CCCD number must be exactly 12 digits."
   },
   "transfers": {
     "title": "Class Transfer Management",
@@ -1984,7 +2022,8 @@
     "btnSubmitTransferTeacher": "Submit Transfer Request",
     "btnSubmitTransferDirect": "Approve & Transfer Now",
     "btnSubmitTransferPending": "Create Request (Pending)",
-    "requestDetail": "Request details"
+    "requestDetail": "Request details",
+    "btnSubmitTransfer": "Create Transfer Request"
   },
   "attendance": {
     "title": "Attendance",
@@ -2044,7 +2083,31 @@
     "exportSuccess": "Attendance register exported successfully",
     "exportError": "Error exporting attendance register",
     "studentAttendanceDrawerTitle": "Student Attendance",
-    "absentFromSchool": "Absent"
+    "absentFromSchool": "Absent",
+    "classAttendanceTitle": "Class Attendance",
+    "date": "Date",
+    "dayOfWeek": "Day",
+    "dialogSubtitle": "Attendance and participation rate report for students in the class",
+    "dialogTitle": "Attendance & Participation Statistics",
+    "excusedCountLabel": "Excused:",
+    "excusedLabel": "Excused Absence",
+    "fullAttendanceRate": "Attendance rate",
+    "kpiExcusedCount": "Excused Absence",
+    "kpiPresentCount": "Present Check-ins",
+    "kpiPresentRate": "Full Attendance Rate",
+    "kpiTotalStudents": "Class Size",
+    "kpiUnexcusedCount": "Unexcused Absence",
+    "loggedDaysLabel": "Recorded days",
+    "monthPeriod": "this month",
+    "periodMonth": "Month",
+    "presentCountLabel": "Present:",
+    "presentLabel": "Present",
+    "rateLabel": "Attendance Rate",
+    "tabPerDay": "By Date",
+    "tabPerStudent": "By Student",
+    "totalStudents": "Class Size",
+    "unexcusedCountLabel": "Unexcused:",
+    "unexcusedLabel": "Unexcused Absence"
   },
   "health": {
     "title": "Health",
@@ -2098,7 +2161,9 @@
     "conclusionNotes": "Doctor's conclusion",
     "measuredBy": "Measured by",
     "noDataForPeriod": "No physical examination records available for this period.",
-    "whoStandardNote": "Height-for-age and Weight-for-age standards correspond to World Health Organization (WHO) growth charts."
+    "whoStandardNote": "Height-for-age and Weight-for-age standards correspond to World Health Organization (WHO) growth charts.",
+    "whoChartsTitle": "Physical Growth Charts",
+    "notEnrolledYet": "Not enrolled yet"
   },
   "assessment": {
     "title": "Periodic Assessment",
@@ -2185,7 +2250,7 @@
     "attendanceFull": "Full attendance",
     "noEvaluationData": "No assessment data",
     "noGoalsEvaluatedYet": "Student has no developmental goal assessment records in this semester.",
-    "bghViewOnly": "View mode (School Board)",
+    "bghViewOnly": "View only",
     "teacherNotCommented": "Teacher has not commented yet",
     "semesterNotePlaceholder": "Enter final semester assessment comments...",
     "deleteNotes": "Delete comments",
@@ -2275,7 +2340,7 @@
     "statusNotStarted": "Not started",
     "autoSuggestFlowersTooltip": "Automatically evaluate and award flowers for all {{count}} weeks according to criteria",
     "unpublishMonthlyTooltip": "Monthly good behavior report has been published. Click to unpublish",
-    "publishMonthBtn": "Publish month report",
+    "publishMonthBtn": "Publish",
     "processing": "Processing...",
     "unpublishBtn": "Unpublish",
     "confirmPublishMonth": "Confirm Good Behavior Publication",
@@ -2313,7 +2378,7 @@
     "allEvaluatedPublishTooltip": "All students have comments. Click to publish results to parents",
     "publishTooltip": "Publish this semester results to parents",
     "confirmPublishResults": "Confirm publish",
-    "principalViewOnly": "Principal view-only mode",
+    "principalViewOnly": "View only",
     "ongoingStatusNotice": "is ongoing (month not yet ended).",
     "notStartedStatusNotice": "has not started.",
     "confirmPublishMonthBtn": "Confirm publish",
@@ -2325,7 +2390,14 @@
     "semester2NotStartedShort": "Semester 2 has not started...",
     "monthNotEndedRegulation": "According to preschool regulations, good behavior evaluation and flowers are only awarded when the month has ended.",
     "height": "Height",
-    "weight": "Weight"
+    "weight": "Weight",
+    "attendanceRequiredTitle": "Attendance not recorded today",
+    "configSaved": "Rose award suggestion settings saved",
+    "educationalContent": "Educational Content",
+    "saveConfig": "Save settings",
+    "unpublish": "Unpublish",
+    "notPublished": "Not published",
+    "publishBtn": "Publish"
   },
   "goodBehavior": {
     "title": "Good Behavior Certificates",
@@ -2669,7 +2741,9 @@
     "themeWaterNature": "Water & Natural Phenomena",
     "themeHomeland": "Homeland & Country",
     "topicNameRequired": "Theme name cannot be empty.",
-    "missingDatesError": "Please select both start date and end date."
+    "missingDatesError": "Please select both start date and end date.",
+    "cannotUnpublishUsedGoalBank": "This Goal Bank is already used in this grade and cannot be unpublished",
+    "cannotUnpublishUsedThemeSet": "This Theme Set is already used in this grade and cannot be unpublished"
   },
   "planning": {
     "title": "Educational Planning",
@@ -2710,6 +2784,8 @@
     "slotReturnChild": "Dismissal & Pickup",
     "currentWeekBadge": "Current Week",
     "backToCurrentWeek": "Back to current week",
+    "firstWeekBadge": "First Week",
+    "backToFirstWeek": "Back to first week",
     "prevWeek": "Previous Week (Key ←)",
     "nextWeek": "Next Week (Key →)",
     "weekPrefix": "Week",
@@ -2844,12 +2920,12 @@
     "scopeFilterTitle": "Visible theme scope",
     "scopeByCount": "By theme count",
     "scope2Themes": "2 themes",
-    "scope3ThemesFocus": "3 themes (Focus)",
+    "scope3ThemesFocus": "3 themes",
     "scope4Themes": "4 themes",
     "scopeBySemester": "By semester",
-    "scopeSem1": "Semester 1 (Themes 1 – 5)",
-    "scopeSem2": "Semester 2 (Themes 6 – 10)",
-    "scopeFullYear": "Full Year (All Themes)",
+    "scopeSem1": "Semester 1",
+    "scopeSem2": "Semester 2",
+    "scopeFullYear": "Full Year",
     "filterTooltip": "Filter",
     "gradeSection": "Grade",
     "planStatusSection": "Plan Status",
@@ -3052,7 +3128,7 @@
     "tabEducationalActivities": "Educational Activities",
     "tabWeeklyTimetable": "Weekly Timetable",
     "deadlinePrefix": "Deadline: {{date}}",
-    "submitModalTitle": "Submit curriculum plan to School Board",
+    "submitModalTitle": "Submit curriculum plan",
     "submitModalClass": "Class",
     "submitConditions": "Submission requirements",
     "conditionEligible": "Eligible",
@@ -3060,23 +3136,23 @@
     "educationalGoals": "Educational goals",
     "notSelected": "Not selected",
     "dailyQuota": "Daily quota (3–7 activities)",
-    "standardMet": "Standard met",
+    "standardMet": "Met",
     "hasSundaySchedule": "Has Sunday schedule",
-    "invalidDaysCount": "{{count}} days < 3 activities",
+    "invalidDaysCount": "{{count}} days unmet",
     "slotsFraction": "{{scheduled}}/{{total}} slots",
     "weeksFraction": "{{scheduled}}/{{total}} weeks",
-    "needGoalNotice": "At least 1 educational goal must be allocated to the theme.",
-    "needSlotNotice": "At least 1 activity must be scheduled in the weekly timetable.",
+    "needGoalNotice": "No educational goals allocated.",
+    "needSlotNotice": "No activities scheduled in the timetable.",
     "noSundayNotice": "Activities cannot be scheduled on Sunday.",
-    "minActivitiesNotice": "Each school day requires at least 3 educational activities. Unmet: {{days}}",
-    "planNotReadyNotice": "The plan does not meet all submission requirements yet.",
-    "overdueLockedNotice": "Submission deadline passed ({{date}}). Submission is locked.",
-    "overdueLateNotice": "Submitting past the deadline ({{date}}).",
-    "noteToBGH": "Note to School Board",
-    "notePlaceholder": "e.g. Updated activities according to School Board feedback...",
-    "submitNoteNotice": "After submission, this theme plan will change to pending approval status.",
-    "notEligibleToSubmit": "Not eligible to submit yet",
-    "confirmSubmitPlan": "Confirm submit plan",
+    "minActivitiesNotice": "Minimum 3 activities/day ({{count}} days unmet).",
+    "planNotReadyNotice": "The plan does not meet submission requirements.",
+    "overdueLockedNotice": "Submission overdue ({{date}}) — Locked.",
+    "overdueLateNotice": "Submitting past deadline ({{date}}).",
+    "noteToBGH": "Note",
+    "notePlaceholder": "Add a note for the School Board...",
+    "submitNoteNotice": "After submission, this plan will move to pending approval.",
+    "notEligibleToSubmit": "Not eligible",
+    "confirmSubmitPlan": "Submit plan",
     "bghFeedbackTitle": "School Board Feedback",
     "defaultRejectionReason": "School Board requested review and adjustments.",
     "rejectionReviewNotice": "Please check the Target Allocation, Educational Activities, and Weekly Timetable tabs, then click \"Resubmit\".",
@@ -3281,7 +3357,22 @@
       "afternoonActivity": "Afternoon activity",
       "morningExercise": "Morning exercise",
       "arrivalPlay": "Arrival / Free play"
-    }
+    },
+    "approvePlanTooltip": "Approve educational plan",
+    "colPlans": "Theme Plans",
+    "emptyGroupPlans": "No themes or plans found in this grade.",
+    "onlyPendingCanReview": "Only available when the plan is in Pending Approval status",
+    "replaceActivityConfirmTitle": "Replace Activity",
+    "reviewStepProgress": "Reviewed {{completed}}/{{total}} sections",
+    "swap": "Swap",
+    "swapConfirmTitle": "Swap Activities",
+    "viewAllStepsRequired": "Please review all weeks and goals before proceeding.",
+    "educActivityFallback": "Educational activity",
+    "makeupDateBadge": "[Makeup: {{date}}]",
+    "dateHolidayTooltip": "{{date}} · {{name}} (Holiday)",
+    "dateSchoolEventTooltip": "{{date}} · {{name}} (Event)",
+    "holidayDayTitle": "Holiday",
+    "holidayShortLegend": "Holiday"
   },
   "dailyRoutine": {
     "title": "Daily Routine",
@@ -3480,7 +3571,8 @@
     "confirmDeleteDismissalDayDesc": "Are you sure you want to delete all dismissal info for {{date}}? All picked up students will revert to \"In class\".",
     "deleteDismissalDayBtn": "Delete dismissal for this day",
     "makeupSlotBadge": "Makeup",
-    "deleteSlotEvalBtn": "Delete assessment for this slot"
+    "deleteSlotEvalBtn": "Delete assessment for this slot",
+    "confirmDeleteSlotEvalTitle": "Confirm Delete Activity Assessment"
   },
   "domains": {
     "physicalTitle": "1. Physical Development",
@@ -3566,7 +3658,15 @@
       "pastClass": "Previous class",
       "teachersModalTitle": "Class Teachers",
       "noPhone": "No phone number available",
-      "noTeachersAssigned": "No teachers assigned to this class currently in the system."
+      "noTeachersAssigned": "No teachers assigned to this class currently in the system.",
+      "confirmLogoutChildLastDesc": "Are you sure you want to log out of {{name}}? You will return to the login page.",
+      "confirmLogoutChildOtherDesc": "Are you sure you want to log out of {{name}} on this device?",
+      "confirmLogoutChildSwitchDesc": "Are you sure you want to log out of {{name}}? The system will automatically switch to {{nextName}}.",
+      "confirmLogoutChildTitle": "Confirm Account Logout",
+      "logoutChild": "Log out {{name}}",
+      "logoutChildError": "Could not switch to the remaining account. Please try again.",
+      "logoutChildSuccess": "Logged out of {{name}}",
+      "logoutChildSwitched": "Logged out of {{name}} and switched to {{nextName}}"
     },
     "schedule": {
       "title": "Daily Schedule & Timetable",
@@ -3756,7 +3856,9 @@
     "calendarAndEventsItemLabel": "holidays & events",
     "makeupNotice": "Makeup: {{date}}",
     "importModalTitle": "Import Academic Calendar & Holidays from Excel",
-    "importModalDescription": "Download the academic calendar template, enter events and holidays, and import into the system."
+    "importModalDescription": "Download the academic calendar template, enter events and holidays, and import into the system.",
+    "confirmDeleteTitle": "Confirm Event Deletion",
+    "filterTooltip": "Filter academic calendar"
   },
   "holidayEdit": {
     "editTitle": "Edit holiday / event",
@@ -3794,7 +3896,7 @@
     "validationRequiredName": "Please enter holiday or event name.",
     "validationRequiredDates": "Please select start and end dates.",
     "validationDateOrder": "End date cannot be earlier than start date.",
-    "validationMinTomorrow": "School year has started. School Board can only create holidays from tomorrow ({{date}}) onwards.",
+    "validationMinTomorrow": "School year has started. Holidays or events can only be created from tomorrow ({{date}}) onwards.",
     "validationWithinSchoolYear": "Timeframe must be within school year {{name}} ({{start}} - {{end}}).",
     "updateSuccess": "Updated academic calendar successfully!",
     "createSuccess": "Added new holiday / event successfully!",
@@ -3872,7 +3974,19 @@
     "achieved100Goals": "Achieved 100% preschool assessment goals",
     "paginationInfo": "{{start}}–{{end}} of {{total}} students",
     "plansUnit": "plans",
-    "pageIndicator": "Page {{current}}/{{total}}"
+    "pageIndicator": "Page {{current}}/{{total}}",
+    "colEvaluationResult": "Assessment Result",
+    "colExcused": "Excused",
+    "colPresent": "Present",
+    "colStudents": "Students",
+    "colUnexcused": "Unexcused",
+    "criteriaDialogDesc": "The system automatically aggregates daily activity assessment results for each goal of the student.",
+    "criteriaDialogTitle": "Student Assessment Classification Criteria",
+    "criteriaNoteTooltip": "View classification criteria for children needing support and outstanding children",
+    "criteriaOutstandingTitle": "Children with Outstanding Results",
+    "criteriaSupportTitle": "Children Needing Support",
+    "needsSupport": "Needs Support",
+    "noAttendanceData": "No attendance data yet"
   },
   "schoolYearTransition": {
     "transitionTitle": "School Year Transition",
@@ -4000,6 +4114,7 @@
     "noClassDataInYear": "No class data in this academic year.",
     "openClassManagement": "Open class management",
     "continueTooltipRequireFinalize": "All old year students must be finalized to continue",
+    "continueLockedWithCount": "Continue ({{count}} unfinalized)",
     "inheritedToNewYear": "Inherit to new year",
     "initializeNew": "Create new",
     "confirmTransitionAgreementText": "I have carefully verified the information, confirmed the promotion list, and agreed to complete the transition to {{targetYear}}.",
@@ -4116,7 +4231,19 @@
     "exportPngSuccess": "Successfully exported A4 growth report image!",
     "exportPngError": "Cannot export image: {{error}}",
     "exportPngChartNotReady": "Charts are not ready for image export",
-    "exportPngInit": "Generating high-resolution A4 growth report..."
+    "exportPngInit": "Generating high-resolution A4 growth report...",
+    "allResults": "All results",
+    "allStatuses": "All statuses",
+    "allTimeSlots": "All time slots",
+    "assessmentRecordsLabel": "sessions",
+    "attendanceRecordsLabel": "sessions",
+    "completeOnlyEnrolled": "Only applicable to students currently enrolled in the class",
+    "exportHealthBtn": "Export health data (.xlsx)",
+    "exportHealthError": "Could not export health data. Please try again.",
+    "exportHealthSuccess": "Health data exported successfully!",
+    "healthRecordsLabel": "records",
+    "searchAssessments": "Search activities, notes, teachers...",
+    "searchAttendance": "Search date, class, pickup person..."
   },
   "whoGrowth": {
     "heightForAge": "Height-for-age",
@@ -4169,7 +4296,12 @@
     "evalWasted": "Wasted",
     "evalUnderweightSevere": "Severely underweight",
     "evalUnderweight": "Underweight",
-    "evalHeavyForAge": "Above average weight"
+    "evalHeavyForAge": "Above average weight",
+    "exportImage": "Export Image",
+    "latestLabel": "Latest:",
+    "whoClassification": "WHO Classification",
+    "zoomFocus": "Focused",
+    "zoomFull": "24–72 months"
   },
   "sidebar": {
     "expand": "Expand sidebar",
@@ -4209,6 +4341,14 @@
     "statusError": "Error",
     "readyToImport": "Ready to import",
     "importing": "Importing...",
-    "confirmImportBtn": "Confirm import ({{count}} valid rows)"
+    "confirmImportBtn": "Confirm import ({{count}} valid rows)",
+    "importAllFailed": "Import failed. No records were created.",
+    "importPartial": "Imported {{successCount}} records, {{failedCount}} records failed."
+  },
+  "errorBoundary": {
+    "description": "Sorry, an error occurred while displaying this page. Please reload the page to continue.",
+    "goHome": "Go Home",
+    "reload": "Reload Page",
+    "title": "Page Temporarily Unavailable"
   }
 }

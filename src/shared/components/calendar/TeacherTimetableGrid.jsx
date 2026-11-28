@@ -123,23 +123,39 @@ export function getSlotMakeupBadge(slot, day, slotDef = null, t = (k, def) => de
         const dows = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
         makeupDayName = dows[dt.getDay()] || 'T7';
       }
-      const routineName = slotDef?.name ? t(`routineSlots.${slotDef.key}.name`, slotDef.name) : (slot?.routineSlotName || '');
-      const dayLabel = makeupDayName === 'T7' ? t('days.T7.name', 'Thứ Bảy') : t(`days.${makeupDayName}.name`, makeupDayName);
+      const routineName = slotDef?.name
+        ? t(`routineSlots.${slotDef.key}.name`, slotDef.name)
+        : slot?.routineSlotName || '';
+      const dayLabel =
+        makeupDayName === 'T7'
+          ? t('days.T7.name', 'Thứ Bảy')
+          : t(`days.${makeupDayName}.name`, makeupDayName);
       return {
         type: 'MOVED_OUT',
-        label: t('planning.movedToDay', 'Dời sang {{day}} ({{date}})', { day: makeupDayName, date: `${d}/${m}` }),
+        label: t('planning.movedToDay', 'Dời sang {{day}} ({{date}})', {
+          day: makeupDayName,
+          date: `${d}/${m}`,
+        }),
         tooltip: routineName
-          ? t('planning.movedToDayTooltip', 'Lịch dạy ô "{{routineName}}" được chuyển sang {{day}} ({{date}}) theo lịch dạy bù của Ban Giám Hiệu ({{holiday}})', {
-              routineName,
-              day: dayLabel,
-              date: `${d}/${m}`,
-              holiday: day.holiday?.name || t('planning.holidayConflict', 'Lịch nghỉ'),
-            })
-          : t('planning.movedToDayGeneralTooltip', 'Lịch dạy này được chuyển sang {{day}} ({{date}}) theo lịch dạy bù của Ban Giám Hiệu ({{holiday}})', {
-              day: dayLabel,
-              date: `${d}/${m}`,
-              holiday: day.holiday?.name || t('planning.holidayConflict', 'Lịch nghỉ'),
-            }),
+          ? t(
+              'planning.movedToDayTooltip',
+              'Lịch dạy ô "{{routineName}}" được chuyển sang {{day}} ({{date}}) theo lịch dạy bù của Ban Giám Hiệu ({{holiday}})',
+              {
+                routineName,
+                day: dayLabel,
+                date: `${d}/${m}`,
+                holiday: day.holiday?.name || t('planning.holidayConflict', 'Lịch nghỉ'),
+              },
+            )
+          : t(
+              'planning.movedToDayGeneralTooltip',
+              'Lịch dạy này được chuyển sang {{day}} ({{date}}) theo lịch dạy bù của Ban Giám Hiệu ({{holiday}})',
+              {
+                day: dayLabel,
+                date: `${d}/${m}`,
+                holiday: day.holiday?.name || t('planning.holidayConflict', 'Lịch nghỉ'),
+              },
+            ),
         badgeClass: 'bg-blue-600 text-white',
         containerClass: '',
       };
@@ -147,9 +163,16 @@ export function getSlotMakeupBadge(slot, day, slotDef = null, t = (k, def) => de
     return {
       type: 'HOLIDAY_CONFLICT',
       label: t('planning.holidayConflict', 'Trùng lịch nghỉ'),
-      tooltip: t('planning.holidayConflictTooltip', 'Trùng lịch nghỉ "{{holiday}}" do Ban Giám Hiệu sắp xếp', {
-        holiday: day.holiday?.name || day.lockReason || t('planning.schoolRegulation', 'Trường quy định'),
-      }),
+      tooltip: t(
+        'planning.holidayConflictTooltip',
+        'Trùng lịch nghỉ "{{holiday}}" do Ban Giám Hiệu sắp xếp',
+        {
+          holiday:
+            day.holiday?.name ||
+            day.lockReason ||
+            t('planning.schoolRegulation', 'Trường quy định'),
+        },
+      ),
       badgeClass: 'bg-amber-600 text-white',
       containerClass: '',
     };
@@ -170,7 +193,9 @@ export function getSlotMakeupBadge(slot, day, slotDef = null, t = (k, def) => de
     let originDayName = '';
     if (originDateText) {
       const [dStr, mStr] = originDateText.split('/');
-      const year = day?.fullDate ? parseInt(day.fullDate.slice(0, 4), 10) : new Date().getFullYear();
+      const year = day?.fullDate
+        ? parseInt(day.fullDate.slice(0, 4), 10)
+        : new Date().getFullYear();
       if (dStr && mStr) {
         const dt = new Date(year, parseInt(mStr, 10) - 1, parseInt(dStr, 10));
         const dows = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -183,28 +208,41 @@ export function getSlotMakeupBadge(slot, day, slotDef = null, t = (k, def) => de
     }
 
     const targetLabel = originDayName
-      ? t('planning.makeupFor', 'Bù cho {{day}} ({{date}})', { day: originDayName, date: originDateText })
+      ? t('planning.makeupFor', 'Bù cho {{day}} ({{date}})', {
+          day: originDayName,
+          date: originDateText,
+        })
       : originDateText
         ? t('planning.makeupForDate', 'Bù cho {{date}}', { date: originDateText })
         : t('planning.makeup', 'Dạy bù');
 
     const originDayFull = originDayName ? t(`days.${originDayName}.name`, originDayName) : '';
 
-    const routineName = slotDef?.name ? t(`routineSlots.${slotDef.key}.name`, slotDef.name) : (slot?.routineSlotName || '');
+    const routineName = slotDef?.name
+      ? t(`routineSlots.${slotDef.key}.name`, slotDef.name)
+      : slot?.routineSlotName || '';
 
     return {
       type: 'MOVED_IN',
       label: targetLabel,
       tooltip: routineName
-        ? t('planning.makeupSlotTooltip', 'Ô "{{routineName}}" dạy bù cho {{day}}{{date}} theo lịch sắp xếp của Ban Giám Hiệu', {
-            routineName,
-            day: originDayFull ? `${originDayFull}, ` : '',
-            date: originDateText,
-          })
-        : t('planning.makeupGeneralTooltip', 'Hoạt động dạy bù cho {{day}}{{date}} theo lịch sắp xếp của Ban Giám Hiệu', {
-            day: originDayFull ? `${originDayFull}, ` : '',
-            date: originDateText,
-          }),
+        ? t(
+            'planning.makeupSlotTooltip',
+            'Ô "{{routineName}}" dạy bù cho {{day}}{{date}} theo lịch sắp xếp của Ban Giám Hiệu',
+            {
+              routineName,
+              day: originDayFull ? `${originDayFull}, ` : '',
+              date: originDateText,
+            },
+          )
+        : t(
+            'planning.makeupGeneralTooltip',
+            'Hoạt động dạy bù cho {{day}}{{date}} theo lịch sắp xếp của Ban Giám Hiệu',
+            {
+              day: originDayFull ? `${originDayFull}, ` : '',
+              date: originDateText,
+            },
+          ),
       badgeClass: 'bg-emerald-600 text-white',
       containerClass: '',
     };
@@ -293,6 +331,22 @@ export function TeacherTimetableGrid({
   const hasWeekendSlots = hasSaturdaySlots || hasSundaySlots;
 
   const [internalShowWeekend, setInternalShowWeekend] = useState(false);
+  const gridScrollRef = useRef(null);
+
+  useEffect(() => {
+    const container = gridScrollRef.current;
+    if (!container) return;
+    if (activeSlotId) {
+      const target = container.querySelector(
+        `[data-slot-id="${CSS.escape(String(activeSlotId))}"]`,
+      );
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    } else if (activeDayKey) {
+      container.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [activeSlotId, activeDayKey]);
 
   useEffect(() => {
     if (hasWeekendSlots) {
@@ -340,8 +394,18 @@ export function TeacherTimetableGrid({
         return false;
       })
       .sort((a, b) => {
-        const orderA = a.orderIndex !== undefined ? Number(a.orderIndex) : (a.order_index !== undefined ? Number(a.order_index) : 1);
-        const orderB = b.orderIndex !== undefined ? Number(b.orderIndex) : (b.order_index !== undefined ? Number(b.order_index) : 1);
+        const orderA =
+          a.orderIndex !== undefined
+            ? Number(a.orderIndex)
+            : a.order_index !== undefined
+              ? Number(a.order_index)
+              : 1;
+        const orderB =
+          b.orderIndex !== undefined
+            ? Number(b.orderIndex)
+            : b.order_index !== undefined
+              ? Number(b.order_index)
+              : 1;
         return orderA - orderB;
       });
   };
@@ -355,7 +419,7 @@ export function TeacherTimetableGrid({
       className={cn(
         'flex-1 flex flex-col border border-border bg-card rounded-none overflow-hidden select-none transition-all duration-200',
         isSingleDayFocus && 'lg:max-w-[min(calc(100%-755px),540px)]',
-        className
+        className,
       )}
       data-name="TeacherTimetableGrid"
     >
@@ -367,14 +431,18 @@ export function TeacherTimetableGrid({
               {displayTitle}
             </span>
             {dateRange && (
-              <span className="text-[12px] text-muted-foreground font-normal">
-                ({dateRange})
-              </span>
+              <span className="text-[12px] text-muted-foreground font-normal">({dateRange})</span>
             )}
             <span className="text-muted-foreground/35 select-none">•</span>
             <span className="text-[12.5px] text-muted-foreground font-normal">
               {t('daily.theme', 'Chủ đề')}:{' '}
-              <span className={cn(themeName ? 'font-semibold text-foreground' : 'font-normal italic text-muted-foreground/80')}>
+              <span
+                className={cn(
+                  themeName
+                    ? 'font-semibold text-foreground'
+                    : 'font-normal italic text-muted-foreground/80',
+                )}
+              >
                 {themeName || t('daily.noTheme', 'Chưa có chủ đề')}
               </span>
             </span>
@@ -383,49 +451,54 @@ export function TeacherTimetableGrid({
                 <span className="text-muted-foreground/35 select-none">•</span>
                 <span className="text-[12.5px] text-muted-foreground font-normal">
                   {t('daily.subTheme', 'Chủ đề nhánh')}:{' '}
-                  <span className="font-semibold text-primary">
-                    {subThemeName}
-                  </span>
+                  <span className="font-semibold text-primary">{subThemeName}</span>
                 </span>
               </>
             )}
           </div>
 
-          {headerActions && (
-            <div className="flex items-center gap-2 shrink-0">{headerActions}</div>
-          )}
+          {headerActions && <div className="flex items-center gap-2 shrink-0">{headerActions}</div>}
         </div>
       )}
 
       {/* 2. Grid Table */}
-      <div className="flex-1 overflow-x-auto overflow-y-auto">
-        <table className={cn('w-full border-collapse text-[12.5px] table-fixed', !isSingleDayFocus && 'min-w-[820px]')}>
+      <div ref={gridScrollRef} className="flex-1 overflow-x-auto overflow-y-auto">
+        <table
+          className={cn(
+            'w-full border-collapse text-[12.5px] table-fixed',
+            !isSingleDayFocus && 'min-w-[820px]',
+          )}
+        >
           {/* Day Columns Header */}
           <thead className="sticky top-0 z-10 bg-card">
             <tr className="border-b border-border text-center bg-card">
               <th className="w-[115px] sm:w-[130px] p-2 border-r border-border font-semibold text-center text-foreground uppercase tracking-tight bg-muted/15 text-[12px] select-none" />
               {visibleDays.map((day, dIdx) => {
-                const isDaySelected = activeDayKey === day.key;
+                const isDaySelected = activeDayKey === day.key && !activeSlotId;
                 const isClickable = Boolean(onSelectDay);
                 const isDismissalDone = Boolean(day.isDismissalRecorded);
                 const isAttendanceDone = Boolean(day.isAttendanceRecorded);
                 const todayIdx = visibleDays.findIndex((d) => d.isToday);
-                const isFuture = day.isFuture !== undefined
-                  ? Boolean(day.isFuture)
-                  : (todayIdx >= 0 && dIdx > todayIdx);
-                const isTodayColumn = (mode === 'daily' || mode === 'attendance') && Boolean(day.isToday) && !day.isLocked;
+                const isFuture =
+                  day.isFuture !== undefined
+                    ? Boolean(day.isFuture)
+                    : todayIdx >= 0 && dIdx > todayIdx;
+                const isTodayColumn =
+                  (mode === 'daily' || mode === 'attendance') &&
+                  Boolean(day.isToday) &&
+                  !day.isLocked;
 
                 const borderTopClass = 'border-t-2 border-t-transparent';
 
                 const dayNameColorClass = day.isLocked
                   ? 'text-muted-foreground/40 font-normal'
-                  : (mode !== 'planning' && day.isToday)
+                  : mode !== 'planning' && day.isToday
                     ? 'text-[#1447e6] dark:text-blue-400 font-bold'
                     : 'text-foreground font-semibold';
 
                 const dayDateColorClass = day.isLocked
                   ? 'text-muted-foreground/35 font-normal'
-                  : (mode !== 'planning' && day.isToday)
+                  : mode !== 'planning' && day.isToday
                     ? 'text-[#1447e6]/80 dark:text-blue-400 font-medium'
                     : 'text-muted-foreground font-normal';
 
@@ -446,31 +519,39 @@ export function TeacherTimetableGrid({
                       }
                       statusBadge = {
                         label: `Dời sang ${makeupDayName} (${d}/${m})`,
-                        className: 'bg-blue-50 text-[#1447e6] border border-blue-200/90 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 font-semibold',
+                        className:
+                          'bg-blue-50 text-[#1447e6] border border-blue-200/90 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 font-semibold',
                       };
                     } else {
-                      const lockText = (day.isHolidayLocked || day.holiday || day.lockLabel === 'Ngày nghỉ')
-                        ? t('daily.badgeHoliday', 'Ngày nghỉ')
-                        : (day.lockLabel && day.lockLabel.length <= 15 ? day.lockLabel : t('daily.badgeHoliday', 'Ngày nghỉ'));
+                      const lockText =
+                        day.isHolidayLocked || day.holiday || day.lockLabel === 'Ngày nghỉ'
+                          ? t('daily.badgeHoliday', 'Ngày nghỉ')
+                          : day.lockLabel && day.lockLabel.length <= 15
+                            ? day.lockLabel
+                            : t('daily.badgeHoliday', 'Ngày nghỉ');
                       statusBadge = {
                         label: lockText,
-                        className: 'bg-muted/75 text-muted-foreground border border-border/70 font-normal',
+                        className:
+                          'bg-muted/75 text-muted-foreground border border-border/70 font-normal',
                       };
                     }
                   } else if (isDismissalDone) {
                     statusBadge = {
                       label: t('daily.badgeDismissalDoneShort', 'Đã đón'),
-                      className: 'bg-emerald-50 text-emerald-700 border border-emerald-200/90 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 font-medium',
+                      className:
+                        'bg-emerald-50 text-emerald-700 border border-emerald-200/90 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 font-medium',
                     };
                   } else if (isAttendanceDone) {
                     statusBadge = {
                       label: t('daily.badgeAttendanceDone', 'Đã điểm danh'),
-                      className: 'bg-amber-50 text-amber-700 border border-amber-200/90 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 font-medium',
+                      className:
+                        'bg-blue-50 text-[#1447e6] border border-blue-200/90 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 font-medium',
                     };
                   } else if (day.isToday) {
                     statusBadge = {
                       label: t('daily.badgeToday', 'Hôm nay'),
-                      className: 'bg-blue-50 text-[#1447e6] border border-blue-200/90 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 font-semibold',
+                      className:
+                        'bg-blue-50 text-[#1447e6] border border-blue-200/90 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 font-semibold',
                     };
                   } else if (day.isSaturdayMakeup) {
                     let originText = '';
@@ -479,17 +560,23 @@ export function TeacherTimetableGrid({
                       const dt = new Date(day.makeupHoliday.startDate);
                       const dows = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
                       const originDayName = dows[dt.getUTCDay()] || '';
-                      originText = originDayName ? `${originDayName} (${parts[2]}/${parts[1]})` : `${parts[2]}/${parts[1]}`;
+                      originText = originDayName
+                        ? `${originDayName} (${parts[2]}/${parts[1]})`
+                        : `${parts[2]}/${parts[1]}`;
                     }
-                    const label = originText ? `Bù cho ${originText}` : t('daily.badgeMakeup', 'Dạy bù');
+                    const label = originText
+                      ? `Bù cho ${originText}`
+                      : t('daily.badgeMakeup', 'Dạy bù');
                     statusBadge = {
                       label,
-                      className: 'bg-emerald-50 text-emerald-700 border border-emerald-200/90 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 font-semibold',
+                      className:
+                        'bg-emerald-50 text-emerald-700 border border-emerald-200/90 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 font-semibold',
                     };
                   } else {
                     statusBadge = {
                       label: t('daily.badgeNotAttended', 'Chưa điểm danh'),
-                      className: 'bg-muted/75 text-muted-foreground border border-border/70 font-normal',
+                      className:
+                        'bg-muted/75 text-muted-foreground border border-border/70 font-normal',
                     };
                   }
                 }
@@ -505,32 +592,41 @@ export function TeacherTimetableGrid({
                       isClickable && !day.isLocked && 'cursor-pointer hover:bg-muted/40 group',
                       borderTopClass,
                       isTodayColumn && 'bg-blue-50/70 dark:bg-blue-950/35',
-                      isClickable && !day.isLocked && isTodayColumn && 'hover:bg-blue-100/60 dark:hover:bg-blue-900/40',
-                      isDaySelected && !day.isLocked && 'ring-1 ring-[#1447e6] ring-inset dark:ring-blue-400 z-10'
+                      isClickable &&
+                        !day.isLocked &&
+                        isTodayColumn &&
+                        'hover:bg-blue-100/60 dark:hover:bg-blue-900/40',
+                      isDaySelected &&
+                        !day.isLocked &&
+                        'ring-1 ring-[#1447e6] ring-inset dark:ring-blue-400 z-10',
                     )}
                     title={
                       day.isLocked
-                        ? (day.lockReason
-                            ? t('planning.lockedReason', '{{name}} · {{reason}} (Đã khóa dạy)', {
-                                name: t(`days.${day.key}.name`, day.name || day.shortName),
-                                reason: day.lockReason,
-                              })
-                            : t('planning.lockedOnly', '{{name}} · Đã khóa', {
-                                name: t(`days.${day.key}.name`, day.name || day.shortName),
-                              }))
-                        : isClickable
-                          ? t('planning.dayActionTooltip', 'Chọn {{name}} để điểm danh, sức khoẻ hoặc đón trẻ ({{status}})', {
+                        ? day.lockReason
+                          ? t('planning.lockedReason', '{{name}} · {{reason}} (Đã khóa dạy)', {
                               name: t(`days.${day.key}.name`, day.name || day.shortName),
-                              status: isDismissalDone
-                                ? t('daily.badgeDismissalDone', 'Đã đón trẻ')
-                                : isAttendanceDone
-                                  ? t('daily.badgeAttendanceDone', 'Đã điểm danh')
-                                  : day.isToday
-                                    ? t('daily.todayNotAttended', 'Hôm nay (Chưa điểm danh)')
-                                    : isFuture
-                                      ? t('daily.futureDay', 'Chưa đến ngày')
-                                      : t('daily.notStarted', 'Chưa bắt đầu'),
+                              reason: day.lockReason,
                             })
+                          : t('planning.lockedOnly', '{{name}} · Đã khóa', {
+                              name: t(`days.${day.key}.name`, day.name || day.shortName),
+                            })
+                        : isClickable
+                          ? t(
+                              'planning.dayActionTooltip',
+                              'Chọn {{name}} để điểm danh, sức khoẻ hoặc đón trẻ ({{status}})',
+                              {
+                                name: t(`days.${day.key}.name`, day.name || day.shortName),
+                                status: isDismissalDone
+                                  ? t('daily.badgeDismissalDone', 'Đã đón trẻ')
+                                  : isAttendanceDone
+                                    ? t('daily.badgeAttendanceDone', 'Đã điểm danh')
+                                    : day.isToday
+                                      ? t('daily.todayNotAttended', 'Hôm nay (Chưa điểm danh)')
+                                      : isFuture
+                                        ? t('daily.futureDay', 'Chưa đến ngày')
+                                        : t('daily.notStarted', 'Chưa bắt đầu'),
+                              },
+                            )
                           : undefined
                     }
                   >
@@ -540,17 +636,14 @@ export function TeacherTimetableGrid({
                           className={cn(
                             'text-[13px] tracking-tight',
                             day.isToday && !day.isLocked ? 'font-bold' : 'font-semibold',
-                            dayNameColorClass
+                            dayNameColorClass,
                           )}
                         >
                           {t(`days.${day.key}.short`, day.shortName || day.key)}
                         </span>
                       </div>
                       <div
-                        className={cn(
-                          'text-[11.5px] font-mono leading-tight',
-                          dayDateColorClass
-                        )}
+                        className={cn('text-[11.5px] font-mono leading-tight', dayDateColorClass)}
                       >
                         {day.date}
                       </div>
@@ -563,14 +656,19 @@ export function TeacherTimetableGrid({
                               title={day.lockReason || statusBadge.label}
                               className={cn(
                                 'text-[10px] px-1.5 py-0.5 border leading-none shadow-2xs select-none inline-flex items-center justify-center gap-0.5 max-w-full',
-                                statusBadge.className
+                                statusBadge.className,
                               )}
                             >
-                              {statusBadge.icon && <span className="text-[9px] shrink-0">{statusBadge.icon}</span>}
+                              {statusBadge.icon && (
+                                <span className="text-[9px] shrink-0">{statusBadge.icon}</span>
+                              )}
                               <span className="truncate">{statusBadge.label}</span>
                             </span>
                           ) : (
-                            <span className="text-[10px] px-1.5 py-0.5 leading-none invisible select-none" aria-hidden="true">
+                            <span
+                              className="text-[10px] px-1.5 py-0.5 leading-none invisible select-none"
+                              aria-hidden="true"
+                            >
                               —
                             </span>
                           )}
@@ -578,9 +676,15 @@ export function TeacherTimetableGrid({
                       ) : mode === 'planning' ? (
                         <div className="h-5 min-h-[20px] flex items-center justify-center mt-1 w-full px-1">
                           {(() => {
-                            const dayActsCount = day.isLocked ? 0 : (slots || []).filter(
-                              (s) => (s.day === day.key || s.dayOfWeek === day.dayOfWeek) && (s.activityId || s.title)
-                            ).length;
+                            const dayActsCount = day.isLocked
+                              ? 0
+                              : (slots || []).filter(
+                                  (s) =>
+                                    ((day.key && s.day === day.key) ||
+                                      (day.dayOfWeek !== undefined &&
+                                        s.dayOfWeek === day.dayOfWeek)) &&
+                                    (s.activityId || s.title),
+                                ).length;
                             if (day.isLocked) {
                               const makeupDate = day?.holiday?.makeupDate || day?.makeupDate;
                               if (makeupDate) {
@@ -590,17 +694,31 @@ export function TeacherTimetableGrid({
                                 const y = parts[0];
                                 let makeupDayName = 'T7';
                                 if (y && m && d) {
-                                  const dt = new Date(parseInt(y, 10), parseInt(m, 10) - 1, parseInt(d, 10));
+                                  const dt = new Date(
+                                    parseInt(y, 10),
+                                    parseInt(m, 10) - 1,
+                                    parseInt(d, 10),
+                                  );
                                   const dows = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
                                   makeupDayName = dows[dt.getDay()] || 'T7';
                                 }
-                                const dayNameStr = makeupDayName === 'T7' ? t('days.T7.name', 'Thứ Bảy') : t(`days.${makeupDayName}.name`, makeupDayName);
+                                const dayNameStr =
+                                  makeupDayName === 'T7'
+                                    ? t('days.T7.name', 'Thứ Bảy')
+                                    : t(`days.${makeupDayName}.name`, makeupDayName);
                                 return (
                                   <span
-                                    title={t('planning.makeupRescheduledInfo', 'Lịch dạy đã được dời sang {{day}} ({{date}})', { day: dayNameStr, date: `${d}/${m}` })}
+                                    title={t(
+                                      'planning.makeupRescheduledInfo',
+                                      'Lịch dạy đã được dời sang {{day}} ({{date}})',
+                                      { day: dayNameStr, date: `${d}/${m}` },
+                                    )}
                                     className="text-[10px] px-1.5 py-0.5 border leading-none bg-blue-50 text-[#1447e6] border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800 font-semibold"
                                   >
-                                    {t('planning.movedToDay', 'Dời sang {{day}} ({{date}})', { day: makeupDayName, date: `${d}/${m}` })}
+                                    {t('planning.movedToDay', 'Dời sang {{day}} ({{date}})', {
+                                      day: makeupDayName,
+                                      date: `${d}/${m}`,
+                                    })}
                                   </span>
                                 );
                               }
@@ -612,7 +730,13 @@ export function TeacherTimetableGrid({
                             }
                             if (day.key === 'CN') {
                               return dayActsCount > 0 ? (
-                                <span title={t('planning.sundayNoClassesTooltip', 'Không được xếp lịch học vào Chủ nhật')} className="text-[10px] px-1.5 py-0.5 border leading-none bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
+                                <span
+                                  title={t(
+                                    'planning.sundayNoClassesTooltip',
+                                    'Không được xếp lịch học vào Chủ nhật',
+                                  )}
+                                  className="text-[10px] px-1.5 py-0.5 border leading-none bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800"
+                                >
                                   {t('planning.sundayNoClasses', 'CN không học')}
                                 </span>
                               ) : null;
@@ -624,12 +748,22 @@ export function TeacherTimetableGrid({
                                 const dt = new Date(day.makeupHoliday.startDate);
                                 const dows = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
                                 const originDayName = dows[dt.getUTCDay()] || '';
-                                originText = originDayName ? `${t(`days.${originDayName}.short`, originDayName)} (${parts[2]}/${parts[1]})` : `${parts[2]}/${parts[1]}`;
+                                originText = originDayName
+                                  ? `${t(`days.${originDayName}.short`, originDayName)} (${parts[2]}/${parts[1]})`
+                                  : `${parts[2]}/${parts[1]}`;
                               }
-                              const label = originText ? t('planning.makeupForDate', 'Bù cho {{date}}', { date: originText }) : t('planning.makeup', 'Dạy bù');
+                              const label = originText
+                                ? t('planning.makeupForDate', 'Bù cho {{date}}', {
+                                    date: originText,
+                                  })
+                                : t('planning.makeup', 'Dạy bù');
                               return (
                                 <span
-                                  title={t('planning.saturdayMakeupTooltip', 'Thứ Bảy dạy bù theo kế hoạch ({{count}} hoạt động)', { count: dayActsCount })}
+                                  title={t(
+                                    'planning.saturdayMakeupTooltip',
+                                    'Thứ Bảy dạy bù theo kế hoạch ({{count}} hoạt động)',
+                                    { count: dayActsCount },
+                                  )}
                                   className="text-[10px] px-1.5 py-0.5 border leading-none bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 font-semibold"
                                 >
                                   {label}
@@ -639,26 +773,32 @@ export function TeacherTimetableGrid({
                             if (dayActsCount === 0) {
                               return (
                                 <span className="text-[10px] px-1.5 py-0.5 leading-none text-muted-foreground/40 select-none">
-                                  0 {t('planning.activityCountSuffix', 'HĐ')}
+                                  0/7 {t('planning.activityCountSuffixFull', 'HĐGD')}
                                 </span>
                               );
                             }
                             if (dayActsCount < 3) {
                               return (
                                 <span
-                                  title={t('planning.activitiesQuotaWarning', 'Theo quy định của nhà trường, mỗi ngày dạy học cần có tối thiểu 3 hoạt động giáo dục')}
+                                  title={t(
+                                    'planning.activitiesQuotaWarning',
+                                    'Theo quy định của nhà trường, mỗi ngày dạy học cần có tối thiểu 3 hoạt động giáo dục',
+                                  )}
                                   className="text-[10px] px-1.5 py-0.5 border leading-none shadow-2xs bg-amber-50 text-amber-700 border-amber-200/90 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 font-medium"
                                 >
-                                  {dayActsCount}/3 {t('planning.activityCountSuffix', 'HĐ')}
+                                  {dayActsCount}/7 {t('planning.activityCountSuffixFull', 'HĐGD')}
                                 </span>
                               );
                             }
                             return (
                               <span
-                                title={t('planning.activitiesQuotaMet', 'Đạt định mức tối thiểu (min 3 – max 7 HĐ)')}
+                                title={t(
+                                  'planning.activitiesQuotaMet',
+                                  'Đạt định mức tối thiểu (min 3 – max 7 HĐ)',
+                                )}
                                 className="text-[10px] px-1.5 py-0.5 border leading-none shadow-2xs bg-emerald-50 text-emerald-700 border-emerald-200/90 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 font-medium"
                               >
-                                {dayActsCount} {t('planning.activityCountSuffix', 'HĐ')}
+                                {dayActsCount}/7 {t('planning.activityCountSuffixFull', 'HĐGD')}
                               </span>
                             );
                           })()}
@@ -674,16 +814,19 @@ export function TeacherTimetableGrid({
           {/* Routine Slot Rows */}
           <tbody className="divide-y divide-border">
             {ROUTINE_SLOTS.map((slotDef) => {
-              const isRowDragCompatible = !draggedItem || (
+              const isRowDragCompatible =
+                !draggedItem ||
                 draggedItem.slotDef.key === slotDef.key ||
-                (draggedItem.slot.routineSlot || draggedItem.slot.routine_slot) === slotDef.key
-              );
+                (draggedItem.slot.routineSlot || draggedItem.slot.routine_slot) === slotDef.key;
 
               const clipboardRoutineKey = clipboardSlot
-                ? clipboardSlot.routineSlot || clipboardSlot.routine_slot || clipboardSlot.slotDef?.key
+                ? clipboardSlot.routineSlot ||
+                  clipboardSlot.routine_slot ||
+                  clipboardSlot.slotDef?.key
                 : null;
               const isRowPasteCompatible = !clipboardSlot || clipboardRoutineKey === slotDef.key;
-              const isSameWeek = !clipboardSlot?.weekId || !currentWeekId || clipboardSlot.weekId === currentWeekId;
+              const isSameWeek =
+                !clipboardSlot?.weekId || !currentWeekId || clipboardSlot.weekId === currentWeekId;
 
               return (
                 <tr
@@ -691,20 +834,23 @@ export function TeacherTimetableGrid({
                   className={cn(
                     'min-h-[105px] transition-opacity',
                     draggedItem && !isRowDragCompatible && 'opacity-25',
-                    clipboardSlot && !isRowPasteCompatible && 'opacity-25'
+                    clipboardSlot && !isRowPasteCompatible && 'opacity-25',
                   )}
                 >
                   {/* Routine slot header cell */}
-                  <td
-                    className="w-[115px] sm:w-[130px] p-2 border-r border-border font-semibold text-center align-middle bg-muted/10 text-[12.5px] leading-snug"
-                  >
+                  <td className="w-[115px] sm:w-[130px] p-2 border-r border-border font-semibold text-center align-middle bg-muted/10 text-[12.5px] leading-snug">
                     <div className="flex flex-col items-center justify-center gap-1">
                       <div className="flex flex-col items-center justify-center gap-0.5">
                         {(() => {
-                          const translatedLines = t(`routineSlots.${slotDef.key}.lines`, { returnObjects: true });
-                          const linesToRender = Array.isArray(translatedLines) && translatedLines.length > 0
-                            ? translatedLines
-                            : (slotDef.lines || [t(`routineSlots.${slotDef.key}.name`, slotDef.name)]);
+                          const translatedLines = t(`routineSlots.${slotDef.key}.lines`, {
+                            returnObjects: true,
+                          });
+                          const linesToRender =
+                            Array.isArray(translatedLines) && translatedLines.length > 0
+                              ? translatedLines
+                              : slotDef.lines || [
+                                  t(`routineSlots.${slotDef.key}.name`, slotDef.name),
+                                ];
                           return linesToRender.map((line, idx) => (
                             <span
                               key={idx}
@@ -727,13 +873,17 @@ export function TeacherTimetableGrid({
                   {visibleDays.map((day) => {
                     const cellSlots = getCellSlots(day, slotDef.key, slotDef.fallbackTime);
                     const isSunday = day.key === 'CN';
-                    const isTodayCell = (mode === 'daily' || mode === 'attendance') && Boolean(day.isToday) && !day.isLocked;
+                    const isTodayCell =
+                      (mode === 'daily' || mode === 'attendance') &&
+                      Boolean(day.isToday) &&
+                      !day.isLocked;
 
                     const isSourceCell = Boolean(
                       draggedItem &&
                       draggedItem.day.key === day.key &&
                       (draggedItem.slotDef.key === slotDef.key ||
-                        (draggedItem.slot.routineSlot || draggedItem.slot.routine_slot) === slotDef.key)
+                        (draggedItem.slot.routineSlot || draggedItem.slot.routine_slot) ===
+                          slotDef.key),
                     );
 
                     const isAvailableTarget = Boolean(
@@ -741,7 +891,7 @@ export function TeacherTimetableGrid({
                       !day.isLocked &&
                       draggedItem &&
                       isRowDragCompatible &&
-                      !isSourceCell
+                      !isSourceCell,
                     );
 
                     const isCellDragOver = Boolean(
@@ -750,14 +900,14 @@ export function TeacherTimetableGrid({
                         internalDragOverCell.routineKey === slotDef.key) ||
                       (dragOverCell &&
                         dragOverCell.dayKey === day.key &&
-                        dragOverCell.routineSlotKey === slotDef.key)
+                        dragOverCell.routineSlotKey === slotDef.key),
                     );
 
                     const isSourceCopyCell = Boolean(
                       clipboardSlot &&
                       isSameWeek &&
                       clipboardRoutineKey === slotDef.key &&
-                      day.key === clipboardSlot.day
+                      day.key === clipboardSlot.day,
                     );
 
                     const isPasteTargetEligible = Boolean(
@@ -765,7 +915,7 @@ export function TeacherTimetableGrid({
                       isRowPasteCompatible &&
                       !day.isLocked &&
                       !isSunday &&
-                      !isSourceCopyCell
+                      !isSourceCopyCell,
                     );
 
                     const isCellSelectedForPaste = Boolean(
@@ -774,8 +924,8 @@ export function TeacherTimetableGrid({
                         (c) =>
                           (!c.weekId || !currentWeekId || c.weekId === currentWeekId) &&
                           c.dayKey === day.key &&
-                          c.routineKey === slotDef.key
-                      )
+                          c.routineKey === slotDef.key,
+                      ),
                     );
 
                     return (
@@ -827,7 +977,11 @@ export function TeacherTimetableGrid({
                                 sourceSlot: draggedItem.slot,
                                 sourceDay: draggedItem.day,
                                 sourceSlotDef: draggedItem.slotDef,
-                                sourceExistingSlots: getCellSlots(draggedItem.day, draggedItem.slotDef.key, draggedItem.slotDef.fallbackTime),
+                                sourceExistingSlots: getCellSlots(
+                                  draggedItem.day,
+                                  draggedItem.slotDef.key,
+                                  draggedItem.slotDef.fallbackTime,
+                                ),
                                 targetDay: day,
                                 targetSlotDef: slotDef,
                                 targetExistingSlots: cellSlots,
@@ -845,16 +999,30 @@ export function TeacherTimetableGrid({
                           isTodayCell && 'bg-blue-50/40 dark:bg-blue-950/20',
                           isSunday && cellSlots.length === 0 && 'bg-muted/5',
                           // Highlight Available Target Cell
-                          isAvailableTarget && !isCellDragOver && 'border-2 border-dashed border-[#1447e6]/50 bg-blue-500/[0.04]',
-                          isAvailableTarget && isCellDragOver && !isAltKeyHeld && 'border-2 border-[#1447e6] bg-[#1447e6]/15 ring-2 ring-[#1447e6]/30',
-                          isAvailableTarget && isCellDragOver && isAltKeyHeld && 'border-2 border-emerald-600 bg-emerald-500/15 ring-2 ring-emerald-500/30',
+                          isAvailableTarget &&
+                            !isCellDragOver &&
+                            'border-2 border-dashed border-[#1447e6]/50 bg-blue-500/[0.04]',
+                          isAvailableTarget &&
+                            isCellDragOver &&
+                            !isAltKeyHeld &&
+                            'border-2 border-[#1447e6] bg-[#1447e6]/15 ring-2 ring-[#1447e6]/30',
+                          isAvailableTarget &&
+                            isCellDragOver &&
+                            isAltKeyHeld &&
+                            'border-2 border-emerald-600 bg-emerald-500/15 ring-2 ring-emerald-500/30',
                           draggedItem && isSourceCell && 'opacity-40 bg-muted/10',
                           draggedItem && !isRowDragCompatible && 'cursor-not-allowed bg-muted/20',
                           // Highlight selected cell for paste: Giữ border bảng nguyên bản, dùng nền và khung nét đứt lọt lòng
                           isCellSelectedForPaste && 'bg-primary/[0.08] cursor-pointer',
-                          clipboardSlot && !isCellSelectedForPaste && isPasteTargetEligible && 'hover:bg-primary/[0.04] cursor-pointer',
-                          clipboardSlot && !isPasteTargetEligible && !isSourceCopyCell && 'cursor-not-allowed',
-                          isSourceCopyCell && 'bg-primary/[0.03]'
+                          clipboardSlot &&
+                            !isCellSelectedForPaste &&
+                            isPasteTargetEligible &&
+                            'hover:bg-primary/[0.04] cursor-pointer',
+                          clipboardSlot &&
+                            !isPasteTargetEligible &&
+                            !isSourceCopyCell &&
+                            'cursor-not-allowed',
+                          isSourceCopyCell && 'bg-primary/[0.03]',
                         )}
                       >
                         {/* Khung viền nét đứt bên trong ô đã chọn dán (nằm hoàn toàn bên trong ô, không tác động border của bảng) */}
@@ -886,15 +1054,21 @@ export function TeacherTimetableGrid({
                               const isBeingCopied = Boolean(
                                 clipboardSlot &&
                                 isSameWeek &&
-                                (clipboardSlot.id ? itemSlot.id === clipboardSlot.id : (day.key === clipboardSlot.day && slotDef.key === clipboardRoutineKey))
+                                (clipboardSlot.id
+                                  ? itemSlot.id === clipboardSlot.id
+                                  : day.key === clipboardSlot.day &&
+                                    slotDef.key === clipboardRoutineKey),
                               );
                               const makeupBadge = getSlotMakeupBadge(itemSlot, day, slotDef, t);
 
                               return (
                                 <div
                                   key={itemSlot.id}
+                                  data-slot-id={itemSlot.id}
                                   draggable={!readOnly && mode === 'planning' && !day.isLocked}
-                                  onDragStart={(e) => handleSlotDragStart(e, itemSlot, day, slotDef)}
+                                  onDragStart={(e) =>
+                                    handleSlotDragStart(e, itemSlot, day, slotDef)
+                                  }
                                   onDragEnd={handleSlotDragEnd}
                                   onClick={(e) => {
                                     if (clipboardSlot) {
@@ -906,12 +1080,20 @@ export function TeacherTimetableGrid({
                                       if (isPasteTargetEligible) {
                                         e.stopPropagation();
                                         if (onToggleSelectCell) {
-                                          onToggleSelectCell(day.key, slotDef.key, e.shiftKey, e.ctrlKey);
+                                          onToggleSelectCell(
+                                            day.key,
+                                            slotDef.key,
+                                            e.shiftKey,
+                                            e.ctrlKey,
+                                          );
                                         }
                                         return;
                                       }
                                     }
-                                    if ((e.ctrlKey || e.metaKey) && (onCopySlot || onQuickCopySlot)) {
+                                    if (
+                                      (e.ctrlKey || e.metaKey) &&
+                                      (onCopySlot || onQuickCopySlot)
+                                    ) {
                                       e.stopPropagation();
                                       const copyFn = onCopySlot || onQuickCopySlot;
                                       copyFn({
@@ -935,7 +1117,10 @@ export function TeacherTimetableGrid({
                                     day.isLocked
                                       ? 'opacity-25 grayscale border-dashed border-border/40 bg-muted/20 select-none cursor-default'
                                       : 'bg-card border-border/80 hover:border-foreground/30 hover:shadow-2xs cursor-pointer',
-                                    !readOnly && mode === 'planning' && !day.isLocked && 'cursor-grab active:cursor-grabbing hover:border-foreground/50',
+                                    !readOnly &&
+                                      mode === 'planning' &&
+                                      !day.isLocked &&
+                                      'cursor-grab active:cursor-grabbing hover:border-foreground/50',
                                     readOnly && !day.isLocked && 'hover:border-foreground/50',
                                     isBeingDragged && 'opacity-30 border-dashed border-[#1447e6]',
                                     isBeingCopied
@@ -947,7 +1132,9 @@ export function TeacherTimetableGrid({
                                           : isTodayCell
                                             ? 'border-blue-200/90 dark:border-blue-800/70 bg-card/95 hover:border-[#1447e6]/60 hover:shadow-2xs'
                                             : '',
-                                    mode !== 'planning' && !day.isLocked && getScheduledStatusBorder(itemSlot.status)
+                                    mode !== 'planning' &&
+                                      !day.isLocked &&
+                                      getScheduledStatusBorder(itemSlot.status),
                                   )}
                                 >
                                   {/* Badge ô đang sao chép */}
@@ -959,7 +1146,12 @@ export function TeacherTimetableGrid({
                                   )}
 
                                   <div className="flex-1 flex flex-col items-center justify-center text-center w-full px-1">
-                                    <span className={cn("font-normal text-[11.5px] line-clamp-2 leading-tight text-center", day.isLocked ? "text-muted-foreground" : "text-foreground")}>
+                                    <span
+                                      className={cn(
+                                        'font-normal text-[11.5px] line-clamp-2 leading-tight text-center',
+                                        day.isLocked ? 'text-muted-foreground' : 'text-foreground',
+                                      )}
+                                    >
                                       {itemSlot.title || itemSlot.shortTitle}
                                     </span>
                                   </div>
@@ -975,12 +1167,16 @@ export function TeacherTimetableGrid({
                             const isBeingCopied = Boolean(
                               clipboardSlot &&
                               isSameWeek &&
-                              (clipboardSlot.id ? slot.id === clipboardSlot.id : (day.key === clipboardSlot.day && slotDef.key === clipboardRoutineKey))
+                              (clipboardSlot.id
+                                ? slot.id === clipboardSlot.id
+                                : day.key === clipboardSlot.day &&
+                                  slotDef.key === clipboardRoutineKey),
                             );
                             const makeupBadge = getSlotMakeupBadge(slot, day, slotDef, t);
 
                             return (
                               <div
+                                data-slot-id={slot.id}
                                 draggable={!readOnly && mode === 'planning' && !day.isLocked}
                                 onDragStart={(e) => handleSlotDragStart(e, slot, day, slotDef)}
                                 onDragEnd={handleSlotDragEnd}
@@ -994,7 +1190,12 @@ export function TeacherTimetableGrid({
                                     if (isPasteTargetEligible) {
                                       e.stopPropagation();
                                       if (onToggleSelectCell) {
-                                        onToggleSelectCell(day.key, slotDef.key, e.shiftKey, e.ctrlKey);
+                                        onToggleSelectCell(
+                                          day.key,
+                                          slotDef.key,
+                                          e.shiftKey,
+                                          e.ctrlKey,
+                                        );
                                       }
                                       return;
                                     }
@@ -1023,7 +1224,10 @@ export function TeacherTimetableGrid({
                                   day.isLocked
                                     ? 'opacity-25 grayscale border-dashed border-border/40 bg-muted/20 select-none cursor-default'
                                     : 'bg-card border-border/80 hover:border-foreground/30 hover:shadow-2xs cursor-pointer',
-                                  !readOnly && mode === 'planning' && !day.isLocked && 'cursor-grab active:cursor-grabbing hover:border-foreground/50',
+                                  !readOnly &&
+                                    mode === 'planning' &&
+                                    !day.isLocked &&
+                                    'cursor-grab active:cursor-grabbing hover:border-foreground/50',
                                   readOnly && !day.isLocked && 'hover:border-foreground/50',
                                   isBeingDragged && 'opacity-30 border-dashed border-[#1447e6]',
                                   isBeingCopied
@@ -1035,7 +1239,9 @@ export function TeacherTimetableGrid({
                                         : isTodayCell
                                           ? 'border-blue-200/90 dark:border-blue-800/70 bg-card/95 hover:border-[#1447e6]/60 hover:shadow-2xs'
                                           : '',
-                                  mode !== 'planning' && !day.isLocked && getScheduledStatusBorder(slot.status)
+                                  mode !== 'planning' &&
+                                    !day.isLocked &&
+                                    getScheduledStatusBorder(slot.status),
                                 )}
                               >
                                 {/* Badge thể hiện ô đang sao chép */}
@@ -1047,7 +1253,12 @@ export function TeacherTimetableGrid({
                                 )}
 
                                 <div className="flex-1 flex flex-col items-center justify-center text-center w-full px-1">
-                                  <span className={cn("font-normal text-[12.5px] line-clamp-3 leading-snug text-center", day.isLocked ? "text-muted-foreground" : "text-foreground")}>
+                                  <span
+                                    className={cn(
+                                      'font-normal text-[12.5px] line-clamp-3 leading-snug text-center',
+                                      day.isLocked ? 'text-muted-foreground' : 'text-foreground',
+                                    )}
+                                  >
                                     {slot.title || slot.shortTitle}
                                   </span>
                                 </div>
@@ -1098,7 +1309,11 @@ export function TeacherTimetableGrid({
                         ) : day.isLocked ? (
                           <div
                             className="w-full h-full min-h-[85px] flex flex-col items-center justify-center p-2.5 text-center select-none bg-muted/10 border border-dashed border-border/30 opacity-60 cursor-not-allowed"
-                            title={day.lockReason ? `Đã khóa: ${day.lockReason}` : t('planning.locked', 'Đã khóa')}
+                            title={
+                              day.lockReason
+                                ? `Đã khóa: ${day.lockReason}`
+                                : t('planning.locked', 'Đã khóa')
+                            }
                           >
                             <span
                               className="text-[11.5px] font-normal text-muted-foreground line-clamp-3 leading-snug px-1 select-none"
@@ -1110,7 +1325,9 @@ export function TeacherTimetableGrid({
                         ) : mode === 'planning' ? (
                           readOnly ? (
                             <div className="w-full h-full min-h-[85px] flex items-center justify-center p-2 text-center select-none border border-dashed border-border/20 opacity-30">
-                              <span className="text-[12px] text-muted-foreground/60 font-light">—</span>
+                              <span className="text-[12px] text-muted-foreground/60 font-light">
+                                —
+                              </span>
                             </div>
                           ) : (
                             <div
@@ -1122,7 +1339,8 @@ export function TeacherTimetableGrid({
                                   }
                                   return;
                                 }
-                                if (!draggedItem && onSelectEmptyCell) onSelectEmptyCell(day, slotDef);
+                                if (!draggedItem && onSelectEmptyCell)
+                                  onSelectEmptyCell(day, slotDef);
                               }}
                               className={cn(
                                 'w-full h-full min-h-[85px] flex flex-col items-center justify-center transition-all p-2 text-center select-none',
@@ -1130,20 +1348,31 @@ export function TeacherTimetableGrid({
                                   ? 'border-0 pointer-events-none'
                                   : clipboardSlot && !isPasteTargetEligible
                                     ? 'border border-dashed border-border/25 opacity-30 cursor-not-allowed'
-                                    : 'border border-dashed border-border/50 hover:border-foreground/30 hover:bg-muted/30 cursor-pointer group'
+                                    : 'border border-dashed border-border/50 hover:border-foreground/30 hover:bg-muted/30 cursor-pointer group',
                               )}
                               title={
                                 clipboardSlot
                                   ? isPasteTargetEligible
-                                    ? t('planning.clickToSelectPasteCell', 'Bấm để chọn ô dán cho {{day}} · {{slot}}', {
+                                    ? t(
+                                        'planning.clickToSelectPasteCell',
+                                        'Bấm để chọn ô dán cho {{day}} · {{slot}}',
+                                        {
+                                          day: t(`days.${day.key}.name`, day.name || day.shortName),
+                                          slot: t(`routineSlots.${slotDef.key}.name`, slotDef.name),
+                                        },
+                                      )
+                                    : t(
+                                        'planning.pasteNotAvailable',
+                                        'Không khả dụng (chỉ dán vào các ô trong cùng hoạt động)',
+                                      )
+                                  : t(
+                                      'planning.clickToAssignActivity',
+                                      'Bấm để chọn hoạt động cho {{day}} · {{slot}}',
+                                      {
                                         day: t(`days.${day.key}.name`, day.name || day.shortName),
                                         slot: t(`routineSlots.${slotDef.key}.name`, slotDef.name),
-                                      })
-                                    : t('planning.pasteNotAvailable', 'Không khả dụng (chỉ dán vào các ô trong cùng hoạt động)')
-                                  : t('planning.clickToAssignActivity', 'Bấm để chọn hoạt động cho {{day}} · {{slot}}', {
-                                      day: t(`days.${day.key}.name`, day.name || day.shortName),
-                                      slot: t(`routineSlots.${slotDef.key}.name`, slotDef.name),
-                                    })
+                                      },
+                                    )
                               }
                             >
                               {(!clipboardSlot || isPasteTargetEligible) && (

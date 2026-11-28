@@ -1,23 +1,64 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-} from '@hugeicons/core-free-icons';
+import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { cn } from '@/shared/lib/utils';
 import { useAcademicYearStore } from '@/features/academic-years';
 
 const pad = (n) => String(n).padStart(2, '0');
 
-// Generate 39 academic year weeks (2026 - 2027) starting Monday 07/09/2026 to Sunday 06/06/2027
-function generateAcademicYearWeeks() {
+// Helper to extract numeric start year from AcademicYear object or string
+export function getAcademicStartYear(academicYearOrStartYear) {
+  if (!academicYearOrStartYear) return 2026;
+  if (typeof academicYearOrStartYear === 'number') return academicYearOrStartYear;
+  if (typeof academicYearOrStartYear === 'string') {
+    const m = academicYearOrStartYear.match(/\d{4}/);
+    if (m) return parseInt(m[0], 10);
+    return 2026;
+  }
+  if (typeof academicYearOrStartYear === 'object') {
+    const raw = academicYearOrStartYear.startDate || academicYearOrStartYear.start_date;
+    if (raw) {
+      if (typeof raw === 'string') {
+        if (raw.includes('/')) {
+          const parts = raw.split('/').map(Number);
+          if (parts[2]) return parts[2];
+        } else if (raw.includes('-')) {
+          const parts = raw.split('T')[0].split('-').map(Number);
+          if (parts[0]) return parts[0];
+        }
+      } else if (raw instanceof Date && !isNaN(raw.getTime())) {
+        return raw.getFullYear();
+      }
+    }
+    const nameStr = academicYearOrStartYear.name || academicYearOrStartYear.range || '';
+    const m = String(nameStr).match(/(\d{4})/);
+    if (m) return parseInt(m[1], 10);
+  }
+  return 2026;
+}
+
+// Generate 39 academic year weeks dynamically based on academic year
+export function generateAcademicYearWeeks(academicYearOrStartYear = 2026) {
+  const startYear = getAcademicStartYear(academicYearOrStartYear);
+  const endYear = startYear + 1;
   const weeks = [];
-  const startMonday = new Date(2026, 8, 7); // 07 Sep 2026 (Month 8 in 0-indexed JS Date: Monday 07/09/2026)
+
+  // In Vietnam preschools, academic year starts in September.
+  // We locate the Monday on or immediately following Sept 5 (Khai giảng)
+  const sep5 = new Date(startYear, 8, 5);
+  let startMonday;
+  if (sep5.getDay() === 1) {
+    startMonday = sep5;
+  } else {
+    const daysUntilMonday = (8 - sep5.getDay()) % 7 || 7;
+    startMonday = new Date(startYear, 8, 5 + daysUntilMonday);
+  }
+
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
-  // 39 weeks completely cover up to the end of the academic year (31/05/2027 falls in Week 39)
+  // 39 weeks completely cover up to the end of the academic year (31/05 falls in Week 39)
   for (let i = 1; i <= 39; i++) {
     const curStart = new Date(startMonday);
     curStart.setDate(startMonday.getDate() + (i - 1) * 7);
@@ -58,12 +99,12 @@ function generateAcademicYearWeeks() {
     // Array of "YYYY-M" keys this week touches
     const monthsTouched = Array.from(new Set(dayDetails.map((x) => `${x.year}-${x.month}`)));
 
-    // Clamping: Week 39 contains 31/05/2027 (last day of academic year), so it belongs to Tháng 5 (month 4)
+    // Clamping: Week 39 contains 31/05 of endYear (last day of academic year), so it belongs to Tháng 5 (month 4)
     let mMonth = dayDetails[3].month;
     let mYear = dayDetails[3].year;
     if (i === 39) {
       mMonth = 4; // Tháng 5 (0-indexed)
-      mYear = 2027;
+      mYear = endYear;
     }
 
     weeks.push({
@@ -82,14 +123,17 @@ function generateAcademicYearWeeks() {
   return weeks;
 }
 
-export const CALENDAR_WEEKS = generateAcademicYearWeeks();
+export const CALENDAR_WEEKS = generateAcademicYearWeeks(2026);
 
 export function WeekPickerCalendar({
   selectedWeek,
   onSelectWeek,
   className,
+  academicYear,
+  weeks: propWeeks,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const weekDays = [
     t('calendar.mon', 'T2'),
     t('calendar.tue', 'T3'),
@@ -100,17 +144,23 @@ export function WeekPickerCalendar({
     t('calendar.sun', 'CN'),
   ];
 
-  // Lấy năm học đang chọn từ store
+  // Lấy năm học đang chọn từ store hoặc prop
   const academicYears = useAcademicYearStore((state) => state.academicYears);
   const selectedYearId = useAcademicYearStore((state) => state.selectedYearId);
   const currentAcademicYear = useMemo(() => {
+    if (academicYear) return academicYear;
     return (
       academicYears.find((y) => String(y.id) === String(selectedYearId)) ||
       academicYears.find((y) => y.active) ||
       academicYears[0] ||
       null
     );
-  }, [academicYears, selectedYearId]);
+  }, [academicYear, academicYears, selectedYearId]);
+
+  const calendarWeeks = useMemo(() => {
+    if (propWeeks && propWeeks.length > 0) return propWeeks;
+    return generateAcademicYearWeeks(currentAcademicYear);
+  }, [propWeeks, currentAcademicYear]);
 
   // Giới hạn năm học
   const {
@@ -125,27 +175,47 @@ export function WeekPickerCalendar({
     maxYear,
     maxMonth,
   } = useMemo(() => {
-    let sy = 2026;
-    let ey = 2027;
+    let sy = getAcademicStartYear(currentAcademicYear);
+    let ey = sy + 1;
     let sMonth = 8; // Tháng 9 (0-indexed: 8)
     let sDay = 5;
     let eMonth = 4; // Tháng 5 (0-indexed: 4)
     let eDay = 31;
 
     if (currentAcademicYear?.startDate) {
-      const parts = currentAcademicYear.startDate.split('/').map(Number);
-      if (parts.length === 3) {
-        sDay = parts[0];
-        sMonth = parts[1] - 1; // Month of startDate
-        sy = parts[2];
+      const raw = currentAcademicYear.startDate;
+      if (raw.includes('/')) {
+        const parts = raw.split('/').map(Number);
+        if (parts.length === 3) {
+          sDay = parts[0];
+          sMonth = parts[1] - 1;
+          sy = parts[2];
+        }
+      } else if (raw.includes('-')) {
+        const parts = raw.split('T')[0].split('-').map(Number);
+        if (parts.length === 3) {
+          sy = parts[0];
+          sMonth = parts[1] - 1;
+          sDay = parts[2];
+        }
       }
     }
     if (currentAcademicYear?.endDate) {
-      const parts = currentAcademicYear.endDate.split('/').map(Number);
-      if (parts.length === 3) {
-        eDay = parts[0];
-        eMonth = parts[1] - 1; // Month of endDate
-        ey = parts[2];
+      const raw = currentAcademicYear.endDate;
+      if (raw.includes('/')) {
+        const parts = raw.split('/').map(Number);
+        if (parts.length === 3) {
+          eDay = parts[0];
+          eMonth = parts[1] - 1;
+          ey = parts[2];
+        }
+      } else if (raw.includes('-')) {
+        const parts = raw.split('T')[0].split('-').map(Number);
+        if (parts.length === 3) {
+          ey = parts[0];
+          eMonth = parts[1] - 1;
+          eDay = parts[2];
+        }
       }
     } else if (currentAcademicYear?.range) {
       const parts = currentAcademicYear.range.split(/[-–]/).map((p) => parseInt(p.trim(), 10));
@@ -175,23 +245,23 @@ export function WeekPickerCalendar({
 
   const now = useMemo(() => new Date(), []);
   const initialCurrentWeek = useMemo(
-    () => CALENDAR_WEEKS.find((w) => w.isCurrentWeek) || CALENDAR_WEEKS[5],
-    []
+    () => calendarWeeks.find((w) => w.isCurrentWeek) || calendarWeeks[0] || calendarWeeks[5],
+    [calendarWeeks],
   );
 
-  const [activeWeekId, setActiveWeekId] = useState(
-    selectedWeek || initialCurrentWeek.id
-  );
+  const [activeWeekId, setActiveWeekId] = useState(selectedWeek || initialCurrentWeek?.id || 'w-1');
 
   // Month navigation state: default to month of selected week or current date, clamped within academic year
   const initialWeekObj = useMemo(
-    () => CALENDAR_WEEKS.find((w) => w.id === (selectedWeek || initialCurrentWeek.id)) || initialCurrentWeek,
-    [selectedWeek, initialCurrentWeek]
+    () =>
+      calendarWeeks.find((w) => w.id === (selectedWeek || initialCurrentWeek?.id)) ||
+      initialCurrentWeek,
+    [calendarWeeks, selectedWeek, initialCurrentWeek],
   );
 
   const initialView = useMemo(() => {
-    let y = initialWeekObj.midYear;
-    let m = initialWeekObj.midMonth;
+    let y = initialWeekObj?.midYear || minYear;
+    let m = initialWeekObj?.midMonth ?? minMonth;
     if (y < minYear || (y === minYear && m < minMonth)) {
       y = minYear;
       m = minMonth;
@@ -217,7 +287,7 @@ export function WeekPickerCalendar({
     if (selectedWeek && selectedWeek !== lastSelectedWeekRef.current) {
       lastSelectedWeekRef.current = selectedWeek;
       setActiveWeekId(selectedWeek);
-      const wObj = CALENDAR_WEEKS.find((w) => w.id === selectedWeek);
+      const wObj = calendarWeeks.find((w) => w.id === selectedWeek);
       if (wObj) {
         let targetY = wObj.midYear;
         let targetM = wObj.midMonth;
@@ -233,21 +303,37 @@ export function WeekPickerCalendar({
         setViewMonth(targetM);
       }
     }
-  }, [selectedWeek, minYear, minMonth, maxYear, maxMonth]);
+  }, [selectedWeek, calendarWeeks, minYear, minMonth, maxYear, maxMonth]);
+
+  // Cập nhật viewYear / viewMonth khi calendarWeeks (năm học) thay đổi
+  useEffect(() => {
+    const wObj =
+      calendarWeeks.find((w) => w.id === (selectedWeek || activeWeekId)) || calendarWeeks[0];
+    if (wObj) {
+      let targetY = wObj.midYear;
+      let targetM = wObj.midMonth;
+      if (targetY < minYear || (targetY === minYear && targetM < minMonth)) {
+        targetY = minYear;
+        targetM = minMonth;
+      }
+      if (targetY > maxYear || (targetY === maxYear && targetM >= maxMonth)) {
+        targetY = maxYear;
+        targetM = Math.max(minMonth, maxMonth - 1);
+      }
+      setViewYear(targetY);
+      setViewMonth(targetM);
+    }
+  }, [calendarWeeks, minYear, minMonth, maxYear, maxMonth]);
 
   // Weeks belonging to Month 1 (Primary month)
   const month1Weeks = useMemo(() => {
-    return CALENDAR_WEEKS.filter(
-      (w) => w.midYear === viewYear && w.midMonth === viewMonth
-    );
-  }, [viewYear, viewMonth]);
+    return calendarWeeks.filter((w) => w.midYear === viewYear && w.midMonth === viewMonth);
+  }, [calendarWeeks, viewYear, viewMonth]);
 
   // Weeks belonging to Month 2 (Next month)
   const month2Weeks = useMemo(() => {
-    return CALENDAR_WEEKS.filter(
-      (w) => w.midYear === nextYear && w.midMonth === nextMonth
-    );
-  }, [nextYear, nextMonth]);
+    return calendarWeeks.filter((w) => w.midYear === nextYear && w.midMonth === nextMonth);
+  }, [calendarWeeks, nextYear, nextMonth]);
 
   // Giới hạn điều hướng tháng trong năm học:
   // Tháng đầu tiên là minMonth (Tháng 9/2026), tháng kết thúc là maxMonth (Tháng 5/2027)
@@ -337,12 +423,19 @@ export function WeekPickerCalendar({
                     !isWeekLocked && isSelected
                       ? 'bg-[#1447e6] text-white font-medium shadow-xs'
                       : !isWeekLocked && 'text-foreground hover:bg-muted/70',
-                    !isWeekLocked && week.isCurrentWeek && !isSelected && 'ring-1 ring-primary/40 bg-primary/5'
+                    !isWeekLocked &&
+                      week.isCurrentWeek &&
+                      !isSelected &&
+                      'ring-1 ring-primary/40 bg-primary/5',
                   )}
                   title={
                     isWeekLocked
-                      ? `Tuần ${week.label} (Ngoài năm học - Đã khóa)`
-                      : `Tuần ${week.label}${week.isCurrentWeek ? ' (Tuần hiện tại)' : ''}`
+                      ? isVi
+                        ? `Tuần ${week.label} (Ngoài năm học - Đã khóa)`
+                        : `Week ${week.label} (Outside school year - Locked)`
+                      : isVi
+                        ? `Tuần ${week.label}${week.isCurrentWeek ? ' (Tuần hiện tại)' : ''}`
+                        : `Week ${week.label}${week.isCurrentWeek ? ' (Current week)' : ''}`
                   }
                 >
                   {week.dayDetails.map((d, dIdx) => {
@@ -356,7 +449,8 @@ export function WeekPickerCalendar({
                         className={cn(
                           'h-full flex items-center justify-center text-[12px] relative transition-colors',
                           // Ngày ngoài năm học: Tuyệt đối không có màu xanh dương, không cho bấm, con trỏ default
-                          isDayOutside && 'bg-muted text-muted-foreground/35 select-none cursor-default z-10'
+                          isDayOutside &&
+                            'bg-muted text-muted-foreground/35 select-none cursor-default z-10',
                         )}
                       >
                         {isDayOutside ? (
@@ -365,7 +459,7 @@ export function WeekPickerCalendar({
                               e.stopPropagation();
                             }}
                             className="w-full h-full flex items-center justify-center text-[12px] text-muted-foreground/35 select-none cursor-default"
-                            title="Ngày ngoài năm học (Đã khóa)"
+                            title={isVi ? 'Ngày ngoài năm học (Đã khóa)' : 'Outside school year (Locked)'}
                           >
                             {d.day}
                           </span>
@@ -375,9 +469,9 @@ export function WeekPickerCalendar({
                               'w-full h-full flex items-center justify-center rounded-none text-[12px] font-bold transition-all',
                               isSelected
                                 ? 'bg-white/25 text-white ring-1 ring-inset ring-white/50 shadow-2xs'
-                                : 'bg-primary/15 text-primary ring-1 ring-inset ring-primary/35 shadow-2xs'
+                                : 'bg-primary/15 text-primary ring-1 ring-inset ring-primary/35 shadow-2xs',
                             )}
-                            title="Hôm nay"
+                            title={isVi ? 'Hôm nay' : 'Today'}
                           >
                             {d.day}
                           </span>
@@ -390,8 +484,8 @@ export function WeekPickerCalendar({
                                   ? 'text-foreground font-normal'
                                   : 'text-muted-foreground/35 font-light'
                                 : isCurrentMonth
-                                ? 'text-white font-medium'
-                                : 'text-white/55 font-light',
+                                  ? 'text-white font-medium'
+                                  : 'text-white/55 font-light',
                             )}
                           >
                             {d.day}
@@ -413,7 +507,7 @@ export function WeekPickerCalendar({
     <div
       className={cn(
         'w-full bg-card p-4 flex flex-col justify-between shrink-0 select-none',
-        className
+        className,
       )}
       data-name="WeekPickerCalendar"
     >
@@ -425,7 +519,11 @@ export function WeekPickerCalendar({
             disabled={isPrevDisabled}
             onClick={handlePrevMonth}
             className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors rounded-none cursor-pointer"
-            title={isPrevDisabled ? t('calendar.firstMonthReached', 'Đã ở tháng đầu năm học') : t('calendar.prevMonth', 'Lùi 1 tháng')}
+            title={
+              isPrevDisabled
+                ? t('calendar.firstMonthReached', 'Đã ở tháng đầu năm học')
+                : t('calendar.prevMonth', 'Lùi 1 tháng')
+            }
           >
             <HugeiconsIcon icon={ArrowLeft01Icon} size={15} />
           </button>
@@ -439,7 +537,11 @@ export function WeekPickerCalendar({
             disabled={isNextDisabled}
             onClick={handleNextMonth}
             className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors rounded-none cursor-pointer"
-            title={isNextDisabled ? t('calendar.lastMonthReached', 'Đã ở tháng cuối năm học') : t('calendar.nextMonth', 'Tiến 1 tháng')}
+            title={
+              isNextDisabled
+                ? t('calendar.lastMonthReached', 'Đã ở tháng cuối năm học')
+                : t('calendar.nextMonth', 'Tiến 1 tháng')
+            }
           >
             <HugeiconsIcon icon={ArrowRight01Icon} size={15} />
           </button>

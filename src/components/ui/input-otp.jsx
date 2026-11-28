@@ -75,10 +75,7 @@ export function InputOTP({
 
   const handlePaste = (e) => {
     e.preventDefault();
-    const pastedData = e.clipboardData
-      .getData('text/plain')
-      .replace(/\D/g, '')
-      .slice(0, length);
+    const pastedData = e.clipboardData.getData('text/plain').replace(/\D/g, '').slice(0, length);
     if (pastedData) {
       onChange?.(pastedData);
       const nextIndex = Math.min(pastedData.length, length - 1);
@@ -141,9 +138,7 @@ export function InputOTP({
       </div>
 
       {/* Separator dash */}
-      <span className="text-muted-foreground font-semibold text-lg select-none">
-        —
-      </span>
+      <span className="text-muted-foreground font-semibold text-lg select-none">—</span>
 
       {/* Group 2: Digits 3, 4, 5 */}
       <div className="flex items-center isolate">

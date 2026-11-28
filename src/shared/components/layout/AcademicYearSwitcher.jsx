@@ -9,11 +9,7 @@ import {
   ArrowRight01Icon,
 } from '@hugeicons/core-free-icons';
 import { toast } from 'sonner';
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from '@/components/ui/popover';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { useAcademicYearStore, AcademicYearGlassEmblem } from '@/features/academic-years';
 import { useClassesStore, findTeacherClassForYear } from '@/features/classes';
 import { useAuthStore } from '@/features/auth';
@@ -41,7 +37,8 @@ export function AcademicYearSwitcher({ sidebarCollapsed }) {
       academicYears.find(
         (y) =>
           String(y.id) === String(selectedYearId) ||
-          (String(selectedYearId) === '2026-2027' && (String(y.id) === '1' || y.name?.includes('2026'))),
+          (String(selectedYearId) === '2026-2027' &&
+            (String(y.id) === '1' || y.name?.includes('2026'))),
       ) ||
       academicYears.find((y) => y.active) ||
       academicYears[0] ||
@@ -128,11 +125,18 @@ export function AcademicYearSwitcher({ sidebarCollapsed }) {
             />
 
             {!sidebarCollapsed && (
-              <div className="flex flex-1 flex-col min-w-0 pr-1">
-                <span className="text-[14px] font-medium text-foreground truncate">
+              <div className="flex flex-1 flex-col min-w-0">
+                <span className="text-[13px] font-medium text-foreground truncate">
                   {getYearName(selectedYear)}
                 </span>
-                <span className="text-[12px] text-muted-foreground truncate">
+                <span
+                  className={cn(
+                    'text-[12px] truncate',
+                    selectedYear?.id && !selectedYear.active
+                      ? 'text-amber-700/75 dark:text-amber-400/75'
+                      : 'text-muted-foreground',
+                  )}
+                >
                   {getYearStatus(selectedYear)}
                 </span>
               </div>

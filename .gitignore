@@ -27,3 +27,11 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+

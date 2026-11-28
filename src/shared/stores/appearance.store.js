@@ -2,16 +2,9 @@ import { create } from 'zustand';
 
 // Initial values from localStorage or document
 const rawFont =
-  typeof window !== 'undefined'
-    ? localStorage.getItem('sorak-font') || 'default'
-    : 'default';
+  typeof window !== 'undefined' ? localStorage.getItem('sorak-font') || 'default' : 'default';
 
-const initialFont =
-  rawFont === 'serif'
-    ? 'serif'
-    : rawFont === 'mono'
-      ? 'mono'
-      : 'default';
+const initialFont = rawFont === 'serif' ? 'serif' : rawFont === 'mono' ? 'mono' : 'default';
 
 const initialTextSize =
   typeof window !== 'undefined'

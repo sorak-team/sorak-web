@@ -55,9 +55,7 @@ export function AppSidebar({
   const classes = useClassesStore((state) => state.classes) || [];
   const attachedClassId = useClassesStore((state) => state.attachedClassId);
   const activeSettingsTab = useClassesStore((state) => state.activeSettingsTab);
-  const setActiveSettingsTab = useClassesStore(
-    (state) => state.setActiveSettingsTab,
-  );
+  const setActiveSettingsTab = useClassesStore((state) => state.setActiveSettingsTab);
 
   const isClassSettings = location.pathname.includes('/settings');
   const isClassPlanning = location.pathname.includes('/planning');
@@ -65,17 +63,18 @@ export function AppSidebar({
   const isClassAssessment = location.pathname.includes('/assessment');
   const isCurriculumThemes =
     location.pathname.startsWith('/curriculum/themes') ||
-    (location.pathname === '/curriculum' && new URLSearchParams(location.search).get('tab') !== 'goals');
+    (location.pathname === '/curriculum' &&
+      new URLSearchParams(location.search).get('tab') !== 'goals');
   const isCurriculumGoals =
     location.pathname.startsWith('/curriculum/goals') ||
-    (location.pathname === '/curriculum' && new URLSearchParams(location.search).get('tab') === 'goals');
+    (location.pathname === '/curriculum' &&
+      new URLSearchParams(location.search).get('tab') === 'goals');
 
   const selectedYearId = useAcademicYearStore((state) => state.selectedYearId);
   const academicYears = useAcademicYearStore((state) => state.academicYears);
-  const selectActiveYear = useAcademicYearStore((state) => state.selectActiveYear);
   const activeYear = useMemo(
     () => academicYears.find((y) => y.status === 'ACTIVE' || y.active) || academicYears[0],
-    [academicYears]
+    [academicYears],
   );
 
   const teacherClass = useMemo(() => {
@@ -121,8 +120,8 @@ export function AppSidebar({
       currentClass.studentCount !== undefined
         ? currentClass.studentCount
         : currentClass.studentsCount !== undefined
-        ? currentClass.studentsCount
-        : currentClass.students?.length ?? 0;
+          ? currentClass.studentsCount
+          : (currentClass.students?.length ?? 0);
     parts.push(`${count} ${t('classes.studentsUnit', 'học sinh')}`);
     return parts.join(' · ');
   }, [currentClass, classRoomDisplay, t]);
@@ -146,16 +145,36 @@ export function AppSidebar({
 
   const settingsSubNav = [
     { key: 'general', label: t('classes.settingsGeneral', 'Cấu hình lớp'), icon: Settings01Icon },
-    { key: 'teachers', label: t('classes.settingsTeachers', 'Phân công giáo viên'), icon: TeacherIcon },
-    { key: 'students', label: t('classes.settingsStudents', 'Phân lớp học sinh'), icon: StudentIcon },
+    {
+      key: 'teachers',
+      label: t('classes.settingsTeachers', 'Phân công giáo viên'),
+      icon: TeacherIcon,
+    },
+    {
+      key: 'students',
+      label: t('classes.settingsStudents', 'Phân lớp học sinh'),
+      icon: StudentIcon,
+    },
     { key: 'export', label: t('classes.settingsExport', 'Xuất danh sách'), icon: Download01Icon },
   ];
 
   const planningSubNav = [
-    { key: 'allocation', label: t('planning.tabAllocation', 'Phân bổ mục tiêu'), icon: Target02Icon },
-    { key: 'activities', label: t('planning.tabActivities', 'Xác định hoạt động'), icon: TaskDone01Icon },
+    {
+      key: 'allocation',
+      label: t('planning.tabAllocation', 'Phân bổ mục tiêu'),
+      icon: Target02Icon,
+    },
+    {
+      key: 'activities',
+      label: t('planning.tabActivities', 'Xác định hoạt động'),
+      icon: TaskDone01Icon,
+    },
     { key: 'timetable', label: t('planning.tabTimetable', 'Kế hoạch tuần'), icon: Calendar03Icon },
-    { key: 'submission', label: t('planning.tabSubmission', 'Tổng hợp & Nộp duyệt'), icon: CheckListIcon },
+    {
+      key: 'submission',
+      label: t('planning.tabSubmission', 'Tổng hợp & Nộp duyệt'),
+      icon: CheckListIcon,
+    },
   ];
 
   const assessmentSubNav = [
@@ -163,12 +182,11 @@ export function AppSidebar({
     { key: 'semester', label: t('assessment.tabSemester', 'Đánh giá học kỳ'), icon: Target02Icon },
   ];
 
-
   return (
     <aside
       className={cn(
         'h-full bg-[#fafafa] dark:bg-card border-r border-border flex flex-col justify-between transition-[width] duration-200 z-30 shrink-0',
-        sidebarCollapsed ? 'w-16' : 'w-[255px]',
+        sidebarCollapsed ? 'w-16' : 'w-[264px]',
       )}
     >
       {/* Top Section: Brand Header & School Year Selector & Section 1 */}
@@ -183,11 +201,7 @@ export function AppSidebar({
           )}
         >
           <div className="flex items-center justify-center size-8 shrink-0">
-            <img
-              src="/logo.svg"
-              alt="Sorak Logo"
-              className="w-[23px] h-[26px] block"
-            />
+            <img src="/logo.svg" alt="Sorak Logo" className="w-[23px] h-[26px] block" />
           </div>
           {!sidebarCollapsed && (
             <div className="flex flex-col min-w-0 leading-tight">
@@ -270,7 +284,8 @@ export function AppSidebar({
 
             {/* Sub-navigation items */}
             {planningSubNav.map((sub) => {
-              const activeTabKey = (currentTab === 'general' || !currentTab) ? 'allocation' : currentTab;
+              const activeTabKey =
+                currentTab === 'general' || !currentTab ? 'allocation' : currentTab;
               const isSubActive = activeTabKey === sub.key;
               return (
                 <button
@@ -279,7 +294,9 @@ export function AppSidebar({
                   onClick={() => {
                     const currentSearchParams = new URLSearchParams(location.search);
                     currentSearchParams.set('tab', sub.key);
-                    navigate(`/classes/${currentClass.id}/planning?${currentSearchParams.toString()}`);
+                    navigate(
+                      `/classes/${currentClass.id}/planning?${currentSearchParams.toString()}`,
+                    );
                   }}
                   title={sidebarCollapsed ? sub.label : undefined}
                   className={cn(
@@ -296,7 +313,6 @@ export function AppSidebar({
               );
             })}
           </div>
-
         ) : isClassAssessment && currentClass ? (
           <div className="px-2 pb-1 space-y-1" data-name="Class Assessment Navigation">
             {/* Back link to class */}
@@ -392,7 +408,8 @@ export function AppSidebar({
                     className={cn(
                       'flex items-center gap-2 px-2 h-8 rounded-none text-[14px] font-normal transition-colors',
                       sidebarCollapsed ? 'justify-center px-0' : '',
-                      location.pathname.startsWith('/planning/reviews') || location.pathname.startsWith('/curriculum/reviews')
+                      location.pathname.startsWith('/planning/reviews') ||
+                        location.pathname.startsWith('/curriculum/reviews')
                         ? 'bg-[#f5f5f5] dark:bg-muted text-foreground font-medium'
                         : 'text-foreground/80 hover:text-foreground hover:bg-muted/50',
                     )}
@@ -420,7 +437,9 @@ export function AppSidebar({
                   {/* 4. Ngân hàng mục tiêu */}
                   <Link
                     to="/curriculum?tab=goals"
-                    title={sidebarCollapsed ? t('curriculum.tabGoals', 'Ngân hàng mục tiêu') : undefined}
+                    title={
+                      sidebarCollapsed ? t('curriculum.tabGoals', 'Ngân hàng mục tiêu') : undefined
+                    }
                     className={cn(
                       'flex items-center gap-2 px-2 h-8 rounded-none text-[14px] font-normal transition-colors',
                       sidebarCollapsed ? 'justify-center px-0' : '',
@@ -430,7 +449,9 @@ export function AppSidebar({
                     )}
                   >
                     <HugeiconsIcon icon={Target02Icon} size={16} className="shrink-0" />
-                    {!sidebarCollapsed && <span>{t('curriculum.tabGoals', 'Ngân hàng mục tiêu')}</span>}
+                    {!sidebarCollapsed && (
+                      <span>{t('curriculum.tabGoals', 'Ngân hàng mục tiêu')}</span>
+                    )}
                   </Link>
                 </>
               ) : (
@@ -477,9 +498,15 @@ export function AppSidebar({
                         </span>
                         <span
                           className="text-[11px] text-muted-foreground truncate"
-                          title={classSubtitle || currentClass.academicYear || t('classes.myClass', 'Lớp của tôi')}
+                          title={
+                            classSubtitle ||
+                            currentClass.academicYear ||
+                            t('classes.myClass', 'Lớp của tôi')
+                          }
                         >
-                          {classSubtitle || currentClass.academicYear || t('classes.myClass', 'Lớp của tôi')}
+                          {classSubtitle ||
+                            currentClass.academicYear ||
+                            t('classes.myClass', 'Lớp của tôi')}
                         </span>
                       </div>
                     )}
@@ -492,9 +519,17 @@ export function AppSidebar({
                       'flex items-center gap-2 px-2 h-9 rounded-none text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors',
                       sidebarCollapsed ? 'justify-center px-0' : '',
                     )}
-                    title={sidebarCollapsed ? `${t('nav.classes', 'Lớp học')}: ${currentClass.name}` : undefined}
+                    title={
+                      sidebarCollapsed
+                        ? `${t('nav.classes', 'Lớp học')}: ${currentClass.name}`
+                        : undefined
+                    }
                   >
-                    <HugeiconsIcon icon={ArrowLeft01Icon} size={16} className="shrink-0 text-muted-foreground/80 hover:text-foreground" />
+                    <HugeiconsIcon
+                      icon={ArrowLeft01Icon}
+                      size={16}
+                      className="shrink-0 text-muted-foreground/80 hover:text-foreground"
+                    />
                     {!sidebarCollapsed && (
                       <div className="flex items-center gap-1 min-w-0">
                         <ClassVisual
@@ -521,7 +556,8 @@ export function AppSidebar({
                   className={cn(
                     'flex items-center gap-2 px-2 h-8 rounded-none text-[14px] font-normal transition-colors',
                     sidebarCollapsed ? 'justify-center px-0' : '',
-                    location.pathname.includes('/students') || location.pathname.includes('/reports')
+                    location.pathname.includes('/students') ||
+                      location.pathname.includes('/reports')
                       ? 'bg-[#f5f5f5] dark:bg-muted text-foreground font-medium'
                       : 'text-foreground/80 hover:text-foreground hover:bg-muted/50',
                   )}
@@ -596,14 +632,20 @@ export function AppSidebar({
                           : 'text-foreground/80 hover:text-foreground hover:bg-muted/50',
                       )}
                     >
-                      <HugeiconsIcon icon={ArrowDataTransferHorizontalIcon} size={16} className="shrink-0" />
+                      <HugeiconsIcon
+                        icon={ArrowDataTransferHorizontalIcon}
+                        size={16}
+                        className="shrink-0"
+                      />
                       {!sidebarCollapsed && <span>{t('nav.transfers', 'Chuyển lớp')}</span>}
                     </Link>
 
                     {/* Xuất danh sách (Dành cho Giáo viên) */}
                     <Link
                       to={`/classes/${currentClass.id}/export`}
-                      title={sidebarCollapsed ? t('classes.settingsExport', 'Xuất danh sách') : undefined}
+                      title={
+                        sidebarCollapsed ? t('classes.settingsExport', 'Xuất danh sách') : undefined
+                      }
                       className={cn(
                         'flex items-center gap-2 px-2 h-8 rounded-none text-[14px] font-normal transition-colors',
                         sidebarCollapsed ? 'justify-center px-0' : '',
@@ -613,7 +655,9 @@ export function AppSidebar({
                       )}
                     >
                       <HugeiconsIcon icon={Download01Icon} size={16} className="shrink-0" />
-                      {!sidebarCollapsed && <span>{t('classes.settingsExport', 'Xuất danh sách')}</span>}
+                      {!sidebarCollapsed && (
+                        <span>{t('classes.settingsExport', 'Xuất danh sách')}</span>
+                      )}
                     </Link>
                   </>
                 )}
@@ -675,26 +719,23 @@ export function AppSidebar({
               )}
               {navGroups[1]?.items.map((item) => {
                 const isClassContext = Boolean(specificClassId);
-                const isSchoolYears = item.path === '/school-years' || item.path?.startsWith('/school-years');
-                const isActive = item.path === '/students'
-                  ? (location.pathname.startsWith('/students') && !isClassContext)
-                  : isSchoolYears
-                    ? location.pathname.startsWith('/school-years')
-                    : location.pathname.startsWith(item.path);
+                const isSchoolYears =
+                  item.path === '/school-years' || item.path?.startsWith('/school-years');
+                const isActive =
+                  item.path === '/students'
+                    ? location.pathname.startsWith('/students') && !isClassContext
+                    : isSchoolYears
+                      ? location.pathname.startsWith('/school-years')
+                      : location.pathname.startsWith(item.path);
 
-                const targetPath = isSchoolYears && activeYear?.id
-                  ? `/school-years/${activeYear.id}`
-                  : item.path;
+                const targetYearId = selectedYearId || activeYear?.id;
+                const targetPath =
+                  isSchoolYears && targetYearId ? `/school-years/${targetYearId}` : item.path;
 
                 return (
                   <Link
                     key={item.path}
                     to={targetPath}
-                    onClick={() => {
-                      if (isSchoolYears) {
-                        selectActiveYear();
-                      }
-                    }}
                     title={sidebarCollapsed ? item.title : undefined}
                     className={cn(
                       'flex items-center gap-2 px-2 h-8 rounded-none text-[14px] font-normal transition-colors',
