@@ -35,29 +35,24 @@ export function AccountTable({ paginatedAccounts }) {
   const studentVisibleColumns = useAccountStore((state) => state.studentVisibleColumns);
   const visibleColumns = isParentTab ? studentVisibleColumns : staffVisibleColumns;
 
-  const openSettingsDrawer = useAccountStore(
-    (state) => state.openSettingsDrawer,
-  );
-  const openResetPasswordConfirm = useAccountStore(
-    (state) => state.openResetPasswordConfirm,
-  );
-  const toggleAccountStatus = useAccountStore(
-    (state) => state.toggleAccountStatus,
-  );
-  const openLockConfirm = useAccountStore(
-    (state) => state.openLockConfirm,
-  );
+  const openSettingsDrawer = useAccountStore((state) => state.openSettingsDrawer);
+  const openResetPasswordConfirm = useAccountStore((state) => state.openResetPasswordConfirm);
+  const toggleAccountStatus = useAccountStore((state) => state.toggleAccountStatus);
+  const openLockConfirm = useAccountStore((state) => state.openLockConfirm);
 
-  const isAccountSelf = (acc) => Boolean(
-    user &&
-    acc &&
-    (
-      String(user.id) === String(acc.id) ||
-      (user.accountId && String(user.accountId) === String(acc.id)) ||
-      (user.username && acc.username && user.username.toLowerCase() === acc.username.toLowerCase()) ||
-      (user.identifier && acc.username && user.identifier.toLowerCase() === acc.username.toLowerCase())
-    )
-  );
+  const isAccountSelf = (acc) =>
+    Boolean(
+      user &&
+      acc &&
+      (String(user.id) === String(acc.id) ||
+        (user.accountId && String(user.accountId) === String(acc.id)) ||
+        (user.username &&
+          acc.username &&
+          user.username.toLowerCase() === acc.username.toLowerCase()) ||
+        (user.identifier &&
+          acc.username &&
+          user.identifier.toLowerCase() === acc.username.toLowerCase())),
+    );
 
   const getRoleLabel = (role) => {
     switch (role) {
@@ -99,7 +94,9 @@ export function AccountTable({ paginatedAccounts }) {
   if (!paginatedAccounts || paginatedAccounts.length === 0) {
     return (
       <div className="w-full border border-border bg-card p-12 text-center text-muted-foreground rounded-none">
-        <p className="text-[14px]">{t('account.noAccountsFound', 'Không tìm thấy tài khoản nào phù hợp.')}</p>
+        <p className="text-[14px]">
+          {t('account.noAccountsFound', 'Không tìm thấy tài khoản nào phù hợp.')}
+        </p>
       </div>
     );
   }
@@ -115,9 +112,7 @@ export function AccountTable({ paginatedAccounts }) {
         <thead>
           <tr className="h-10 border-b border-border bg-muted/30 text-[13px] font-medium text-foreground">
             <th className="px-3 min-w-[260px] font-medium">
-              {isParentTab
-                ? t('account.colStudent', 'Học sinh')
-                : t('account.colPerson', 'Cán bộ')}
+              {isParentTab ? t('account.colStudent', 'Học sinh') : t('account.colPerson', 'Cán bộ')}
             </th>
 
             {/* Staff specific columns */}
@@ -134,9 +129,7 @@ export function AccountTable({ paginatedAccounts }) {
 
             {/* Student specific columns */}
             {isParentTab && visibleColumns.studentClass && (
-              <th className="px-3 min-w-[140px] font-medium">
-                {t('account.colClass', 'Lớp học')}
-              </th>
+              <th className="px-3 min-w-[140px] font-medium">{t('account.colClass', 'Lớp học')}</th>
             )}
 
             {/* Shared columns */}
@@ -171,20 +164,32 @@ export function AccountTable({ paginatedAccounts }) {
                   </div>
                 </td>
                 {!isParentTab && visibleColumns.role && (
-                  <td className="px-3"><div className="h-5 w-20 bg-muted/50 rounded-none" /></td>
+                  <td className="px-3">
+                    <div className="h-5 w-20 bg-muted/50 rounded-none" />
+                  </td>
                 )}
                 {isParentTab && visibleColumns.studentClass && (
-                  <td className="px-3"><div className="h-5 w-16 bg-muted/50 rounded-none" /></td>
+                  <td className="px-3">
+                    <div className="h-5 w-16 bg-muted/50 rounded-none" />
+                  </td>
                 )}
-                <td className="px-3"><div className="h-3.5 w-24 bg-muted/50 rounded-none" /></td>
+                <td className="px-3">
+                  <div className="h-3.5 w-24 bg-muted/50 rounded-none" />
+                </td>
                 {!isParentTab && visibleColumns.workStatus && (
-                  <td className="px-3"><div className="h-5 w-20 bg-muted/50 rounded-none" /></td>
+                  <td className="px-3">
+                    <div className="h-5 w-20 bg-muted/50 rounded-none" />
+                  </td>
                 )}
                 {visibleColumns.accountStatus && (
-                  <td className="px-3"><div className="h-5 w-20 bg-muted/50 rounded-none" /></td>
+                  <td className="px-3">
+                    <div className="h-5 w-20 bg-muted/50 rounded-none" />
+                  </td>
                 )}
                 {visibleColumns.lastLogin && (
-                  <td className="px-3"><div className="h-3.5 w-20 bg-muted/50 rounded-none" /></td>
+                  <td className="px-3">
+                    <div className="h-3.5 w-20 bg-muted/50 rounded-none" />
+                  </td>
                 )}
                 <td className="px-3 text-right">
                   <div className="size-7 bg-muted/40 rounded-none ml-auto" />
@@ -199,32 +204,47 @@ export function AccountTable({ paginatedAccounts }) {
             </tr>
           ) : (
             paginatedAccounts.map((account) => (
-            <tr
-              key={account.id}
-              className="h-[80px] hover:bg-muted/40 transition-colors group cursor-default"
-              data-node-id={`account-row-${account.id}`}
-            >
-              {/* Person Info */}
-              <td className="px-3">
-                <div
-                  onClick={() => navigate(`/accounts/${account.id}`)}
-                  className="flex items-center gap-3 cursor-pointer group/name"
-                >
+              <tr
+                key={account.id}
+                className="h-[80px] hover:bg-muted/40 transition-colors group cursor-default"
+                data-node-id={`account-row-${account.id}`}
+              >
+                {/* Person Info */}
+                <td className="px-3">
+                  <div
+                    onClick={() => navigate(`/accounts/${account.id}`)}
+                    className="flex items-center gap-3 cursor-pointer group/name"
+                  >
                     <div className="size-8 shrink-0 rounded-none overflow-hidden border border-border/80 bg-muted/40">
                       <img
                         src={
                           account.avatar ||
                           (isParentTab || account.role === 'student' || account.role === 'parent'
-                            ? getStudentAvatarUrl(null, account.studentCode || account.username || account.fullName)
-                            : getAccountAvatarUrl(null, account.fullName, account.role || account.rawRole))
+                            ? getStudentAvatarUrl(
+                                null,
+                                account.studentCode || account.username || account.fullName,
+                              )
+                            : getAccountAvatarUrl(
+                                null,
+                                account.fullName,
+                                account.role || account.rawRole,
+                              ))
                         }
                         alt={account.fullName}
                         className="size-full object-cover"
                         onError={(e) => {
                           e.target.onerror = null;
-                          e.target.src = isParentTab || account.role === 'student' || account.role === 'parent'
-                            ? getStudentAvatarUrl(null, account.studentCode || account.username || account.fullName)
-                            : getAccountAvatarUrl(null, account.fullName, account.role || account.rawRole);
+                          e.target.src =
+                            isParentTab || account.role === 'student' || account.role === 'parent'
+                              ? getStudentAvatarUrl(
+                                  null,
+                                  account.studentCode || account.username || account.fullName,
+                                )
+                              : getAccountAvatarUrl(
+                                  null,
+                                  account.fullName,
+                                  account.role || account.rawRole,
+                                );
                         }}
                       />
                     </div>
@@ -238,138 +258,165 @@ export function AccountTable({ paginatedAccounts }) {
                         </span>
                       ) : (
                         <span className="text-[12px] text-muted-foreground truncate">
-                          {account.teacherProfile?.position || getRoleLabel(account.role)} · <span className="font-mono">{account.teacherCode || account.teacherProfile?.employeeCode || account.username || '—'}</span>
+                          {account.teacherProfile?.position || getRoleLabel(account.role)} ·{' '}
+                          <span className="font-mono">
+                            {account.teacherCode ||
+                              account.teacherProfile?.employeeCode ||
+                              account.username ||
+                              '—'}
+                          </span>
                         </span>
                       )}
                     </div>
-                </div>
-              </td>
-
-              {/* Staff: Role */}
-              {!isParentTab && visibleColumns.role && (
-                <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
-                  {getRoleLabel(account.role)}
+                  </div>
                 </td>
-              )}
 
-              {/* Staff: Work Status */}
-              {!isParentTab && visibleColumns.workStatus && (
-                <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
-                  {getWorkStatusLabel(account.workStatus)}
-                </td>
-              )}
+                {/* Staff: Role */}
+                {!isParentTab && visibleColumns.role && (
+                  <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
+                    {getRoleLabel(account.role)}
+                  </td>
+                )}
 
-              {/* Student: Class */}
-              {isParentTab && visibleColumns.studentClass && (
-                <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
-                  {account.studentClass || '—'}
-                </td>
-              )}
+                {/* Staff: Work Status */}
+                {!isParentTab && visibleColumns.workStatus && (
+                  <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
+                    {getWorkStatusLabel(account.workStatus)}
+                  </td>
+                )}
 
-              {/* Account Status Badge */}
-              {visibleColumns.accountStatus && (
-                <td className="px-3 whitespace-nowrap">
-                  {getAccountStatusBadge(account.accountStatus)}
-                </td>
-              )}
+                {/* Student: Class */}
+                {isParentTab && visibleColumns.studentClass && (
+                  <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
+                    {account.studentClass || '—'}
+                  </td>
+                )}
 
-              {/* Last Login */}
-              {visibleColumns.lastLogin && (
-                <td className="px-3 text-[14px] whitespace-nowrap">
-                  {account.lastLogin ? (
-                    <span className="text-foreground font-normal">
-                      {account.lastLogin}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground italic text-[13px]">
-                      {t('account.neverLoggedIn', 'Chưa từng đăng nhập')}
-                    </span>
-                  )}
-                </td>
-              )}
+                {/* Account Status Badge */}
+                {visibleColumns.accountStatus && (
+                  <td className="px-3 whitespace-nowrap">
+                    {getAccountStatusBadge(account.accountStatus)}
+                  </td>
+                )}
 
-              {/* Row Actions Menu */}
-              <td className="px-3 min-w-[95px] w-[95px] text-right whitespace-nowrap">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      className="size-7 inline-flex items-center justify-center rounded-none text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
-                      title={t('account.colActions', 'Thao tác')}
-                      data-name="Actions · More"
-                    >
-                      <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="w-44 p-1 rounded-none border border-border bg-card shadow-xl z-50 text-foreground"
-                  >
-                    <DropdownMenuItem
-                      onClick={() => navigate(`/accounts/${account.id}`)}
-                      className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
-                    >
-                      <HugeiconsIcon icon={ViewIcon} size={15} />
-                      <span>{t('account.actionView', 'Xem chi tiết')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => openSettingsDrawer(account.id)}
-                      className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
-                    >
-                      <HugeiconsIcon icon={Settings01Icon} size={15} />
-                      <span>{t('account.actionSettings', 'Cài đặt')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      disabled={isAccountSelf(account)}
-                      onClick={() => {
-                        if (isAccountSelf(account)) {
-                          toast.error(t('account.resetSelfError', 'Bạn không thể đặt lại mật khẩu cho chính mình tại chức năng quản lý tài khoản. Vui lòng sử dụng chức năng Đổi mật khẩu.'));
-                          return;
-                        }
-                        openResetPasswordConfirm(account);
-                      }}
-                      className={cn(
-                        "flex items-center gap-2 h-8 px-2 text-[13px] rounded-none",
-                        isAccountSelf(account) ? "opacity-50 cursor-not-allowed text-muted-foreground" : "cursor-pointer hover:bg-muted/60"
-                      )}
-                    >
-                      <HugeiconsIcon icon={Key01Icon} size={15} />
-                      <span>{t('account.actionResetPassword', 'Đặt lại mật khẩu')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator className="my-1 border-t border-border" />
-                    <DropdownMenuItem
-                      onClick={() => {
-                        if (isAccountSelf(account)) {
-                          toast.error(t('account.cannotLockSelf', 'Không thể tự khóa tài khoản của chính mình'));
-                          return;
-                        }
-                        if (account.accountStatus === 'active') {
-                          openLockConfirm(account);
-                        } else {
-                          toggleAccountStatus(account.id)
-                            .then(() => toast.success(t('account.unlockSuccess', 'Đã mở khóa tài khoản thành công')))
-                            .catch((err) => toast.error(err.message || t('account.unlockFailed', 'Mở khóa tài khoản thất bại')));
-                        }
-                      }}
-                      disabled={isAccountSelf(account)}
-                      className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60 disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      <HugeiconsIcon
-                        icon={account.accountStatus === 'active' ? UserBlock01Icon : UserCheck01Icon}
-                        size={15}
-                      />
-                      <span>
-                        {account.accountStatus === 'active'
-                          ? t('account.actionLock', 'Khóa tài khoản')
-                          : t('account.actionUnlock', 'Mở khóa tài khoản')}
+                {/* Last Login */}
+                {visibleColumns.lastLogin && (
+                  <td className="px-3 text-[14px] whitespace-nowrap">
+                    {account.lastLogin ? (
+                      <span className="text-foreground font-normal">{account.lastLogin}</span>
+                    ) : (
+                      <span className="text-muted-foreground italic text-[13px]">
+                        {t('account.neverLoggedIn', 'Chưa từng đăng nhập')}
                       </span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </td>
-            </tr>
-          ))
-        )}
+                    )}
+                  </td>
+                )}
+
+                {/* Row Actions Menu */}
+                <td className="px-3 min-w-[95px] w-[95px] text-right whitespace-nowrap">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="size-7 inline-flex items-center justify-center rounded-none text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                        title={t('account.colActions', 'Thao tác')}
+                        data-name="Actions · More"
+                      >
+                        <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      className="w-44 p-1 rounded-none border border-border bg-card shadow-xl z-50 text-foreground"
+                    >
+                      <DropdownMenuItem
+                        onClick={() => navigate(`/accounts/${account.id}`)}
+                        className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
+                      >
+                        <HugeiconsIcon icon={ViewIcon} size={15} />
+                        <span>{t('account.actionView', 'Xem chi tiết')}</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => openSettingsDrawer(account.id)}
+                        className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
+                      >
+                        <HugeiconsIcon icon={Settings01Icon} size={15} />
+                        <span>{t('account.actionSettings', 'Cài đặt')}</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        disabled={isAccountSelf(account)}
+                        onClick={() => {
+                          if (isAccountSelf(account)) {
+                            toast.error(
+                              t(
+                                'account.resetSelfError',
+                                'Bạn không thể đặt lại mật khẩu cho chính mình tại chức năng quản lý tài khoản. Vui lòng sử dụng chức năng Đổi mật khẩu.',
+                              ),
+                            );
+                            return;
+                          }
+                          openResetPasswordConfirm(account);
+                        }}
+                        className={cn(
+                          'flex items-center gap-2 h-8 px-2 text-[13px] rounded-none',
+                          isAccountSelf(account)
+                            ? 'opacity-50 cursor-not-allowed text-muted-foreground'
+                            : 'cursor-pointer hover:bg-muted/60',
+                        )}
+                      >
+                        <HugeiconsIcon icon={Key01Icon} size={15} />
+                        <span>{t('account.actionResetPassword', 'Đặt lại mật khẩu')}</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator className="my-1 border-t border-border" />
+                      <DropdownMenuItem
+                        onClick={() => {
+                          if (isAccountSelf(account)) {
+                            toast.error(
+                              t(
+                                'account.cannotLockSelf',
+                                'Không thể tự khóa tài khoản của chính mình',
+                              ),
+                            );
+                            return;
+                          }
+                          if (account.accountStatus === 'active') {
+                            openLockConfirm(account);
+                          } else {
+                            toggleAccountStatus(account.id)
+                              .then(() =>
+                                toast.success(
+                                  t('account.unlockSuccess', 'Đã mở khóa tài khoản thành công'),
+                                ),
+                              )
+                              .catch((err) =>
+                                toast.error(
+                                  err.message ||
+                                    t('account.unlockFailed', 'Mở khóa tài khoản thất bại'),
+                                ),
+                              );
+                          }
+                        }}
+                        disabled={isAccountSelf(account)}
+                        className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <HugeiconsIcon
+                          icon={
+                            account.accountStatus === 'active' ? UserBlock01Icon : UserCheck01Icon
+                          }
+                          size={15}
+                        />
+                        <span>
+                          {account.accountStatus === 'active'
+                            ? t('account.actionLock', 'Khóa tài khoản')
+                            : t('account.actionUnlock', 'Mở khóa tài khoản')}
+                        </span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </td>
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </div>

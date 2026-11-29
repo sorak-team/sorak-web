@@ -11,29 +11,15 @@ import { cn } from '@/shared/lib/utils';
 export function AccountSettingsDrawer() {
   const { t } = useTranslation();
   const currentUser = useAuthStore((state) => state.user);
-  const isSettingsDrawerOpen = useAccountStore(
-    (state) => state.isSettingsDrawerOpen,
-  );
-  const selectedAccountId = useAccountStore(
-    (state) => state.selectedAccountId,
-  );
+  const isSettingsDrawerOpen = useAccountStore((state) => state.isSettingsDrawerOpen);
+  const selectedAccountId = useAccountStore((state) => state.selectedAccountId);
   const staffAccounts = useAccountStore((state) => state.staffAccounts);
   const parentAccounts = useAccountStore((state) => state.parentAccounts);
-  const closeSettingsDrawer = useAccountStore(
-    (state) => state.closeSettingsDrawer,
-  );
-  const updateAccountRole = useAccountStore(
-    (state) => state.updateAccountRole,
-  );
-  const toggleAccountStatus = useAccountStore(
-    (state) => state.toggleAccountStatus,
-  );
-  const openResetPasswordConfirm = useAccountStore(
-    (state) => state.openResetPasswordConfirm,
-  );
-  const openLockConfirm = useAccountStore(
-    (state) => state.openLockConfirm,
-  );
+  const closeSettingsDrawer = useAccountStore((state) => state.closeSettingsDrawer);
+  const updateAccountRole = useAccountStore((state) => state.updateAccountRole);
+  const toggleAccountStatus = useAccountStore((state) => state.toggleAccountStatus);
+  const openResetPasswordConfirm = useAccountStore((state) => state.openResetPasswordConfirm);
+  const openLockConfirm = useAccountStore((state) => state.openLockConfirm);
 
   const isStaff = staffAccounts.some((item) => item.id === selectedAccountId);
   const account =
@@ -43,12 +29,14 @@ export function AccountSettingsDrawer() {
   const isSelf = Boolean(
     currentUser &&
     account &&
-    (
-      String(currentUser.id) === String(account.id) ||
+    (String(currentUser.id) === String(account.id) ||
       (currentUser.accountId && String(currentUser.accountId) === String(account.id)) ||
-      (currentUser.username && account.username && currentUser.username.toLowerCase() === account.username.toLowerCase()) ||
-      (currentUser.identifier && account.username && currentUser.identifier.toLowerCase() === account.username.toLowerCase())
-    )
+      (currentUser.username &&
+        account.username &&
+        currentUser.username.toLowerCase() === account.username.toLowerCase()) ||
+      (currentUser.identifier &&
+        account.username &&
+        currentUser.identifier.toLowerCase() === account.username.toLowerCase())),
   );
 
   const [role, setRole] = useState('teacher');
@@ -64,7 +52,12 @@ export function AccountSettingsDrawer() {
   const handleSave = async () => {
     if (isStaff && role !== account.role) {
       if (isSelf) {
-        toast.error(t('account.cannotChangeOwnRole', 'Không được tự đổi vai trò cho chính tài khoản của mình'));
+        toast.error(
+          t(
+            'account.cannotChangeOwnRole',
+            'Không được tự đổi vai trò cho chính tài khoản của mình',
+          ),
+        );
         return;
       }
       try {
@@ -139,11 +132,9 @@ export function AccountSettingsDrawer() {
               {t('account.settingsTitle', 'Cài đặt tài khoản')}
             </h2>
             <p className="text-[12px] text-muted-foreground font-normal">
-              {t(
-                'account.settingsSub',
-                'Quản lý quyền truy cập và bảo mật của {{name}}',
-                { name: account.fullName },
-              )}
+              {t('account.settingsSub', 'Quản lý quyền truy cập và bảo mật của {{name}}', {
+                name: account.fullName,
+              })}
             </p>
           </div>
 
@@ -170,10 +161,7 @@ export function AccountSettingsDrawer() {
                   {t('account.accessRoleTitle', 'Quyền truy cập')}
                 </h3>
                 <p className="text-[12px] text-muted-foreground font-normal">
-                  {t(
-                    'account.accessRoleSub',
-                    'Vai trò của tài khoản trong hệ thống nhà trường',
-                  )}
+                  {t('account.accessRoleSub', 'Vai trò của tài khoản trong hệ thống nhà trường')}
                 </p>
               </div>
 
@@ -184,16 +172,15 @@ export function AccountSettingsDrawer() {
                   disabled={isSelf}
                   className="h-9 w-full px-3 text-[13px] bg-background border border-border rounded-none text-foreground focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <option value="teacher">
-                    {t('account.roleTeacher', 'Giáo viên')}
-                  </option>
-                  <option value="leader">
-                    {t('account.roleLeader', 'Ban giám hiệu')}
-                  </option>
+                  <option value="teacher">{t('account.roleTeacher', 'Giáo viên')}</option>
+                  <option value="leader">{t('account.roleLeader', 'Ban giám hiệu')}</option>
                 </select>
                 {isSelf && (
                   <p className="text-[11px] text-destructive font-medium">
-                    {t('account.cannotChangeOwnRoleNotice', '* Không được tự đổi vai trò cho chính tài khoản của mình.')}
+                    {t(
+                      'account.cannotChangeOwnRoleNotice',
+                      '* Không được tự đổi vai trò cho chính tài khoản của mình.',
+                    )}
                   </p>
                 )}
               </div>
@@ -221,10 +208,7 @@ export function AccountSettingsDrawer() {
                   ••••••••••••
                 </span>
                 <span className="text-[12px] text-muted-foreground">
-                  {t(
-                    'account.passwordResetNote',
-                    'Reset sẽ tạo mật khẩu tạm mới',
-                  )}
+                  {t('account.passwordResetNote', 'Reset sẽ tạo mật khẩu tạm mới')}
                 </span>
               </div>
 
@@ -235,15 +219,20 @@ export function AccountSettingsDrawer() {
                 disabled={isSelf}
                 onClick={() => {
                   if (isSelf) {
-                    toast.error(t('account.resetSelfError', 'Bạn không thể đặt lại mật khẩu cho chính mình tại chức năng quản lý tài khoản. Vui lòng sử dụng chức năng Đổi mật khẩu.'));
+                    toast.error(
+                      t(
+                        'account.resetSelfError',
+                        'Bạn không thể đặt lại mật khẩu cho chính mình tại chức năng quản lý tài khoản. Vui lòng sử dụng chức năng Đổi mật khẩu.',
+                      ),
+                    );
                     return;
                   }
                   closeSettingsDrawer();
                   openResetPasswordConfirm(account);
                 }}
                 className={cn(
-                  "h-8 px-3 text-[13px] rounded-none border-border flex items-center gap-1.5",
-                  isSelf ? "opacity-50 cursor-not-allowed" : "hover:bg-muted cursor-pointer"
+                  'h-8 px-3 text-[13px] rounded-none border-border flex items-center gap-1.5',
+                  isSelf ? 'opacity-50 cursor-not-allowed' : 'hover:bg-muted cursor-pointer',
                 )}
                 data-node-id="4221:5657"
               >
@@ -264,10 +253,7 @@ export function AccountSettingsDrawer() {
                 {t('account.statusTitle', 'Trạng thái tài khoản')}
               </h3>
               <p className="text-[12px] text-muted-foreground font-normal">
-                {t(
-                  'account.statusSub',
-                  'Kiểm soát quyền đăng nhập của người dùng',
-                )}
+                {t('account.statusSub', 'Kiểm soát quyền đăng nhập của người dùng')}
               </p>
             </div>
 
@@ -292,15 +278,15 @@ export function AccountSettingsDrawer() {
 
               {isSelf && (
                 <p className="text-[11px] text-destructive font-medium">
-                  {t('account.cannotLockSelfNotice', '* Không thể tự khóa tài khoản của chính mình.')}
+                  {t(
+                    'account.cannotLockSelfNotice',
+                    '* Không thể tự khóa tài khoản của chính mình.',
+                  )}
                 </p>
               )}
 
               <p className="text-[12px] text-muted-foreground leading-normal">
-                {t(
-                  'account.lockNote',
-                  'Người dùng sẽ không thể đăng nhập khi tài khoản bị khóa.',
-                )}
+                {t('account.lockNote', 'Người dùng sẽ không thể đăng nhập khi tài khoản bị khóa.')}
               </p>
             </div>
           </div>
