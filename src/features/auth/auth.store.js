@@ -28,10 +28,7 @@ export function isParentRole(role) {
   if (!role) return false;
   const upper = String(role).toUpperCase();
   return (
-    upper === 'PARENT_PH' ||
-    upper === 'PARENT' ||
-    upper.includes('PARENT') ||
-    upper.includes('PH')
+    upper === 'PARENT_PH' || upper === 'PARENT' || upper.includes('PARENT') || upper.includes('PH')
   );
 }
 
@@ -45,8 +42,14 @@ const isSameChild = (u1, u2) => {
   const s2Id = u2.student?.id || u2.studentId;
   if (s1Id && s2Id && s1Id === s2Id) return true;
   // If student codes match
-  const code1 = u1.student?.studentCode || u1.student?.code || (u1.role === 'PARENT_PH' ? (u1.identifier || u1.username) : null);
-  const code2 = u2.student?.studentCode || u2.student?.code || (u2.role === 'PARENT_PH' ? (u2.identifier || u2.username) : null);
+  const code1 =
+    u1.student?.studentCode ||
+    u1.student?.code ||
+    (u1.role === 'PARENT_PH' ? u1.identifier || u1.username : null);
+  const code2 =
+    u2.student?.studentCode ||
+    u2.student?.code ||
+    (u2.role === 'PARENT_PH' ? u2.identifier || u2.username : null);
   if (code1 && code2 && code1 === code2) return true;
   return false;
 };
@@ -71,21 +74,23 @@ export const useAuthStore = create(
       user: null,
       accessToken: null,
       linkedAccounts: [], // Array of { user, accessToken } for multi-child accounts
+      loggedOutChildKeys: [], // Identifiers of child accounts explicitly logged out on this device
 
       setAuth: (user, accessToken = null) => {
         if (!user) {
-          set({ user: null, accessToken: null, linkedAccounts: [] });
+          set({ user: null, accessToken: null, linkedAccounts: [], loggedOutChildKeys: [] });
           return;
         }
 
         const isDifferentUser =
-          get().user &&
-          (get().user.id !== user.id || get().user.identifier !== user.identifier);
+          get().user && (get().user.id !== user.id || get().user.identifier !== user.identifier);
         const token = isDifferentUser ? accessToken : (accessToken ?? get().accessToken);
         let accounts = get().linkedAccounts || [];
+        let loggedOut = get().loggedOutChildKeys || [];
 
         // If PARENT_PH, maintain linkedAccounts list without wiping on adding 3rd or subsequent children
         if (user && user.role === 'PARENT_PH') {
+          loggedOut = loggedOut.filter((k) => !matchesChildKey(user, k));
           const exists = accounts.some((a) => isSameChild(a.user, user));
           if (!exists) {
             accounts = [...accounts, { user, accessToken: token }];
@@ -99,12 +104,14 @@ export const useAuthStore = create(
           }
         } else {
           accounts = [];
+          loggedOut = [];
         }
 
         set({
           user,
           accessToken: token,
           linkedAccounts: accounts,
+          loggedOutChildKeys: loggedOut,
         });
       },
 
@@ -124,6 +131,7 @@ export const useAuthStore = create(
 
       addLinkedAccount: (user, accessToken) => {
         const currentAccounts = get().linkedAccounts || [];
+        const loggedOut = (get().loggedOutChildKeys || []).filter((k) => !matchesChildKey(user, k));
         const exists = currentAccounts.some((a) => isSameChild(a.user, user));
         const updatedAccounts = exists
           ? currentAccounts.map((a) =>
@@ -135,6 +143,7 @@ export const useAuthStore = create(
 
         set({
           linkedAccounts: updatedAccounts,
+          loggedOutChildKeys: loggedOut,
           user,
           accessToken,
         });
@@ -154,10 +163,28 @@ export const useAuthStore = create(
         return false;
       },
 
-      removeLinkedAccount: (userId) => {
+      removeLinkedAccount: (userId, extraKeys = []) => {
         const currentAccounts = get().linkedAccounts || [];
+        const removedAccount = currentAccounts.find((a) => matchesChildKey(a.user, userId));
         const remaining = currentAccounts.filter((a) => !matchesChildKey(a.user, userId));
         const isCurrentActive = matchesChildKey(get().user, userId);
+
+        const keysToBlacklist = [
+          userId,
+          ...(Array.isArray(extraKeys) ? extraKeys : []),
+          removedAccount?.user?.id,
+          removedAccount?.user?.student?.id,
+          removedAccount?.user?.student?.studentCode,
+          removedAccount?.user?.student?.code,
+          removedAccount?.user?.identifier,
+          removedAccount?.user?.username,
+        ]
+          .filter(Boolean)
+          .map(String);
+
+        const nextLoggedOut = Array.from(
+          new Set([...(get().loggedOutChildKeys || []), ...keysToBlacklist]),
+        );
 
         if (isCurrentActive) {
           if (remaining.length > 0) {
@@ -165,16 +192,18 @@ export const useAuthStore = create(
               user: remaining[0].user,
               accessToken: remaining[0].accessToken,
               linkedAccounts: remaining,
+              loggedOutChildKeys: nextLoggedOut,
             });
           } else {
             set({
               user: null,
               accessToken: null,
               linkedAccounts: [],
+              loggedOutChildKeys: [],
             });
           }
         } else {
-          set({ linkedAccounts: remaining });
+          set({ linkedAccounts: remaining, loggedOutChildKeys: nextLoggedOut });
         }
       },
 
@@ -183,6 +212,7 @@ export const useAuthStore = create(
           user: null,
           accessToken: null,
           linkedAccounts: [],
+          loggedOutChildKeys: [],
         }),
 
       logoutAll: () =>
@@ -190,6 +220,7 @@ export const useAuthStore = create(
           user: null,
           accessToken: null,
           linkedAccounts: [],
+          loggedOutChildKeys: [],
         }),
     }),
     {

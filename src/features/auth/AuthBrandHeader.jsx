@@ -13,11 +13,7 @@ export function AuthBrandHeader({ className = 'mb-5' }) {
       className={`flex items-center justify-center gap-2 select-none ${className}`}
       data-name="Unified Brand Header"
     >
-      <img
-        src="/logo.svg"
-        alt="Sorak Logo"
-        className="h-6 w-auto block shrink-0"
-      />
+      <img src="/logo.svg" alt="Sorak Logo" className="h-6 w-auto block shrink-0" />
       <div className="flex items-center gap-1.5 sm:gap-2 leading-none">
         <span className="font-bold text-[16px] sm:text-[17px] tracking-tight text-foreground">
           {t('brand.name', 'Sorak')}

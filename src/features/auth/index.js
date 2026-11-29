@@ -9,4 +9,3 @@ export { useAuthStore, isBghRole, isTeacherRole, isParentRole } from './auth.sto
 export { RequirePasswordChangeModal } from './RequirePasswordChangeModal';
 export { authApi } from './auth.api';
 export * from './auth-schema';
-

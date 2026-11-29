@@ -1,11 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import {
-  Eye,
-  EyeOff,
-  AlertCircle,
-} from 'lucide-react';
+import { Eye, EyeOff, AlertCircle } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -64,7 +60,7 @@ export function RequirePasswordChangeModal() {
     const isDefault = Boolean(
       user.isDefaultPassword ||
       user.is_default_password ||
-      (!user.passwordChangedAt && !user.password_changed_at)
+      (!user.passwordChangedAt && !user.password_changed_at),
     );
 
     if (!isDefault) {
@@ -116,7 +112,12 @@ export function RequirePasswordChangeModal() {
     }
 
     if (newPassword === currentPassword) {
-      setErrorMsg(t('auth.newPasswordCannotMatchCurrent', 'Mật khẩu mới không được trùng với mật khẩu hiện tại.'));
+      setErrorMsg(
+        t(
+          'auth.newPasswordCannotMatchCurrent',
+          'Mật khẩu mới không được trùng với mật khẩu hiện tại.',
+        ),
+      );
       return;
     }
 
@@ -148,7 +149,10 @@ export function RequirePasswordChangeModal() {
 
       sessionStorage.setItem(
         'sorak_auth_notice',
-        t('auth.changePasswordSuccessNotice', 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới vừa đặt.'),
+        t(
+          'auth.changePasswordSuccessNotice',
+          'Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới vừa đặt.',
+        ),
       );
       useAuthStore.getState().logout();
       window.location.href = '/login?reason=password_changed';
@@ -156,7 +160,10 @@ export function RequirePasswordChangeModal() {
       const msg =
         err.response?.data?.message ||
         err.message ||
-        t('auth.changePasswordFailedNotice', 'Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại.');
+        t(
+          'auth.changePasswordFailedNotice',
+          'Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại.',
+        );
       setErrorMsg(msg);
     } finally {
       setIsSubmitting(false);
@@ -245,7 +252,11 @@ export function RequirePasswordChangeModal() {
                   <button
                     type="button"
                     tabIndex={-1}
-                    aria-label={showCurrent ? t('auth.hidePassword', 'Ẩn mật khẩu') : t('auth.showPassword', 'Hiện mật khẩu')}
+                    aria-label={
+                      showCurrent
+                        ? t('auth.hidePassword', 'Ẩn mật khẩu')
+                        : t('auth.showPassword', 'Hiện mật khẩu')
+                    }
                     onClick={() => setShowCurrent(!showCurrent)}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                   >
@@ -270,7 +281,11 @@ export function RequirePasswordChangeModal() {
                   <button
                     type="button"
                     tabIndex={-1}
-                    aria-label={showNew ? t('auth.hidePassword', 'Ẩn mật khẩu') : t('auth.showPassword', 'Hiện mật khẩu')}
+                    aria-label={
+                      showNew
+                        ? t('auth.hidePassword', 'Ẩn mật khẩu')
+                        : t('auth.showPassword', 'Hiện mật khẩu')
+                    }
                     onClick={() => setShowNew(!showNew)}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                   >
@@ -289,13 +304,20 @@ export function RequirePasswordChangeModal() {
                     type={showConfirm ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder={t('auth.confirmNewPasswordInputPlaceholder', 'Nhập lại mật khẩu mới')}
+                    placeholder={t(
+                      'auth.confirmNewPasswordInputPlaceholder',
+                      'Nhập lại mật khẩu mới',
+                    )}
                     className="h-9 text-[13px] pr-9 bg-background border-border rounded-none"
                   />
                   <button
                     type="button"
                     tabIndex={-1}
-                    aria-label={showConfirm ? t('auth.hidePassword', 'Ẩn mật khẩu') : t('auth.showPassword', 'Hiện mật khẩu')}
+                    aria-label={
+                      showConfirm
+                        ? t('auth.hidePassword', 'Ẩn mật khẩu')
+                        : t('auth.showPassword', 'Hiện mật khẩu')
+                    }
                     onClick={() => setShowConfirm(!showConfirm)}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                   >
@@ -320,7 +342,9 @@ export function RequirePasswordChangeModal() {
                 disabled={isSubmitting}
                 className="h-9 px-4 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90 font-medium rounded-none shadow-none cursor-pointer"
               >
-                {isSubmitting ? t('auth.updatingPassword', 'Đang cập nhật...') : t('auth.btnUpdatePassword', 'Cập nhật mật khẩu')}
+                {isSubmitting
+                  ? t('auth.updatingPassword', 'Đang cập nhật...')
+                  : t('auth.btnUpdatePassword', 'Cập nhật mật khẩu')}
               </Button>
             </DialogFooter>
           </form>
