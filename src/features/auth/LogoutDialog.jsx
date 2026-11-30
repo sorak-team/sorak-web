@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 
-import { useClassesStore } from '@/features/classes';
+import { useClassesStore } from '@/features/classes/classes.store';
 
 export function LogoutDialog({ open, onOpenChange }) {
   const { t } = useTranslation();
@@ -63,7 +63,10 @@ export function LogoutDialog({ open, onOpenChange }) {
           </DialogDescription>
         </DialogHeader>
 
-        <DialogFooter className="flex flex-row gap-2.5 justify-center w-full pt-1" data-node-id="4030:1170">
+        <DialogFooter
+          className="flex flex-row gap-2.5 justify-center w-full pt-1"
+          data-node-id="4030:1170"
+        >
           <Button
             type="button"
             variant="outline"

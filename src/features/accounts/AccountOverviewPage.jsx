@@ -119,12 +119,14 @@ export function AccountOverviewPage() {
   const isSelf = Boolean(
     user &&
     account &&
-    (
-      String(user.id) === String(account.id) ||
+    (String(user.id) === String(account.id) ||
       (user.accountId && String(user.accountId) === String(account.id)) ||
-      (user.username && account.username && user.username.toLowerCase() === account.username.toLowerCase()) ||
-      (user.identifier && account.username && user.identifier.toLowerCase() === account.username.toLowerCase())
-    )
+      (user.username &&
+        account.username &&
+        user.username.toLowerCase() === account.username.toLowerCase()) ||
+      (user.identifier &&
+        account.username &&
+        user.identifier.toLowerCase() === account.username.toLowerCase())),
   );
 
   const handleDeactivateRetiredAccount = () => {
@@ -155,17 +157,30 @@ export function AccountOverviewPage() {
             <img
               src={
                 account.avatar ||
-                (!isStaff || account.role === 'student' || account.role === 'parent' || account.rawRole === 'PARENT_PH'
-                  ? getStudentAvatarUrl(null, account.studentCode || account.username || account.fullName)
+                (!isStaff ||
+                account.role === 'student' ||
+                account.role === 'parent' ||
+                account.rawRole === 'PARENT_PH'
+                  ? getStudentAvatarUrl(
+                      null,
+                      account.studentCode || account.username || account.fullName,
+                    )
                   : getAccountAvatarUrl(null, account.fullName, account.role || account.rawRole))
               }
               alt={account.fullName}
               className="size-full object-cover"
               onError={(e) => {
                 e.target.onerror = null;
-                e.target.src = (!isStaff || account.role === 'student' || account.role === 'parent' || account.rawRole === 'PARENT_PH')
-                  ? getStudentAvatarUrl(null, account.studentCode || account.username || account.fullName)
-                  : getAccountAvatarUrl(null, account.fullName, account.role || account.rawRole);
+                e.target.src =
+                  !isStaff ||
+                  account.role === 'student' ||
+                  account.role === 'parent' ||
+                  account.rawRole === 'PARENT_PH'
+                    ? getStudentAvatarUrl(
+                        null,
+                        account.studentCode || account.username || account.fullName,
+                      )
+                    : getAccountAvatarUrl(null, account.fullName, account.role || account.rawRole);
               }}
             />
           </div>
@@ -182,11 +197,17 @@ export function AccountOverviewPage() {
                 <>
                   {getRoleLabel(account.role)}
                   {account.username ? ` · ${account.username}` : ''}
-                  {account.email ? ` · ${account.email}` : account.phone ? ` · ${account.phone}` : ''}
+                  {account.email
+                    ? ` · ${account.email}`
+                    : account.phone
+                      ? ` · ${account.phone}`
+                      : ''}
                 </>
               ) : (
                 <>
-                  <span className="font-mono">{(account.studentCode || account.username || '').toUpperCase()}</span>
+                  <span className="font-mono">
+                    {(account.studentCode || account.username || '').toUpperCase()}
+                  </span>
                   {account.studentClass ? ` · ${account.studentClass}` : ''}
                 </>
               )}
@@ -234,9 +255,7 @@ export function AccountOverviewPage() {
 
           {/* Row 1: Full name */}
           <div className="border-t border-border/70 flex h-[52px] items-center justify-between px-4 text-[13px]">
-            <span className="text-muted-foreground">
-              {t('account.colFullName', 'Họ tên')}
-            </span>
+            <span className="text-muted-foreground">{t('account.colFullName', 'Họ tên')}</span>
             <span className="font-medium text-foreground">{account.fullName}</span>
           </div>
 
@@ -288,19 +307,19 @@ export function AccountOverviewPage() {
 
           {/* Row 0: Username */}
           <div className="border-t border-border/70 flex h-[52px] items-center justify-between px-4 text-[13px]">
-            <span className="text-muted-foreground">{t('account.colUsername', 'Tên đăng nhập')}</span>
-            <span className="font-mono font-medium text-foreground">
-              {account.username || '—'}
+            <span className="text-muted-foreground">
+              {t('account.colUsername', 'Tên đăng nhập')}
             </span>
+            <span className="font-mono font-medium text-foreground">{account.username || '—'}</span>
           </div>
 
           {/* Row 1: Role (Staff only - student doesn't need vai tro) */}
           {isStaff && (
             <div className="border-t border-border/70 flex h-[52px] items-center justify-between px-4 text-[13px]">
-              <span className="text-muted-foreground">{t('account.colRole', 'Vai trò hệ thống')}</span>
-              <span className="font-medium text-foreground">
-                {getRoleLabel(account.role)}
+              <span className="text-muted-foreground">
+                {t('account.colRole', 'Vai trò hệ thống')}
               </span>
+              <span className="font-medium text-foreground">{getRoleLabel(account.role)}</span>
             </div>
           )}
 
@@ -314,9 +333,7 @@ export function AccountOverviewPage() {
 
           {/* Row 3: Created At */}
           <div className="border-t border-border/70 flex h-[52px] items-center justify-between px-4 text-[13px]">
-            <span className="text-muted-foreground">
-              {t('account.colCreatedAt', 'Ngày tạo')}
-            </span>
+            <span className="text-muted-foreground">{t('account.colCreatedAt', 'Ngày tạo')}</span>
             <span className="font-medium text-foreground">
               {account.createdAt || '12/09/2026 08:30'}
             </span>
@@ -327,9 +344,7 @@ export function AccountOverviewPage() {
             <span className="text-muted-foreground">
               {t('account.colActivatedAt', 'Ngày kích hoạt')}
             </span>
-            <span className="font-medium text-foreground">
-              {account.activatedAt || '-'}
-            </span>
+            <span className="font-medium text-foreground">{account.activatedAt || '-'}</span>
           </div>
         </div>
       </div>
@@ -411,10 +426,7 @@ export function AccountOverviewPage() {
                 )}
               </h3>
               <p className="text-[13px] text-muted-foreground font-light leading-normal">
-                {t(
-                  'account.retiredWarningDesc',
-                  'Nên khóa tài khoản để ngăn đăng nhập.',
-                )}
+                {t('account.retiredWarningDesc', 'Nên khóa tài khoản để ngăn đăng nhập.')}
               </p>
             </div>
           </div>

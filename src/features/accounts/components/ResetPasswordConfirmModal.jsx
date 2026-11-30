@@ -13,22 +13,16 @@ import { useAccountStore } from '../accounts.store';
 
 export function ResetPasswordConfirmModal() {
   const { t } = useTranslation();
-  const isResetPasswordConfirmOpen = useAccountStore(
-    (state) => state.isResetPasswordConfirmOpen,
-  );
-  const resetPasswordAccount = useAccountStore(
-    (state) => state.resetPasswordAccount,
-  );
-  const closeResetPasswordConfirm = useAccountStore(
-    (state) => state.closeResetPasswordConfirm,
-  );
-  const confirmResetPassword = useAccountStore(
-    (state) => state.confirmResetPassword,
-  );
+  const isResetPasswordConfirmOpen = useAccountStore((state) => state.isResetPasswordConfirmOpen);
+  const resetPasswordAccount = useAccountStore((state) => state.resetPasswordAccount);
+  const closeResetPasswordConfirm = useAccountStore((state) => state.closeResetPasswordConfirm);
+  const confirmResetPassword = useAccountStore((state) => state.confirmResetPassword);
 
   const [confirmText, setConfirmText] = useState('');
 
-  const expectedPhrase = (t('account.confirmPhrase', 'tôi chắc chắn') || 'tôi chắc chắn').toLowerCase();
+  const expectedPhrase = (
+    t('account.confirmPhrase', 'tôi chắc chắn') || 'tôi chắc chắn'
+  ).toLowerCase();
   const normalizedInput = confirmText.trim().toLowerCase();
   const isMatch =
     normalizedInput === expectedPhrase ||
@@ -59,11 +53,9 @@ export function ResetPasswordConfirmModal() {
             {t('account.resetPasswordTitle', 'Đặt lại mật khẩu')}
           </DialogTitle>
           <p className="text-[12px] text-muted-foreground">
-            {t(
-              'account.resetPasswordSub',
-              'Đặt lại mật khẩu cho tài khoản {{name}}',
-              { name: resetPasswordAccount?.fullName || '' },
-            )}
+            {t('account.resetPasswordSub', 'Đặt lại mật khẩu cho tài khoản {{name}}', {
+              name: resetPasswordAccount?.fullName || '',
+            })}
           </p>
         </DialogHeader>
 

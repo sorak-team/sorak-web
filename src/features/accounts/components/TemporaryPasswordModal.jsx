@@ -18,12 +18,8 @@ export function TemporaryPasswordModal() {
   const isTemporaryPasswordModalOpen = useAccountStore(
     (state) => state.isTemporaryPasswordModalOpen,
   );
-  const temporaryPassword = useAccountStore(
-    (state) => state.temporaryPassword,
-  );
-  const closeTemporaryPasswordModal = useAccountStore(
-    (state) => state.closeTemporaryPasswordModal,
-  );
+  const temporaryPassword = useAccountStore((state) => state.temporaryPassword);
+  const closeTemporaryPasswordModal = useAccountStore((state) => state.closeTemporaryPasswordModal);
 
   const [copied, setCopied] = useState(false);
 
@@ -37,10 +33,7 @@ export function TemporaryPasswordModal() {
   };
 
   return (
-    <Dialog
-      open={isTemporaryPasswordModalOpen}
-      onOpenChange={closeTemporaryPasswordModal}
-    >
+    <Dialog open={isTemporaryPasswordModalOpen} onOpenChange={closeTemporaryPasswordModal}>
       <DialogContent
         className="sm:max-w-[440px] rounded-none border border-border p-6 bg-card text-foreground"
         data-node-id="4225:5065"
@@ -51,10 +44,7 @@ export function TemporaryPasswordModal() {
             {t('account.tempPasswordTitle', 'Mật khẩu tạm thời')}
           </DialogTitle>
           <p className="text-[12px] text-muted-foreground">
-            {t(
-              'account.tempPasswordSub',
-              'Mật khẩu tạm đã được tạo thành công cho tài khoản',
-            )}
+            {t('account.tempPasswordSub', 'Mật khẩu tạm đã được tạo thành công cho tài khoản')}
           </p>
         </DialogHeader>
 
@@ -81,11 +71,7 @@ export function TemporaryPasswordModal() {
             >
               {copied ? (
                 <>
-                  <HugeiconsIcon
-                    icon={CheckmarkSquare02Icon}
-                    size={14}
-                    className="text-primary"
-                  />
+                  <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} className="text-primary" />
                   <span>{t('account.copied', 'Đã sao chép')}</span>
                 </>
               ) : (

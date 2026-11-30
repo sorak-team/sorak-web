@@ -73,7 +73,9 @@ export function ProtectedRoute() {
       <div className="min-h-screen w-full flex items-center justify-center bg-background text-foreground">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs text-muted-foreground">{t('auth.authenticatingSession', 'Đang xác thực phiên đăng nhập...')}</span>
+          <span className="text-xs text-muted-foreground">
+            {t('auth.authenticatingSession', 'Đang xác thực phiên đăng nhập...')}
+          </span>
         </div>
       </div>
     );

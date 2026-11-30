@@ -53,7 +53,6 @@ export function AccountsPage() {
   // Active dataset
   const currentList = activeTab === 'staff' ? staffAccounts : parentAccounts;
 
-
   // Filtered dataset
   const filteredAccounts = useMemo(() => {
     let list = [...currentList];
@@ -86,7 +85,8 @@ export function AccountsPage() {
             acc.role === 'ADMIN_BGH' ||
             acc.rawRole === 'PRINCIPAL_BGH' ||
             acc.rawRole === 'ADMIN_BGH' ||
-            (acc.teacherProfile?.position && acc.teacherProfile.position.toLowerCase().includes('hiệu'))
+            (acc.teacherProfile?.position &&
+              acc.teacherProfile.position.toLowerCase().includes('hiệu'))
           );
         }
         if (roleFilter === 'teacher') {
@@ -147,10 +147,7 @@ export function AccountsPage() {
             {t('account.title', 'Tài khoản')}
           </h1>
           <p className="text-[12px] text-muted-foreground font-normal">
-            {t(
-              'account.subtitle',
-              'Quản lý tài khoản nhà trường và phụ huynh',
-            )}
+            {t('account.subtitle', 'Quản lý tài khoản nhà trường và phụ huynh')}
           </p>
         </div>
 
@@ -284,14 +281,8 @@ export function AccountsPage() {
           </h2>
           <p className="text-[12px] text-muted-foreground font-normal">
             {activeTab === 'staff'
-              ? t(
-                  'account.staffDesc',
-                  'Tài khoản cán bộ quản lý và giáo viên nhà trường',
-                )
-              : t(
-                  'account.parentsDesc',
-                  'Phụ huynh sử dụng tài khoản học sinh để đăng nhập',
-                )}
+              ? t('account.staffDesc', 'Tài khoản cán bộ quản lý và giáo viên nhà trường')
+              : t('account.parentsDesc', 'Phụ huynh sử dụng tài khoản học sinh để đăng nhập')}
           </p>
         </div>
         <span className="text-[12px] text-muted-foreground font-normal self-start sm:self-center">

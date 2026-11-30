@@ -1,6 +1,9 @@
 import { create } from 'zustand';
+import i18n from '@/shared/lib/i18n';
 import { accountsApi } from './accounts.api';
 import { getStudentAvatarUrl } from '@/features/students/students.store';
+
+const isViLang = () => (i18n?.language || localStorage.getItem('sorak_lang') || 'vi').startsWith('vi');
 
 export const initialStaffAccounts = [];
 
@@ -27,7 +30,9 @@ export function getAccountClassTier(acc) {
     return CLASS_TIER_WEIGHTS[rawAgeGroup.toLowerCase()];
   }
 
-  const name = String(acc.studentClass || acc.studentProfile?.studentClass || '').toLowerCase().trim();
+  const name = String(acc.studentClass || acc.studentProfile?.studentClass || '')
+    .toLowerCase()
+    .trim();
   if (name.includes('nhà trẻ') || name.includes('nha tre')) return 1;
   if (name.includes('mầm') || name.includes('mam')) return 2;
   if (name.includes('chồi') || name.includes('choi')) return 3;
@@ -47,7 +52,8 @@ export function getAccountAvatarUrl(avatar, fullNameOrCode, role) {
   ) {
     return avatar;
   }
-  const seed = fullNameOrCode && String(fullNameOrCode).trim() ? String(fullNameOrCode).trim() : 'User';
+  const seed =
+    fullNameOrCode && String(fullNameOrCode).trim() ? String(fullNameOrCode).trim() : 'User';
   if (
     role === 'student' ||
     role === 'STUDENT' ||
@@ -62,25 +68,36 @@ export function getAccountAvatarUrl(avatar, fullNameOrCode, role) {
 }
 
 function transformBackendAccount(acc) {
-  const isStaff = acc.role === 'PRINCIPAL_BGH' || acc.role === 'ADMIN_BGH' || acc.role === 'TEACHER_GV';
+  const isStaff =
+    acc.role === 'PRINCIPAL_BGH' || acc.role === 'ADMIN_BGH' || acc.role === 'TEACHER_GV';
   const isParent = acc.role === 'PARENT_PH' || acc.role === 'PARENT' || acc.role === 'parents';
-  const roleName = (acc.role === 'PRINCIPAL_BGH' || acc.role === 'ADMIN_BGH')
-    ? 'leader'
-    : acc.role === 'TEACHER_GV'
-    ? 'teacher'
-    : isParent
-    ? 'parent'
-    : 'student';
+  const roleName =
+    acc.role === 'PRINCIPAL_BGH' || acc.role === 'ADMIN_BGH'
+      ? 'leader'
+      : acc.role === 'TEACHER_GV'
+        ? 'teacher'
+        : isParent
+          ? 'parent'
+          : 'student';
   const isStudentRole = acc.role === 'STUDENT' || roleName === 'student';
-  
+
   const rawStudentCode = acc.studentProfile?.studentCode || (isStudentRole ? acc.username : null);
   const studentCode = rawStudentCode ? String(rawStudentCode).toUpperCase() : null;
-  const username = isStudentRole ? (acc.username ? String(acc.username).toUpperCase() : (studentCode || '')) : acc.username;
+  const username = isStudentRole
+    ? acc.username
+      ? String(acc.username).toUpperCase()
+      : studentCode || ''
+    : acc.username;
   const teacherCode = acc.teacherProfile?.employeeCode || (isStaff ? acc.username : null);
-  
+
   // Use full name as seed to match getTeacherAvatarUrl in teachers.store.js
   const teacherSeed = (acc.teacherProfile?.fullName || acc.fullName || 'GV').trim();
-  const studentSeed = (studentCode || acc.studentProfile?.fullName || acc.fullName || 'student').trim();
+  const studentSeed = (
+    studentCode ||
+    acc.studentProfile?.fullName ||
+    acc.fullName ||
+    'student'
+  ).trim();
   const parentSeed = studentSeed;
   const seed = isStaff ? teacherSeed : isParent ? parentSeed : studentSeed;
 
@@ -97,16 +114,28 @@ function transformBackendAccount(acc) {
   const parentAvatar = acc.parentProfile?.avatarUrl || acc.avatarUrl;
 
   const avatar = isStaff
-    ? (teacherAvatar && typeof teacherAvatar === 'string' && teacherAvatar.trim() !== '' && !teacherAvatar.includes('unsplash.com') && !teacherAvatar.includes('api.dicebear.com')
-        ? teacherAvatar
-        : getAccountAvatarUrl(null, teacherSeed, 'teacher'))
+    ? teacherAvatar &&
+      typeof teacherAvatar === 'string' &&
+      teacherAvatar.trim() !== '' &&
+      !teacherAvatar.includes('unsplash.com') &&
+      !teacherAvatar.includes('api.dicebear.com')
+      ? teacherAvatar
+      : getAccountAvatarUrl(null, teacherSeed, 'teacher')
     : isParent
-    ? (studentAvatar && typeof studentAvatar === 'string' && studentAvatar.trim() !== '' && !studentAvatar.includes('unsplash.com') && !studentAvatar.includes('api.dicebear.com')
+      ? studentAvatar &&
+        typeof studentAvatar === 'string' &&
+        studentAvatar.trim() !== '' &&
+        !studentAvatar.includes('unsplash.com') &&
+        !studentAvatar.includes('api.dicebear.com')
         ? studentAvatar
-        : getStudentAvatarUrl(studentAvatar, studentSeed))
-    : (studentAvatar && typeof studentAvatar === 'string' && studentAvatar.trim() !== '' && !studentAvatar.includes('unsplash.com') && !studentAvatar.includes('api.dicebear.com')
+        : getStudentAvatarUrl(studentAvatar, studentSeed)
+      : studentAvatar &&
+          typeof studentAvatar === 'string' &&
+          studentAvatar.trim() !== '' &&
+          !studentAvatar.includes('unsplash.com') &&
+          !studentAvatar.includes('api.dicebear.com')
         ? studentAvatar
-        : getStudentAvatarUrl(studentAvatar, studentSeed));
+        : getStudentAvatarUrl(studentAvatar, studentSeed);
 
   const studentClass =
     acc.studentProfile?.currentClass?.className ||
@@ -130,27 +159,46 @@ function transformBackendAccount(acc) {
     studentCode,
     teacherCode,
     fullName: isStaff
-      ? (acc.teacherProfile?.fullName || acc.fullName || username)
-      : (acc.studentProfile?.fullName || acc.fullName || username),
+      ? acc.teacherProfile?.fullName || acc.fullName || username
+      : acc.studentProfile?.fullName || acc.fullName || username,
     studentClass,
     ageGroup,
     studentProfile: acc.studentProfile,
     teacherProfile: acc.teacherProfile,
     email: acc.email || acc.teacherProfile?.email || '',
-    phone: isStaff ? (acc.phone || acc.teacherProfile?.phone || '') : (acc.phone || ''),
+    phone: isStaff ? acc.phone || acc.teacherProfile?.phone || '' : acc.phone || '',
     role: roleName,
     rawRole: acc.role,
-    position: isStaff ? (acc.teacherProfile?.position || (roleName === 'leader' ? 'Hiệu trưởng' : 'Giáo viên')) : '',
+    position: isStaff
+      ? acc.teacherProfile?.position ||
+        (roleName === 'leader'
+          ? isViLang()
+            ? 'Hiệu trưởng'
+            : 'Principal'
+          : isViLang()
+            ? 'Giáo viên'
+            : 'Teacher')
+      : '',
     workStatus,
     accountStatus: acc.isActive ? 'active' : 'locked',
-    lastLogin: acc.lastLoginAt ? new Date(acc.lastLoginAt).toLocaleString('vi-VN') : null,
-    createdAt: acc.createdAt ? new Date(acc.createdAt).toLocaleString('vi-VN') : '',
-    activatedAt: acc.isActive ? (acc.createdAt ? new Date(acc.createdAt).toLocaleString('vi-VN') : '') : null,
+    lastLogin: acc.lastLoginAt ? new Date(acc.lastLoginAt).toLocaleString(isViLang() ? 'vi-VN' : 'en-GB') : null,
+    createdAt: acc.createdAt ? new Date(acc.createdAt).toLocaleString(isViLang() ? 'vi-VN' : 'en-GB') : '',
+    activatedAt: acc.isActive
+      ? acc.createdAt
+        ? new Date(acc.createdAt).toLocaleString(isViLang() ? 'vi-VN' : 'en-GB')
+        : ''
+      : null,
     lastPasswordChange: acc.passwordChangedAt
-      ? new Date(acc.passwordChangedAt).toLocaleString('vi-VN')
+      ? new Date(acc.passwordChangedAt).toLocaleString(isViLang() ? 'vi-VN' : 'en-GB')
       : null,
     accessStatus: acc.isActive ? 'normal' : 'locked',
-    department: isStaff ? 'Mầm non Sorak' : 'Phụ huynh học sinh',
+    department: isStaff
+      ? isViLang()
+        ? 'Mầm non Sorak'
+        : 'Sorak Preschool'
+      : isViLang()
+        ? 'Phụ huynh học sinh'
+        : 'Student Parents',
     avatar,
   };
 }
@@ -236,15 +284,30 @@ export const useAccountStore = create((set, get) => ({
   isLockConfirmOpen: false,
   accountToLock: null,
 
-  // Fetch accounts from API
+  // Fetch all accounts from API (paginate through all pages so >100 accounts never truncate staff/parents)
   fetchAccounts: async () => {
     set({ isLoading: true, error: null });
     try {
-      const res = await accountsApi.list({ limit: 100 });
-      if (res && Array.isArray(res.items)) {
+      const firstPage = await accountsApi.list({ page: 1, limit: 100 });
+      if (firstPage && Array.isArray(firstPage.items)) {
+        let allItems = [...firstPage.items];
+        const totalPages = firstPage.pagination?.totalPages || 1;
+        if (totalPages > 1) {
+          const restPages = await Promise.all(
+            Array.from({ length: totalPages - 1 }, (_, idx) =>
+              accountsApi.list({ page: idx + 2, limit: 100 }),
+            ),
+          );
+          for (const pageRes of restPages) {
+            if (pageRes && Array.isArray(pageRes.items)) {
+              allItems = allItems.concat(pageRes.items);
+            }
+          }
+        }
+
         const staff = [];
         const parents = [];
-        for (const item of res.items) {
+        for (const item of allItems) {
           const transformed = transformBackendAccount(item);
           if (item.role === 'PARENT_PH') {
             parents.push(transformed);
@@ -272,7 +335,8 @@ export const useAccountStore = create((set, get) => ({
   },
 
   // Actions
-  setActiveTab: (activeTab) => set({ activeTab, currentPage: 1, searchQuery: '', statusFilter: 'all', roleFilter: 'all' }),
+  setActiveTab: (activeTab) =>
+    set({ activeTab, currentPage: 1, searchQuery: '', statusFilter: 'all', roleFilter: 'all' }),
   setViewMode: (viewMode) => set({ viewMode }),
   setSearchQuery: (searchQuery) => set({ searchQuery, currentPage: 1 }),
   setStatusFilter: (statusFilter) => set({ statusFilter, currentPage: 1 }),
@@ -350,7 +414,11 @@ export const useAccountStore = create((set, get) => ({
 
     const targetId = account?.publicId || account?.id || account?.username;
     if (!targetId) {
-      toast.error('Không tìm thấy tài khoản cần đặt lại mật khẩu');
+      toast.error(
+        isViLang()
+          ? 'Không tìm thấy tài khoản cần đặt lại mật khẩu'
+          : 'Account to reset password not found',
+      );
       set({
         isResetPasswordConfirmOpen: false,
         resetPasswordAccount: null,
@@ -374,7 +442,12 @@ export const useAccountStore = create((set, get) => ({
         temporaryPassword: '',
         resetPasswordAccount: null,
       });
-      const errMsg = e.response?.data?.message || e.message || 'Không thể đặt lại mật khẩu. Vui lòng thử lại.';
+      const errMsg =
+        e.response?.data?.message ||
+        e.message ||
+        (isViLang()
+          ? 'Không thể đặt lại mật khẩu. Vui lòng thử lại.'
+          : 'Unable to reset password. Please try again.');
       toast.error(errMsg);
     }
   },
@@ -400,7 +473,10 @@ export const useAccountStore = create((set, get) => ({
       }));
       return true;
     } catch (e) {
-      const errMsg = e.response?.data?.message || e.message || 'Cập nhật vai trò thất bại';
+      const errMsg =
+        e.response?.data?.message ||
+        e.message ||
+        (isViLang() ? 'Cập nhật vai trò thất bại' : 'Failed to update role');
       console.warn('API update role failed:', errMsg);
       throw new Error(errMsg);
     }
@@ -408,8 +484,7 @@ export const useAccountStore = create((set, get) => ({
 
   toggleAccountStatus: async (id) => {
     const current =
-      get().staffAccounts.find((a) => a.id === id) ||
-      get().parentAccounts.find((a) => a.id === id);
+      get().staffAccounts.find((a) => a.id === id) || get().parentAccounts.find((a) => a.id === id);
     const nextStatus = current?.accountStatus === 'active' ? 'locked' : 'active';
     const isActive = nextStatus === 'active';
 
@@ -431,7 +506,10 @@ export const useAccountStore = create((set, get) => ({
       }));
       return nextStatus;
     } catch (e) {
-      const errMsg = e.response?.data?.message || e.message || 'Cập nhật trạng thái thất bại';
+      const errMsg =
+        e.response?.data?.message ||
+        e.message ||
+        (isViLang() ? 'Cập nhật trạng thái thất bại' : 'Failed to update status');
       console.warn('API toggle status failed:', errMsg);
       throw new Error(errMsg);
     }
@@ -439,7 +517,12 @@ export const useAccountStore = create((set, get) => ({
 
   createAccount: async (newAccount) => {
     // Backend API mapping
-    const roleEnum = newAccount.role === 'leader' ? 'PRINCIPAL_BGH' : newAccount.role === 'teacher' ? 'TEACHER_GV' : 'PARENT_PH';
+    const roleEnum =
+      newAccount.role === 'leader'
+        ? 'PRINCIPAL_BGH'
+        : newAccount.role === 'teacher'
+          ? 'TEACHER_GV'
+          : 'PARENT_PH';
     const created = await accountsApi.create({
       username:
         newAccount.username ||
@@ -460,7 +543,12 @@ export const useAccountStore = create((set, get) => ({
 
   createBulkAccounts: async (accountsList) => {
     for (const newAccount of accountsList) {
-      const roleEnum = newAccount.role === 'leader' ? 'PRINCIPAL_BGH' : newAccount.role === 'teacher' ? 'TEACHER_GV' : 'PARENT_PH';
+      const roleEnum =
+        newAccount.role === 'leader'
+          ? 'PRINCIPAL_BGH'
+          : newAccount.role === 'teacher'
+            ? 'TEACHER_GV'
+            : 'PARENT_PH';
       await accountsApi.create({
         username:
           newAccount.username ||

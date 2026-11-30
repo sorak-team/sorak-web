@@ -68,7 +68,8 @@ export function AddAccountDrawer() {
         acc.employeeCode?.toLowerCase() === teacher.employeeCode?.toLowerCase() ||
         (acc.teacherProfile &&
           (String(acc.teacherProfile.id) === String(teacher.id) ||
-            acc.teacherProfile.employeeCode?.toLowerCase() === teacher.employeeCode?.toLowerCase())),
+            acc.teacherProfile.employeeCode?.toLowerCase() ===
+              teacher.employeeCode?.toLowerCase())),
     );
   };
 
@@ -123,9 +124,7 @@ export function AddAccountDrawer() {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       list = list.filter(
-        (s) =>
-          s.fullName?.toLowerCase().includes(q) ||
-          s.studentCode?.toLowerCase().includes(q),
+        (s) => s.fullName?.toLowerCase().includes(q) || s.studentCode?.toLowerCase().includes(q),
       );
     }
     return list;
@@ -134,18 +133,14 @@ export function AddAccountDrawer() {
   // Toggle selection for teacher
   const toggleTeacher = (teacherId) => {
     setSelectedTeacherIds((prev) =>
-      prev.includes(teacherId)
-        ? prev.filter((id) => id !== teacherId)
-        : [...prev, teacherId],
+      prev.includes(teacherId) ? prev.filter((id) => id !== teacherId) : [...prev, teacherId],
     );
   };
 
   // Toggle selection for student
   const toggleStudent = (studentId) => {
     setSelectedStudentIds((prev) =>
-      prev.includes(studentId)
-        ? prev.filter((id) => id !== studentId)
-        : [...prev, studentId],
+      prev.includes(studentId) ? prev.filter((id) => id !== studentId) : [...prev, studentId],
     );
   };
 
@@ -199,9 +194,13 @@ export function AddAccountDrawer() {
 
         await createBulkAccounts(accountsToCreate);
         toast.success(
-          t('account.toastBulkStaffCreated', 'Đã cấp thành công {{count}} tài khoản giáo viên/cán bộ', {
-            count: accountsToCreate.length,
-          }),
+          t(
+            'account.toastBulkStaffCreated',
+            'Đã cấp thành công {{count}} tài khoản giáo viên/cán bộ',
+            {
+              count: accountsToCreate.length,
+            },
+          ),
         );
       } else {
         if (selectedStudentIds.length === 0) {
@@ -213,14 +212,8 @@ export function AddAccountDrawer() {
         const accountsToCreate = selectedStudentIds.map((sId) => {
           const student = students.find((s) => s.id === sId);
           const className =
-            student.currentClass?.className ||
-            student.studentClass ||
-            student.className ||
-            '';
-          const ageGroup =
-            student.currentClass?.ageGroup ||
-            student.ageGroup ||
-            null;
+            student.currentClass?.className || student.studentClass || student.className || '';
+          const ageGroup = student.currentClass?.ageGroup || student.ageGroup || null;
           return {
             studentId: student.id,
             studentCode: student.studentCode,
@@ -283,13 +276,13 @@ export function AddAccountDrawer() {
             <p className="text-[12px] text-muted-foreground font-normal">
               {isStaff
                 ? t(
-                  'account.addStaffSub',
-                  'Chọn hồ sơ giáo viên/cán bộ và thiết lập vai trò để tạo tài khoản đăng nhập.',
-                )
+                    'account.addStaffSub',
+                    'Chọn hồ sơ giáo viên/cán bộ và thiết lập vai trò để tạo tài khoản đăng nhập.',
+                  )
                 : t(
-                  'account.addStudentSub',
-                  'Chọn học sinh hoặc lọc theo lớp để cấp tài khoản đăng nhập hàng loạt.',
-                )}
+                    'account.addStudentSub',
+                    'Chọn học sinh hoặc lọc theo lớp để cấp tài khoản đăng nhập hàng loạt.',
+                  )}
             </p>
           </div>
 
@@ -345,7 +338,6 @@ export function AddAccountDrawer() {
                 </select>
               </div>
             )}
-
           </div>
 
           {/* Select All Action Button (Clean & Basic) */}
@@ -358,7 +350,9 @@ export function AddAccountDrawer() {
               disabled={currentList.length === 0}
               className="h-8 px-3 text-[12px] rounded-none border border-border bg-background hover:bg-muted text-foreground font-medium cursor-pointer"
             >
-              {isAllSelected ? t('common.deselectAll', 'Bỏ chọn tất cả') : t('common.selectAll', 'Chọn tất cả')}
+              {isAllSelected
+                ? t('common.deselectAll', 'Bỏ chọn tất cả')
+                : t('common.selectAll', 'Chọn tất cả')}
             </Button>
           </div>
         </div>
@@ -370,10 +364,17 @@ export function AddAccountDrawer() {
             <>
               {filteredTeachers.length === 0 ? (
                 <div className="p-8 text-center flex flex-col items-center justify-center gap-2 text-muted-foreground border border-dashed border-border m-6 bg-muted/10">
-                  <HugeiconsIcon icon={CheckmarkBadge01Icon} size={28} className="text-muted-foreground/60" />
+                  <HugeiconsIcon
+                    icon={CheckmarkBadge01Icon}
+                    size={28}
+                    className="text-muted-foreground/60"
+                  />
                   <p className="text-[13px] font-medium text-foreground">
                     {unassignedTeachers.length === 0
-                      ? t('account.allTeachersHaveAccount', 'Tất cả hồ sơ giáo viên đều đã được cấp tài khoản.')
+                      ? t(
+                          'account.allTeachersHaveAccount',
+                          'Tất cả hồ sơ giáo viên đều đã được cấp tài khoản.',
+                        )
                       : t('account.noTeachersFound', 'Không tìm thấy hồ sơ giáo viên nào phù hợp.')}
                   </p>
                   <p className="text-[12px] text-muted-foreground">
@@ -393,9 +394,7 @@ export function AddAccountDrawer() {
                       onClick={() => toggleTeacher(teacher.id)}
                       className={cn(
                         'flex items-center justify-between p-3.5 px-6 transition-colors cursor-pointer',
-                        isChecked
-                          ? 'bg-primary/5 hover:bg-primary/10'
-                          : 'hover:bg-muted/40',
+                        isChecked ? 'bg-primary/5 hover:bg-primary/10' : 'hover:bg-muted/40',
                       )}
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
@@ -427,7 +426,9 @@ export function AddAccountDrawer() {
                             </span>
                           </div>
                           <span className="text-[12px] text-muted-foreground truncate mt-0.5">
-                            {teacher.position || teacher.role || t('account.roleTeacher', 'Giáo viên')}
+                            {teacher.position ||
+                              teacher.role ||
+                              t('account.roleTeacher', 'Giáo viên')}
                             {teacher.email ? ` · ${teacher.email}` : ''}
                           </span>
                         </div>
@@ -450,11 +451,15 @@ export function AddAccountDrawer() {
                             className="h-7 px-2 text-[12px] bg-background border border-border rounded-none text-foreground focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
                           >
                             <option value="teacher">{t('account.roleTeacher', 'Giáo viên')}</option>
-                            <option value="leader">{t('account.roleLeader', 'Ban giám hiệu')}</option>
+                            <option value="leader">
+                              {t('account.roleLeader', 'Ban giám hiệu')}
+                            </option>
                           </select>
                         ) : (
                           <span className="text-[12px] text-muted-foreground font-normal">
-                            {role === 'leader' ? t('account.roleLeader', 'Ban giám hiệu') : t('account.roleTeacher', 'Giáo viên')}
+                            {role === 'leader'
+                              ? t('account.roleLeader', 'Ban giám hiệu')
+                              : t('account.roleTeacher', 'Giáo viên')}
                           </span>
                         )}
                       </div>
@@ -470,16 +475,26 @@ export function AddAccountDrawer() {
             <>
               {filteredStudents.length === 0 ? (
                 <div className="p-8 text-center flex flex-col items-center justify-center gap-2 text-muted-foreground border border-dashed border-border m-6 bg-muted/10">
-                  <HugeiconsIcon icon={CheckmarkBadge01Icon} size={28} className="text-muted-foreground/60" />
+                  <HugeiconsIcon
+                    icon={CheckmarkBadge01Icon}
+                    size={28}
+                    className="text-muted-foreground/60"
+                  />
                   <p className="text-[13px] font-medium text-foreground">
                     {unassignedStudents.length === 0
-                      ? t('account.allStudentsHaveAccount', 'Tất cả học sinh trong danh sách đã có tài khoản.')
+                      ? t(
+                          'account.allStudentsHaveAccount',
+                          'Tất cả học sinh trong danh sách đã có tài khoản.',
+                        )
                       : t('account.noStudentsFound', 'Không tìm thấy hồ sơ học sinh nào phù hợp.')}
                   </p>
                   <p className="text-[12px] text-muted-foreground">
                     {unassignedStudents.length === 0
                       ? t('account.noProfilesPending', 'Không có hồ sơ nào cần cấp tài khoản mới.')
-                      : t('account.searchAgainPrompt', 'Thử chọn lớp khác hoặc tìm kiếm với từ khóa khác.')}
+                      : t(
+                          'account.searchAgainPrompt',
+                          'Thử chọn lớp khác hoặc tìm kiếm với từ khóa khác.',
+                        )}
                   </p>
                 </div>
               ) : (
@@ -490,7 +505,8 @@ export function AddAccountDrawer() {
                     student.studentClass ||
                     student.className ||
                     '—';
-                  const parentInfo = student.primaryParent?.fullName || student.parents?.[0]?.fullName;
+                  const parentInfo =
+                    student.primaryParent?.fullName || student.parents?.[0]?.fullName;
 
                   return (
                     <div
@@ -498,9 +514,7 @@ export function AddAccountDrawer() {
                       onClick={() => toggleStudent(student.id)}
                       className={cn(
                         'flex items-center justify-between p-3.5 px-6 transition-colors cursor-pointer',
-                        isChecked
-                          ? 'bg-primary/5 hover:bg-primary/10'
-                          : 'hover:bg-muted/40',
+                        isChecked ? 'bg-primary/5 hover:bg-primary/10' : 'hover:bg-muted/40',
                       )}
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
@@ -513,12 +527,20 @@ export function AddAccountDrawer() {
                         />
                         <div className="size-10 rounded-none overflow-hidden border border-border/80 bg-primary/10 shrink-0">
                           <img
-                            src={getAccountAvatarUrl(student.avatar, student.studentCode || student.fullName, 'student')}
+                            src={getAccountAvatarUrl(
+                              student.avatar,
+                              student.studentCode || student.fullName,
+                              'student',
+                            )}
                             alt={student.fullName}
                             className="size-full object-cover"
                             onError={(e) => {
                               e.target.onerror = null;
-                              e.target.src = getAccountAvatarUrl(null, student.studentCode || student.fullName, 'student');
+                              e.target.src = getAccountAvatarUrl(
+                                null,
+                                student.studentCode || student.fullName,
+                                'student',
+                              );
                             }}
                           />
                         </div>
@@ -557,9 +579,13 @@ export function AddAccountDrawer() {
           <div className="text-[12px] text-muted-foreground">
             {selectedCount > 0 ? (
               <span>
-                {t('account.willCreateAccounts', 'Sẽ cấp {{count}} tài khoản (mật khẩu mặc định: Sorak@2026)', {
-                  count: selectedCount,
-                })}
+                {t(
+                  'account.willCreateAccounts',
+                  'Sẽ cấp {{count}} tài khoản (mật khẩu mặc định: Sorak@2026)',
+                  {
+                    count: selectedCount,
+                  },
+                )}
               </span>
             ) : (
               <span>{t('account.pleaseSelectPrompt', 'Chưa có hồ sơ nào được chọn')}</span>
@@ -587,8 +613,8 @@ export function AddAccountDrawer() {
                 {isSubmitting
                   ? t('account.creating', 'Đang tạo...')
                   : t('account.createWithCount', 'Tạo tài khoản ({{count}})', {
-                    count: selectedCount,
-                  })}
+                      count: selectedCount,
+                    })}
               </span>
             </Button>
           </div>

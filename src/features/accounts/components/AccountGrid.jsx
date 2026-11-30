@@ -31,29 +31,24 @@ export function AccountGrid({ paginatedAccounts }) {
   const activeTab = useAccountStore((state) => state.activeTab);
   const isLoading = useAccountStore((state) => state.isLoading);
   const isParentTab = activeTab === 'parents';
-  const openSettingsDrawer = useAccountStore(
-    (state) => state.openSettingsDrawer,
-  );
-  const openResetPasswordConfirm = useAccountStore(
-    (state) => state.openResetPasswordConfirm,
-  );
-  const toggleAccountStatus = useAccountStore(
-    (state) => state.toggleAccountStatus,
-  );
-  const openLockConfirm = useAccountStore(
-    (state) => state.openLockConfirm,
-  );
+  const openSettingsDrawer = useAccountStore((state) => state.openSettingsDrawer);
+  const openResetPasswordConfirm = useAccountStore((state) => state.openResetPasswordConfirm);
+  const toggleAccountStatus = useAccountStore((state) => state.toggleAccountStatus);
+  const openLockConfirm = useAccountStore((state) => state.openLockConfirm);
 
-  const isAccountSelf = (acc) => Boolean(
-    user &&
-    acc &&
-    (
-      String(user.id) === String(acc.id) ||
-      (user.accountId && String(user.accountId) === String(acc.id)) ||
-      (user.username && acc.username && user.username.toLowerCase() === acc.username.toLowerCase()) ||
-      (user.identifier && acc.username && user.identifier.toLowerCase() === acc.username.toLowerCase())
-    )
-  );
+  const isAccountSelf = (acc) =>
+    Boolean(
+      user &&
+      acc &&
+      (String(user.id) === String(acc.id) ||
+        (user.accountId && String(user.accountId) === String(acc.id)) ||
+        (user.username &&
+          acc.username &&
+          user.username.toLowerCase() === acc.username.toLowerCase()) ||
+        (user.identifier &&
+          acc.username &&
+          user.identifier.toLowerCase() === acc.username.toLowerCase())),
+    );
 
   const getRoleBadge = (role) => {
     switch (role) {
@@ -98,7 +93,10 @@ export function AccountGrid({ paginatedAccounts }) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 select-none">
         {Array.from({ length: 6 }).map((_, idx) => (
-          <div key={idx} className="border border-border bg-card p-5 rounded-none shadow-xs animate-pulse flex flex-col justify-between gap-4 h-[180px]">
+          <div
+            key={idx}
+            className="border border-border bg-card p-5 rounded-none shadow-xs animate-pulse flex flex-col justify-between gap-4 h-[180px]"
+          >
             <div className="flex items-center gap-3.5">
               <div className="size-12 rounded-none bg-muted/60 shrink-0" />
               <div className="flex flex-col gap-2 flex-1">
@@ -116,7 +114,9 @@ export function AccountGrid({ paginatedAccounts }) {
   if (!paginatedAccounts || paginatedAccounts.length === 0) {
     return (
       <div className="w-full border border-border bg-card p-12 text-center text-muted-foreground rounded-none">
-        <p className="text-[14px]">{t('account.noAccountsFound', 'Không tìm thấy tài khoản nào phù hợp.')}</p>
+        <p className="text-[14px]">
+          {t('account.noAccountsFound', 'Không tìm thấy tài khoản nào phù hợp.')}
+        </p>
       </div>
     );
   }
@@ -143,16 +143,27 @@ export function AccountGrid({ paginatedAccounts }) {
                 src={
                   account.avatar ||
                   (isParentTab || account.role === 'student' || account.role === 'parent'
-                    ? getStudentAvatarUrl(null, account.studentCode || account.username || account.fullName)
+                    ? getStudentAvatarUrl(
+                        null,
+                        account.studentCode || account.username || account.fullName,
+                      )
                     : getAccountAvatarUrl(null, account.fullName, account.role || account.rawRole))
                 }
                 alt={account.fullName}
                 className="size-full object-cover"
                 onError={(e) => {
                   e.target.onerror = null;
-                  e.target.src = isParentTab || account.role === 'student' || account.role === 'parent'
-                    ? getStudentAvatarUrl(null, account.studentCode || account.username || account.fullName)
-                    : getAccountAvatarUrl(null, account.fullName, account.role || account.rawRole);
+                  e.target.src =
+                    isParentTab || account.role === 'student' || account.role === 'parent'
+                      ? getStudentAvatarUrl(
+                          null,
+                          account.studentCode || account.username || account.fullName,
+                        )
+                      : getAccountAvatarUrl(
+                          null,
+                          account.fullName,
+                          account.role || account.rawRole,
+                        );
                 }}
               />
             </div>
@@ -166,7 +177,13 @@ export function AccountGrid({ paginatedAccounts }) {
                 </span>
               ) : (
                 <span className="text-[12px] text-muted-foreground truncate">
-                  {account.teacherProfile?.position || getRoleLabel(account.role)} · <span className="font-mono">{account.teacherCode || account.teacherProfile?.employeeCode || account.username || '—'}</span>
+                  {account.teacherProfile?.position || getRoleLabel(account.role)} ·{' '}
+                  <span className="font-mono">
+                    {account.teacherCode ||
+                      account.teacherProfile?.employeeCode ||
+                      account.username ||
+                      '—'}
+                  </span>
                 </span>
               )}
             </div>
@@ -190,7 +207,7 @@ export function AccountGrid({ paginatedAccounts }) {
               </span>
               <span className="text-[13px] font-medium text-foreground truncate max-w-[170px]">
                 {isParentTab
-                  ? (account.studentClass || '—')
+                  ? account.studentClass || '—'
                   : account.workStatus === 'retired'
                     ? t('account.workRetired', 'Đã nghỉ việc')
                     : t('account.workWorking', 'Đang làm việc')}
@@ -242,14 +259,21 @@ export function AccountGrid({ paginatedAccounts }) {
                   disabled={isAccountSelf(account)}
                   onClick={() => {
                     if (isAccountSelf(account)) {
-                      toast.error(t('account.resetSelfError', 'Bạn không thể đặt lại mật khẩu cho chính mình tại chức năng quản lý tài khoản. Vui lòng sử dụng chức năng Đổi mật khẩu.'));
+                      toast.error(
+                        t(
+                          'account.resetSelfError',
+                          'Bạn không thể đặt lại mật khẩu cho chính mình tại chức năng quản lý tài khoản. Vui lòng sử dụng chức năng Đổi mật khẩu.',
+                        ),
+                      );
                       return;
                     }
                     openResetPasswordConfirm(account);
                   }}
                   className={cn(
-                    "flex items-center gap-2 h-8 px-2 text-[13px] rounded-none",
-                    isAccountSelf(account) ? "opacity-50 cursor-not-allowed text-muted-foreground" : "cursor-pointer hover:bg-muted/60"
+                    'flex items-center gap-2 h-8 px-2 text-[13px] rounded-none',
+                    isAccountSelf(account)
+                      ? 'opacity-50 cursor-not-allowed text-muted-foreground'
+                      : 'cursor-pointer hover:bg-muted/60',
                   )}
                 >
                   <HugeiconsIcon icon={Key01Icon} size={15} />
@@ -259,15 +283,25 @@ export function AccountGrid({ paginatedAccounts }) {
                 <DropdownMenuItem
                   onClick={() => {
                     if (isAccountSelf(account)) {
-                      toast.error(t('account.cannotLockSelf', 'Không thể tự khóa tài khoản của chính mình'));
+                      toast.error(
+                        t('account.cannotLockSelf', 'Không thể tự khóa tài khoản của chính mình'),
+                      );
                       return;
                     }
                     if (account.accountStatus === 'active') {
                       openLockConfirm(account);
                     } else {
                       toggleAccountStatus(account.id)
-                        .then(() => toast.success(t('account.unlockSuccess', 'Đã mở khóa tài khoản thành công')))
-                        .catch((err) => toast.error(err.message || t('account.unlockFailed', 'Mở khóa tài khoản thất bại')));
+                        .then(() =>
+                          toast.success(
+                            t('account.unlockSuccess', 'Đã mở khóa tài khoản thành công'),
+                          ),
+                        )
+                        .catch((err) =>
+                          toast.error(
+                            err.message || t('account.unlockFailed', 'Mở khóa tài khoản thất bại'),
+                          ),
+                        );
                     }
                   }}
                   disabled={isAccountSelf(account)}

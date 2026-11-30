@@ -17,7 +17,12 @@ export function PublicOnlyRoute() {
       const fromPath = location.state.from.pathname;
       if (isParent && fromPath.startsWith('/parent')) {
         destination = fromPath;
-      } else if (!isParent && !fromPath.startsWith('/parent') && fromPath !== '/' && fromPath !== '/login') {
+      } else if (
+        !isParent &&
+        !fromPath.startsWith('/parent') &&
+        fromPath !== '/' &&
+        fromPath !== '/login'
+      ) {
         destination = fromPath;
       }
     }

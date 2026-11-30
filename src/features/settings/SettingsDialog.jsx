@@ -23,30 +23,29 @@ import {
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 
+import i18n from '@/shared/lib/i18n';
 import { useAuthStore, passwordComplexityRegex, passwordComplexityMessage } from '@/features/auth';
 import { authApi } from '@/features/auth/auth.api';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/shared/lib/utils';
 
 function parseClientUserAgent() {
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
+  const defaultBrowser = isVi ? 'Trình duyệt Web' : 'Web Browser';
+  const defaultOs = isVi ? 'Thiết bị' : 'Device';
   if (typeof navigator === 'undefined') {
     return {
-      browser: 'Trình duyệt Web',
-      os: 'Thiết bị',
+      browser: defaultBrowser,
+      os: defaultOs,
       deviceType: 'desktop',
-      display: 'Trình duyệt Web',
+      display: defaultBrowser,
     };
   }
   const ua = navigator.userAgent || '';
-  let browser = 'Trình duyệt Web';
-  let os = 'Thiết bị';
+  let browser = defaultBrowser;
+  let os = defaultOs;
   let deviceType = 'desktop';
 
   if (/windows nt 10\.0/i.test(ua)) os = 'Windows 10/11';
@@ -110,12 +109,7 @@ function formatRelativeTime(dateString, t) {
   });
 }
 
-export function SettingsDialog({
-  open,
-  onOpenChange,
-  themeMode = 'light',
-  onThemeChange,
-}) {
+export function SettingsDialog({ open, onOpenChange, themeMode = 'light', onThemeChange }) {
   const { t, i18n } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const updateUser = useAuthStore((state) => state.updateUser);
@@ -150,10 +144,9 @@ export function SettingsDialog({
   // Sync user state on open or user change
   useEffect(() => {
     if (open) {
-      const defaultFullName =
-        user?.fullName || user?.name || user?.username || 'Trần Thị Mai';
-      const isTeacherRole =
-        user?.role === 'TEACHER_GV' || user?.role === 'teacher';
+      const isVi = (i18n?.language || 'vi').startsWith('vi');
+      const defaultFullName = user?.fullName || user?.name || user?.username || 'Trần Thị Mai';
+      const isTeacherRole = user?.role === 'TEACHER_GV' || user?.role === 'teacher';
 
       const employeeCode =
         user?.employeeCode ||
@@ -164,7 +157,13 @@ export function SettingsDialog({
       const position =
         user?.position ||
         user?.teacher?.position ||
-        (isTeacherRole ? 'Giáo viên' : 'Tổ trưởng chuyên môn');
+        (isTeacherRole
+          ? isVi
+            ? 'Giáo viên'
+            : 'Teacher'
+          : isVi
+            ? 'Tổ trưởng chuyên môn'
+            : 'Head of Department');
 
       const currentEmail = user?.email || user?.teacher?.email || 'maith@sorak.vn';
       const phone = user?.phone || user?.teacher?.phone || '0908 123 456';
@@ -197,6 +196,7 @@ export function SettingsDialog({
   // Handle Save Profile
   const handleSaveProfile = (e) => {
     e.preventDefault();
+    const isVi = (i18n?.language || 'vi').startsWith('vi');
     if (!canEditProfile) {
       toast.info(
         t(
@@ -208,7 +208,7 @@ export function SettingsDialog({
     }
 
     if (!formData.fullName.trim()) {
-      toast.error('Vui lòng nhập họ và tên.');
+      toast.error(isVi ? 'Vui lòng nhập họ và tên.' : 'Please enter your full name.');
       return;
     }
 
@@ -245,9 +245,7 @@ export function SettingsDialog({
 
     setInitialEmail(trimmedEmail);
 
-    toast.success(
-      t('settings.toastSaveSuccess', 'Đã lưu thay đổi hồ sơ thành công!'),
-    );
+    toast.success(t('settings.toastSaveSuccess', 'Đã lưu thay đổi hồ sơ thành công!'));
   };
 
   // Handle Avatar upload from local machine
@@ -255,8 +253,9 @@ export function SettingsDialog({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const isVi = (i18n?.language || 'vi').startsWith('vi');
     if (file.size > 2 * 1024 * 1024) {
-      toast.error('Kích thước ảnh tối đa là 2MB.');
+      toast.error(isVi ? 'Kích thước ảnh tối đa là 2MB.' : 'Maximum photo size is 2MB.');
       return;
     }
 
@@ -266,7 +265,9 @@ export function SettingsDialog({
       if (typeof dataUrl === 'string') {
         setAvatarUrl(dataUrl);
         updateUser({ avatarUrl: dataUrl, avatar: dataUrl });
-        toast.success('Đã tải ảnh đại diện lên thành công!');
+        toast.success(
+          isVi ? 'Đã tải ảnh đại diện lên thành công!' : 'Avatar uploaded successfully!',
+        );
       }
     };
     reader.readAsDataURL(file);
@@ -282,8 +283,9 @@ export function SettingsDialog({
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
+    const isVi = (i18n?.language || 'vi').startsWith('vi');
     if (!passwordData.current) {
-      toast.error('Vui lòng nhập mật khẩu hiện tại.');
+      toast.error(isVi ? 'Vui lòng nhập mật khẩu hiện tại.' : 'Please enter your current password.');
       return;
     }
     if (!passwordComplexityRegex.test(passwordData.next)) {
@@ -291,11 +293,15 @@ export function SettingsDialog({
       return;
     }
     if (passwordData.next !== passwordData.confirm) {
-      toast.error('Mật khẩu xác nhận không khớp.');
+      toast.error(isVi ? 'Mật khẩu xác nhận không khớp.' : 'Confirmation password does not match.');
       return;
     }
     if (passwordData.next === passwordData.current) {
-      toast.error('Mật khẩu mới không được trùng với mật khẩu hiện tại.');
+      toast.error(
+        isVi
+          ? 'Mật khẩu mới không được trùng với mật khẩu hiện tại.'
+          : 'New password must be different from your current password.',
+      );
       return;
     }
 
@@ -305,7 +311,11 @@ export function SettingsDialog({
         currentPassword: passwordData.current,
         newPassword: passwordData.next,
       });
-      const msg = res?.message || 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.';
+      const msg =
+        res?.message ||
+        (isVi
+          ? 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.'
+          : 'Password changed successfully. Please sign in again with your new password.');
       sessionStorage.setItem('sorak_auth_notice', msg);
       setPasswordData({ current: '', next: '', confirm: '' });
       useAuthStore.getState().logout();
@@ -314,7 +324,9 @@ export function SettingsDialog({
       const errorMessage =
         err?.response?.data?.message ||
         err?.response?.data?.error?.message ||
-        'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.';
+        (isVi
+          ? 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.'
+          : 'Unable to change password. Please check your current password.');
       toast.error(errorMessage);
     } finally {
       setIsChangingPassword(false);
@@ -322,9 +334,7 @@ export function SettingsDialog({
   };
 
   // 2FA State
-  const [is2FAEnabled, setIs2FAEnabled] = useState(
-    Boolean(user?.is_2fa_enabled),
-  );
+  const [is2FAEnabled, setIs2FAEnabled] = useState(Boolean(user?.is_2fa_enabled));
   const [is2FAStep, setIs2FAStep] = useState(null);
   const [twoFactorOtpInput, setTwoFactorOtpInput] = useState('');
   const [twoFactorCooldown, setTwoFactorCooldown] = useState(0);
@@ -346,16 +356,19 @@ export function SettingsDialog({
   }, [user?.is_2fa_enabled]);
 
   const handleStartEnable2FA = async () => {
+    const isVi = (i18n?.language || 'vi').startsWith('vi');
     setIs2FALoading(true);
     try {
       const res = await authApi.requestEnable2FA();
-      toast.info('Mã xác thực 2FA đã được tạo', {
-        description: res.message || 'Vui lòng kiểm tra email của bạn.',
+      toast.info(isVi ? 'Mã xác thực 2FA đã được tạo' : '2FA verification code sent', {
+        description:
+          res.message ||
+          (isVi ? 'Vui lòng kiểm tra email của bạn.' : 'Please check your email inbox.'),
       });
       setIs2FAStep('enabling');
       setTwoFactorCooldown(60);
     } catch (err) {
-      toast.error('Không thể gửi mã 2FA', {
+      toast.error(isVi ? 'Không thể gửi mã 2FA' : 'Failed to send 2FA code', {
         description: err.response?.data?.message || err.message,
       });
     } finally {
@@ -365,15 +378,18 @@ export function SettingsDialog({
 
   const handleResendEnable2FA = async () => {
     if (twoFactorCooldown > 0 || is2FALoading) return;
+    const isVi = (i18n?.language || 'vi').startsWith('vi');
     setIs2FALoading(true);
     try {
       const res = await authApi.requestEnable2FA();
-      toast.info('Đã gửi lại mã OTP', {
-        description: res.message || 'Vui lòng kiểm tra email của bạn.',
+      toast.info(isVi ? 'Đã gửi lại mã OTP' : 'OTP code resent', {
+        description:
+          res.message ||
+          (isVi ? 'Vui lòng kiểm tra email của bạn.' : 'Please check your email inbox.'),
       });
       setTwoFactorCooldown(60);
     } catch (err) {
-      toast.error('Không thể gửi lại mã', {
+      toast.error(isVi ? 'Không thể gửi lại mã' : 'Failed to resend code', {
         description: err.response?.data?.message || err.message,
       });
     } finally {
@@ -383,18 +399,25 @@ export function SettingsDialog({
 
   const handleConfirmEnable2FA = async () => {
     if (twoFactorOtpInput.length !== 6) return;
+    const isVi = (i18n?.language || 'vi').startsWith('vi');
     setIs2FALoading(true);
     try {
       const res = await authApi.confirmEnable2FA({ otp: twoFactorOtpInput });
-      toast.success('Bật xác thực 2 bước thành công!', {
-        description: res.message,
-      });
+      toast.success(
+        isVi ? 'Bật xác thực 2 bước thành công!' : 'Two-factor authentication enabled!',
+        {
+          description: res.message,
+        },
+      );
       setIs2FAEnabled(true);
       updateUser({ is_2fa_enabled: true });
       setIs2FAStep(null);
       setTwoFactorOtpInput('');
     } catch (err) {
-      const errorMsg = err.response?.data?.message || err.message || 'Kích hoạt thất bại';
+      const errorMsg =
+        err.response?.data?.message ||
+        err.message ||
+        (isVi ? 'Kích hoạt thất bại' : 'Activation failed');
       toast.error(errorMsg, {
         duration: 6000,
       });
@@ -406,10 +429,11 @@ export function SettingsDialog({
 
   const handleConfirmDisable2FA = async () => {
     if (!disablePasswordInput) return;
+    const isVi = (i18n?.language || 'vi').startsWith('vi');
     setIs2FALoading(true);
     try {
       const res = await authApi.disable2FA({ password: disablePasswordInput });
-      toast.success('Đã tắt xác thực 2 bước', {
+      toast.success(isVi ? 'Đã tắt xác thực 2 bước' : 'Two-factor authentication disabled', {
         description: res.message,
       });
       setIs2FAEnabled(false);
@@ -417,7 +441,7 @@ export function SettingsDialog({
       setIs2FAStep(null);
       setDisablePasswordInput('');
     } catch (err) {
-      toast.error('Tắt 2FA thất bại', {
+      toast.error(isVi ? 'Tắt 2FA thất bại' : 'Failed to disable 2FA', {
         description: err.response?.data?.message || err.message,
       });
     } finally {
@@ -467,22 +491,14 @@ export function SettingsDialog({
     try {
       setIsRevokingAll(true);
       await authApi.revokeAllSessions();
-      toast.success(
-        t('settings.allSessionsRevoked', 'Đã đăng xuất khỏi tất cả thiết bị'),
-      );
+      toast.success(t('settings.allSessionsRevoked', 'Đã đăng xuất khỏi tất cả thiết bị'));
       logout();
       onOpenChange(false);
       navigate('/login');
     } catch (err) {
-      toast.error(
-        t(
-          'settings.allSessionsRevokeFailed',
-          'Không thể đăng xuất tất cả thiết bị',
-        ),
-        {
-          description: err.response?.data?.message || err.message,
-        },
-      );
+      toast.error(t('settings.allSessionsRevokeFailed', 'Không thể đăng xuất tất cả thiết bị'), {
+        description: err.response?.data?.message || err.message,
+      });
     } finally {
       setIsRevokingAll(false);
     }
@@ -493,7 +509,7 @@ export function SettingsDialog({
     try {
       const saved = localStorage.getItem('sorak_notification_settings');
       if (saved) return JSON.parse(saved);
-    } catch { }
+    } catch {}
     return {
       emailTransfersAndPickup: true,
       emailTeachingPlan: true,
@@ -507,35 +523,43 @@ export function SettingsDialog({
   });
 
   const toggleNotificationPref = (key) => {
+    const isVi = (i18n?.language || 'vi').startsWith('vi');
     setNotificationPrefs((prev) => {
       const next = { ...prev, [key]: !prev[key] };
       try {
-        localStorage.setItem(
-          'sorak_notification_settings',
-          JSON.stringify(next),
-        );
-      } catch { }
-      toast.success('Đã cập nhật cài đặt thông báo!');
+        localStorage.setItem('sorak_notification_settings', JSON.stringify(next));
+      } catch {}
+      toast.success(
+        isVi ? 'Đã cập nhật cài đặt thông báo!' : 'Notification preferences updated!',
+      );
       return next;
     });
   };
 
   // Theme Change Handler
   const handleThemeSelect = (mode) => {
+    const isVi = (i18n?.language || 'vi').startsWith('vi');
     if (onThemeChange) {
       onThemeChange(mode);
     } else {
       localStorage.setItem('sorak-theme', mode);
       const isDark =
         mode === 'dark' ||
-        (mode === 'system' &&
-          window.matchMedia('(prefers-color-scheme: dark)').matches);
+        (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.classList.toggle('dark', isDark);
     }
-    toast.success(
-      `Đã chuyển sang giao diện ${mode === 'light' ? 'Sáng' : mode === 'dark' ? 'Tối' : 'Hệ thống'
-      }`,
-    );
+    const modeLabel = isVi
+      ? mode === 'light'
+        ? 'Sáng'
+        : mode === 'dark'
+          ? 'Tối'
+          : 'Hệ thống'
+      : mode === 'light'
+        ? 'Light'
+        : mode === 'dark'
+          ? 'Dark'
+          : 'System';
+    toast.success(isVi ? `Đã chuyển sang giao diện ${modeLabel}` : `Switched to ${modeLabel} theme`);
   };
 
   // Language Change Handler
@@ -544,20 +568,34 @@ export function SettingsDialog({
     try {
       localStorage.setItem('i18nextLng', lang);
       localStorage.setItem('sorak-lang', lang);
-    } catch { }
+    } catch {}
     toast.success(
-      lang === 'vi'
-        ? 'Đã chuyển ngôn ngữ sang Tiếng Việt'
-        : 'Language switched to English',
+      lang === 'vi' ? 'Đã chuyển ngôn ngữ sang Tiếng Việt' : 'Language switched to English',
     );
   };
 
   const navItems = [
     { id: 'profile', label: t('settings.navProfile', 'Hồ sơ cá nhân'), icon: ProfileIcon },
-    { id: 'security', label: t('settings.navSecurity', 'Mật khẩu & Bảo mật'), icon: SecurityLockIcon },
-    { id: 'notifications', label: t('settings.navNotifications', 'Cài đặt thông báo'), icon: Notification03Icon },
-    { id: 'appearance', label: t('settings.navAppearance', 'Giao diện & Hiển thị'), icon: PaintBoardIcon },
-    { id: 'language', label: t('settings.navLanguage', 'Ngôn ngữ & Khu vực'), icon: LanguageCircleIcon },
+    {
+      id: 'security',
+      label: t('settings.navSecurity', 'Mật khẩu & Bảo mật'),
+      icon: SecurityLockIcon,
+    },
+    {
+      id: 'notifications',
+      label: t('settings.navNotifications', 'Cài đặt thông báo'),
+      icon: Notification03Icon,
+    },
+    {
+      id: 'appearance',
+      label: t('settings.navAppearance', 'Giao diện & Hiển thị'),
+      icon: PaintBoardIcon,
+    },
+    {
+      id: 'language',
+      label: t('settings.navLanguage', 'Ngôn ngữ & Khu vực'),
+      icon: LanguageCircleIcon,
+    },
   ];
 
   return (
@@ -614,7 +652,11 @@ export function SettingsDialog({
                         : 'text-foreground/80 hover:bg-muted/50 hover:text-foreground font-normal border-l-2 border-transparent',
                     )}
                   >
-                    <HugeiconsIcon icon={item.icon} size={16} className="shrink-0 text-muted-foreground" />
+                    <HugeiconsIcon
+                      icon={item.icon}
+                      size={16}
+                      className="shrink-0 text-muted-foreground"
+                    />
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
@@ -642,7 +684,11 @@ export function SettingsDialog({
                         : 'text-foreground/80 hover:bg-muted/50 hover:text-foreground font-normal border-l-2 border-transparent',
                     )}
                   >
-                    <HugeiconsIcon icon={item.icon} size={16} className="shrink-0 text-muted-foreground" />
+                    <HugeiconsIcon
+                      icon={item.icon}
+                      size={16}
+                      className="shrink-0 text-muted-foreground"
+                    />
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
@@ -727,7 +773,9 @@ export function SettingsDialog({
                           )}`;
                           setAvatarUrl(initial);
                           updateUser({ avatarUrl: initial, avatar: initial });
-                          toast.info(t('settings.toastAvatarReset', 'Đã đặt lại ảnh đại diện theo tên'));
+                          toast.info(
+                            t('settings.toastAvatarReset', 'Đã đặt lại ảnh đại diện theo tên'),
+                          );
                         }}
                         className="h-8 px-3 text-[13px] font-normal rounded-none text-muted-foreground hover:text-foreground cursor-pointer"
                       >
@@ -758,14 +806,13 @@ export function SettingsDialog({
                     {/* Row 1: Họ và tên & Mã giáo viên */}
                     <div className="space-y-1.5">
                       <label className="text-[12px] font-medium text-foreground">
-                        {t('settings.fullName', 'Họ và tên')} {canEditProfile && <span className="text-destructive">*</span>}
+                        {t('settings.fullName', 'Họ và tên')}{' '}
+                        {canEditProfile && <span className="text-destructive">*</span>}
                       </label>
                       <Input
                         disabled={!canEditProfile}
                         value={formData.fullName}
-                        onChange={(e) =>
-                          setFormData({ ...formData, fullName: e.target.value })
-                        }
+                        onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                         placeholder={t('settings.fullNamePlaceholder', 'Nhập họ và tên')}
                         className={cn(
                           'h-9 text-[13px] border-border rounded-none',
@@ -783,9 +830,7 @@ export function SettingsDialog({
                       <Input
                         disabled={!canEditProfile}
                         value={formData.employeeCode}
-                        onChange={(e) =>
-                          setFormData({ ...formData, employeeCode: e.target.value })
-                        }
+                        onChange={(e) => setFormData({ ...formData, employeeCode: e.target.value })}
                         placeholder="CB001"
                         className={cn(
                           'h-9 text-[13px] border-border rounded-none font-mono',
@@ -804,9 +849,7 @@ export function SettingsDialog({
                       <Input
                         disabled={!canEditProfile}
                         value={formData.phone}
-                        onChange={(e) =>
-                          setFormData({ ...formData, phone: e.target.value })
-                        }
+                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         placeholder={t('settings.phonePlaceholder', '0901 234 567')}
                         className={cn(
                           'h-9 text-[13px] border-border rounded-none font-mono',
@@ -824,10 +867,10 @@ export function SettingsDialog({
                       <Input
                         disabled={!canEditProfile}
                         value={formData.position}
-                        onChange={(e) =>
-                          setFormData({ ...formData, position: e.target.value })
+                        onChange={(e) => setFormData({ ...formData, position: e.target.value })}
+                        placeholder={
+                          (i18n?.language || 'vi').startsWith('vi') ? 'Hiệu trưởng' : 'Principal'
                         }
-                        placeholder="Hiệu trưởng"
                         className={cn(
                           'h-9 text-[13px] border-border rounded-none font-medium',
                           !canEditProfile
@@ -846,9 +889,7 @@ export function SettingsDialog({
                         type="email"
                         disabled={!canEditProfile}
                         value={formData.email}
-                        onChange={(e) =>
-                          setFormData({ ...formData, email: e.target.value })
-                        }
+                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         placeholder="example@sorak.vn"
                         className={cn(
                           'h-9 text-[13px] border-border rounded-none',
@@ -866,9 +907,7 @@ export function SettingsDialog({
                       <Input
                         disabled={!canEditProfile}
                         value={formData.address}
-                        onChange={(e) =>
-                          setFormData({ ...formData, address: e.target.value })
-                        }
+                        onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                         placeholder={t('settings.addressPlaceholder', 'Địa chỉ công tác...')}
                         className={cn(
                           'h-9 text-[13px] border-border rounded-none',
@@ -885,7 +924,10 @@ export function SettingsDialog({
                     {canEditProfile ? (
                       <>
                         <span className="text-[11px] text-muted-foreground">
-                          {t('settings.principalEditNote', 'Tài khoản Ban giám hiệu có quyền chỉnh sửa các thông tin cá nhân.')}
+                          {t(
+                            'settings.principalEditNote',
+                            'Tài khoản Ban giám hiệu có quyền chỉnh sửa các thông tin cá nhân.',
+                          )}
                         </span>
                         <Button
                           type="submit"
@@ -969,7 +1011,10 @@ export function SettingsDialog({
                       <Input
                         type="password"
                         value={passwordData.next}
-                        placeholder={t('settings.newPasswordPlaceholder', 'Tối thiểu 8 ký tự (chữ hoa, số, ký tự đặc biệt)')}
+                        placeholder={t(
+                          'settings.newPasswordPlaceholder',
+                          'Tối thiểu 8 ký tự (chữ hoa, số, ký tự đặc biệt)',
+                        )}
                         onChange={(e) =>
                           setPasswordData({
                             ...passwordData,
@@ -988,7 +1033,10 @@ export function SettingsDialog({
                       <Input
                         type="password"
                         value={passwordData.confirm}
-                        placeholder={t('settings.confirmPasswordPlaceholder', 'Nhập lại mật khẩu mới')}
+                        placeholder={t(
+                          'settings.confirmPasswordPlaceholder',
+                          'Nhập lại mật khẩu mới',
+                        )}
                         onChange={(e) =>
                           setPasswordData({
                             ...passwordData,
@@ -1085,9 +1133,7 @@ export function SettingsDialog({
                           autoFocus
                           placeholder={t('settings.twoFactorOtpPlaceholder', 'Nhập mã 6 chữ số')}
                           value={twoFactorOtpInput}
-                          onChange={(e) =>
-                            setTwoFactorOtpInput(e.target.value.replace(/\D/g, ''))
-                          }
+                          onChange={(e) => setTwoFactorOtpInput(e.target.value.replace(/\D/g, ''))}
                           className="h-9 max-w-[240px] text-[13px] font-mono tracking-widest bg-background border-border rounded-none"
                         />
                       </div>
@@ -1211,10 +1257,9 @@ export function SettingsDialog({
                   {(() => {
                     const currentSession = sessions.find((s) => s.isCurrent);
                     const clientUa = parseClientUserAgent();
-                    const isMobile =
-                      currentSession?.userAgent
-                        ? /mobile|android|iphone|ipad/i.test(currentSession.userAgent)
-                        : clientUa.deviceType === 'mobile' || clientUa.deviceType === 'tablet';
+                    const isMobile = currentSession?.userAgent
+                      ? /mobile|android|iphone|ipad/i.test(currentSession.userAgent)
+                      : clientUa.deviceType === 'mobile' || clientUa.deviceType === 'tablet';
 
                     const displayDevice = currentSession?.userAgent
                       ? currentSession.userAgent.length > 50
@@ -1224,10 +1269,14 @@ export function SettingsDialog({
 
                     const displayIp = currentSession?.ipAddress
                       ? `IP: ${currentSession.ipAddress}`
-                      : 'Cơ sở Sorak Cao Lãnh';
+                      : (i18n?.language || 'vi').startsWith('vi')
+                        ? 'Cơ sở Sorak Cao Lãnh'
+                        : 'Sorak Cao Lanh Campus';
 
                     const currentActiveTimestamp =
-                      currentSession?.lastActiveAt || currentSession?.lastActive || currentSession?.createdAt;
+                      currentSession?.lastActiveAt ||
+                      currentSession?.lastActive ||
+                      currentSession?.createdAt;
                     const displayTime = currentSession?.isCurrent
                       ? t('settings.activeNow', 'Hoạt động vừa xong')
                       : formatRelativeTime(currentActiveTimestamp, t);
@@ -1268,17 +1317,24 @@ export function SettingsDialog({
                     return (
                       <div className="space-y-2 pt-2 border-t border-border/60">
                         <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wider">
-                          {t('settings.otherActiveSessions', 'Các phiên đăng nhập khác')} ({otherSessions.length})
+                          {t('settings.otherActiveSessions', 'Các phiên đăng nhập khác')} (
+                          {otherSessions.length})
                         </p>
                         <div className="space-y-2">
                           {otherSessions.map((session) => {
-                            const isMobile = /mobile|android|iphone|ipad/i.test(session.userAgent || '');
+                            const isMobile = /mobile|android|iphone|ipad/i.test(
+                              session.userAgent || '',
+                            );
                             const displayDevice = session.userAgent
                               ? session.userAgent.length > 50
                                 ? session.userAgent.slice(0, 50) + '...'
                                 : session.userAgent
-                              : 'Thiết bị khác';
-                            const displayIp = session.ipAddress ? `IP: ${session.ipAddress}` : 'Sorak Network';
+                              : (i18n?.language || 'vi').startsWith('vi')
+                                ? 'Thiết bị khác'
+                                : 'Other device';
+                            const displayIp = session.ipAddress
+                              ? `IP: ${session.ipAddress}`
+                              : 'Sorak Network';
                             const otherActiveTimestamp =
                               session.lastActiveAt || session.lastActive || session.createdAt;
                             const displayTime = formatRelativeTime(otherActiveTimestamp, t);
@@ -1317,8 +1373,14 @@ export function SettingsDialog({
                   <div className="pt-3 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/15 p-3.5">
                     <div className="space-y-0.5 min-w-0">
                       <p className="text-[13px] font-medium text-foreground flex items-center gap-1.5">
-                        <HugeiconsIcon icon={Logout01Icon} size={14} className="text-destructive shrink-0" />
-                        <span>{t('settings.logoutAllTitle', 'Đăng xuất khỏi tất cả thiết bị')}</span>
+                        <HugeiconsIcon
+                          icon={Logout01Icon}
+                          size={14}
+                          className="text-destructive shrink-0"
+                        />
+                        <span>
+                          {t('settings.logoutAllTitle', 'Đăng xuất khỏi tất cả thiết bị')}
+                        </span>
                       </p>
                       <p className="text-[11px] text-muted-foreground leading-normal">
                         {t(
@@ -1375,7 +1437,10 @@ export function SettingsDialog({
                     <label className="flex items-start justify-between gap-4 cursor-pointer">
                       <div className="flex flex-col">
                         <span className="text-[13px] font-medium text-foreground">
-                          {t('settings.notifTransfersAndPickup', 'Ủy quyền đón hộ & Yêu cầu chuyển lớp')}
+                          {t(
+                            'settings.notifTransfersAndPickup',
+                            'Ủy quyền đón hộ & Yêu cầu chuyển lớp',
+                          )}
                         </span>
                         <span className="text-[12px] text-muted-foreground">
                           {t(
@@ -1444,7 +1509,10 @@ export function SettingsDialog({
                     <label className="flex items-start justify-between gap-4 cursor-pointer">
                       <div className="flex flex-col">
                         <span className="text-[13px] font-medium text-foreground">
-                          {t('settings.notifBroadcastAndCalendar', 'Bản tin nhà trường & Lịch năm học')}
+                          {t(
+                            'settings.notifBroadcastAndCalendar',
+                            'Bản tin nhà trường & Lịch năm học',
+                          )}
                         </span>
                         <span className="text-[12px] text-muted-foreground">
                           {t(
@@ -1685,7 +1753,11 @@ export function SettingsDialog({
                       </div>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <HugeiconsIcon icon={ComputerIcon} size={15} className="text-muted-foreground" />
+                          <HugeiconsIcon
+                            icon={ComputerIcon}
+                            size={15}
+                            className="text-muted-foreground"
+                          />
                           <span className="text-[13px] font-medium text-foreground">
                             {t('settings.themeSystem', 'Theo hệ thống')}
                           </span>
@@ -1697,7 +1769,6 @@ export function SettingsDialog({
                     </div>
                   </div>
                 </div>
-
               </div>
             )}
 
@@ -1820,10 +1891,7 @@ export function SettingsDialog({
                         {t('settings.timezoneLabel', 'Múi giờ hệ thống')}
                       </label>
                       <div className="h-9 px-3 flex items-center bg-muted/20 border border-border text-[13px] text-foreground font-medium">
-                        {t(
-                          'settings.timezoneValue',
-                          '(GMT+07:00) Giờ Đông Dương (Hà Nội, TP.HCM)',
-                        )}
+                        {t('settings.timezoneValue', '(GMT+07:00) Giờ Đông Dương (Hà Nội, TP.HCM)')}
                       </div>
                     </div>
                   </div>

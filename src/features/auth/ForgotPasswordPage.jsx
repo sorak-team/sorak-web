@@ -52,9 +52,13 @@ export default function ForgotPasswordPage() {
     const existingCooldown = getOtpCooldown(`forgot_${trimmedId}`);
     if (existingCooldown > 0) {
       toast.info(
-        t('auth.cooldownWait', 'Vui lòng đợi {{seconds}} giây trước khi gửi lại yêu cầu mã OTP mới.', {
-          seconds: existingCooldown,
-        }),
+        t(
+          'auth.cooldownWait',
+          'Vui lòng đợi {{seconds}} giây trước khi gửi lại yêu cầu mã OTP mới.',
+          {
+            seconds: existingCooldown,
+          },
+        ),
         {
           description: t(
             'auth.cooldownWaitDesc',
@@ -62,7 +66,9 @@ export default function ForgotPasswordPage() {
           ),
         },
       );
-      const cachedEmail = localStorage.getItem(`forgot_email_${trimmedId}`) || (trimmedId.includes('@') ? trimmedId : '');
+      const cachedEmail =
+        localStorage.getItem(`forgot_email_${trimmedId}`) ||
+        (trimmedId.includes('@') ? trimmedId : '');
       const navEmail = cachedEmail || trimmedId;
       navigate(`/otp-verify?email=${encodeURIComponent(navEmail)}`, {
         state: { email: navEmail },
@@ -96,9 +102,7 @@ export default function ForgotPasswordPage() {
       }
 
       // Case 2: Staff/Teacher account has email -> OTP dispatched
-      const targetEmail =
-        payload.email ||
-        (data.identifier.includes('@') ? data.identifier : '');
+      const targetEmail = payload.email || (data.identifier.includes('@') ? data.identifier : '');
       const maskedEmail = payload.emailMasked || payload.maskedEmail || maskEmail(targetEmail);
 
       // Persist 60-second cooldown in localStorage for both identifier and targetEmail
@@ -112,19 +116,21 @@ export default function ForgotPasswordPage() {
         description:
           payload.message ||
           (maskedEmail
-            ? t('auth.otpSentToEmail', 'Mã OTP gồm 6 chữ số đã được gửi tới {{email}}.', { email: maskedEmail })
-            : t('auth.otpSentToLinkedEmail', 'Mã OTP gồm 6 chữ số đã được gửi tới email liên kết của bạn.')),
+            ? t('auth.otpSentToEmail', 'Mã OTP gồm 6 chữ số đã được gửi tới {{email}}.', {
+                email: maskedEmail,
+              })
+            : t(
+                'auth.otpSentToLinkedEmail',
+                'Mã OTP gồm 6 chữ số đã được gửi tới email liên kết của bạn.',
+              )),
       });
 
-      navigate(
-        `/otp-verify?email=${encodeURIComponent(targetEmail || '')}`,
-        {
-          state: {
-            email: targetEmail,
-            emailMasked: maskedEmail,
-          },
+      navigate(`/otp-verify?email=${encodeURIComponent(targetEmail || '')}`, {
+        state: {
+          email: targetEmail,
+          emailMasked: maskedEmail,
         },
-      );
+      });
     } catch (error) {
       const errorMsg =
         error.response?.data?.message ||
@@ -162,9 +168,7 @@ export default function ForgotPasswordPage() {
 
   const isTeacherSupport =
     contactTeacherData &&
-    (contactTeacherData.isAdminSupport ||
-      contactTeacherData.role !== 'PARENT_PH' ||
-      !isParent);
+    (contactTeacherData.isAdminSupport || contactTeacherData.role !== 'PARENT_PH' || !isParent);
 
   return (
     <div
@@ -340,7 +344,9 @@ export default function ForgotPasswordPage() {
                   <div className="p-3 bg-muted/40 border border-border/70 text-[11px] space-y-2">
                     {contactTeacherData.className && (
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground">{t('auth.classLabel', 'Lớp học')}:</span>
+                        <span className="text-muted-foreground">
+                          {t('auth.classLabel', 'Lớp học')}:
+                        </span>
                         <span className="font-semibold text-foreground">
                           {contactTeacherData.className}
                         </span>
@@ -348,7 +354,9 @@ export default function ForgotPasswordPage() {
                     )}
                     {contactTeacherData.teacherName && (
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground">{t('auth.teacherLabel', 'Giáo viên phụ trách')}:</span>
+                        <span className="text-muted-foreground">
+                          {t('auth.teacherLabel', 'Giáo viên phụ trách')}:
+                        </span>
                         <span className="font-semibold text-foreground">
                           {contactTeacherData.teacherName}
                         </span>
@@ -356,7 +364,9 @@ export default function ForgotPasswordPage() {
                     )}
                     {contactTeacherData.teacherPhone && (
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground">{t('auth.teacherPhoneLabel', 'SĐT giáo viên')}:</span>
+                        <span className="text-muted-foreground">
+                          {t('auth.teacherPhoneLabel', 'SĐT giáo viên')}:
+                        </span>
                         <a
                           href={`tel:${contactTeacherData.teacherPhone}`}
                           className="font-semibold text-[#1447e6] hover:underline"
@@ -366,7 +376,9 @@ export default function ForgotPasswordPage() {
                       </div>
                     )}
                     <div className="flex items-center justify-between pt-1 border-t border-border/50">
-                      <span className="text-muted-foreground">{t('auth.hotline', 'Hotline nhà trường')}:</span>
+                      <span className="text-muted-foreground">
+                        {t('auth.hotline', 'Hotline nhà trường')}:
+                      </span>
                       <a
                         href="tel:02473001866"
                         className="font-semibold text-foreground hover:underline"
@@ -429,11 +441,7 @@ export default function ForgotPasswordPage() {
               </div>
 
               {/* Form */}
-              <form
-                onSubmit={handleSubmit(onSubmit)}
-                className="space-y-4"
-                noValidate
-              >
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
                 <div className="space-y-1.5" data-node-id="4019:868">
                   <Label htmlFor="identifier" className="text-xs font-medium">
                     {isParent
@@ -452,8 +460,7 @@ export default function ForgotPasswordPage() {
                     disabled={isSubmitting}
                     className={cn(
                       'h-9 text-xs placeholder:text-muted-foreground/70 bg-background',
-                      errors.identifier &&
-                        'border-destructive focus-visible:ring-destructive',
+                      errors.identifier && 'border-destructive focus-visible:ring-destructive',
                     )}
                     {...register('identifier')}
                   />
@@ -490,7 +497,7 @@ export default function ForgotPasswordPage() {
                     type="button"
                     onClick={() =>
                       setContactTeacherData({
-                        username: 'Học sinh',
+                        username: t('students.student', 'Học sinh'),
                         role: 'PARENT_PH',
                         message: t(
                           'auth.parentNoEmailNotice',
@@ -501,7 +508,9 @@ export default function ForgotPasswordPage() {
                     className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                   >
                     <PhoneCall className="size-3 text-[#1447e6]" />
-                    <span>{t('auth.noStudentCodeHelp', 'Không nhớ mã học sinh? Xem liên hệ nhà trường')}</span>
+                    <span>
+                      {t('auth.noStudentCodeHelp', 'Không nhớ mã học sinh? Xem liên hệ nhà trường')}
+                    </span>
                   </button>
                 </div>
               )}
@@ -513,7 +522,7 @@ export default function ForgotPasswordPage() {
                     type="button"
                     onClick={() =>
                       setContactTeacherData({
-                        username: watch('identifier')?.trim() || 'Giáo viên',
+                        username: watch('identifier')?.trim() || t('schoolYear.teacherUnit', 'Giáo viên'),
                         role: 'TEACHER_GV',
                         isAdminSupport: true,
                         message: t(
@@ -525,7 +534,9 @@ export default function ForgotPasswordPage() {
                     className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                   >
                     <PhoneCall className="size-3 text-[#1447e6]" />
-                    <span>{t('auth.noTeacherEmailHelp', 'Chưa có email? Liên hệ ban giám hiệu hỗ trợ')}</span>
+                    <span>
+                      {t('auth.noTeacherEmailHelp', 'Chưa có email? Liên hệ ban giám hiệu hỗ trợ')}
+                    </span>
                   </button>
                 </div>
               )}

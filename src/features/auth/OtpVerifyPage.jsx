@@ -17,7 +17,8 @@ import { LanguageSwitcher } from '@/shared/components/LanguageSwitcher';
 import { cn, maskEmail, useOtpCooldown, clearOtpCooldown } from '@/shared/lib/utils';
 
 export default function OtpVerifyPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -30,7 +31,7 @@ export default function OtpVerifyPage() {
 
   const maskedDisplayEmail =
     location.state?.emailMasked ||
-    (email.includes('@') ? maskEmail(email) : `tài khoản ${email}`);
+    (email.includes('@') ? maskEmail(email) : isVi ? `tài khoản ${email}` : `account ${email}`);
 
   // Persistent 60s cooldown based on wall-clock timestamp across F5 / page reloads
   const cooldownKey = email ? `forgot_${email.toLowerCase().trim()}` : null;
@@ -119,7 +120,12 @@ export default function OtpVerifyPage() {
       }
 
       if (!token) {
-        toast.error(t('auth.otpInvalidOrExpired', 'Không tìm thấy mã phiên đặt lại mật khẩu. Vui lòng yêu cầu lại mã OTP.'));
+        toast.error(
+          t(
+            'auth.otpInvalidOrExpired',
+            'Không tìm thấy mã phiên đặt lại mật khẩu. Vui lòng yêu cầu lại mã OTP.',
+          ),
+        );
         return;
       }
 
@@ -170,7 +176,10 @@ export default function OtpVerifyPage() {
       const errorMsg =
         err.response?.data?.message ||
         err.message ||
-        t('auth.resetPasswordFailed', 'Không thể đặt lại mật khẩu. Phiên xác thực có thể đã hết hạn.');
+        t(
+          'auth.resetPasswordFailed',
+          'Không thể đặt lại mật khẩu. Phiên xác thực có thể đã hết hạn.',
+        );
       toast.error(t('auth.resetPasswordFailed', 'Đặt lại mật khẩu thất bại'), {
         description: errorMsg,
       });
@@ -216,18 +225,20 @@ export default function OtpVerifyPage() {
                   {t('auth.otpVerifyTitle', 'Xác thực mã OTP')}
                 </h1>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  {t('auth.otpVerifySubtitle', 'Nhập mã gồm 6 chữ số đã được gửi tới địa chỉ email: {{email}}', {
-                    email: maskedDisplayEmail || t('auth.linkedEmailFallback', 'liên kết với tài khoản'),
-                  })}
+                  {t(
+                    'auth.otpVerifySubtitle',
+                    'Nhập mã gồm 6 chữ số đã được gửi tới địa chỉ email: {{email}}',
+                    {
+                      email:
+                        maskedDisplayEmail ||
+                        t('auth.linkedEmailFallback', 'liên kết với tài khoản'),
+                    },
+                  )}
                 </p>
               </div>
 
               {/* Form */}
-              <form
-                onSubmit={handleOtpSubmit(onOtpSubmit)}
-                className="space-y-4"
-                noValidate
-              >
+              <form onSubmit={handleOtpSubmit(onOtpSubmit)} className="space-y-4" noValidate>
                 <div className="space-y-2" data-node-id="4036:22874">
                   <div className="flex items-center justify-between">
                     <Label className="text-xs font-medium">
@@ -242,7 +253,8 @@ export default function OtpVerifyPage() {
                     >
                       {isResending ? (
                         <span className="inline-flex items-center gap-1">
-                          <RotateCw className="size-3 animate-spin" /> {t('auth.resending', 'Đang gửi...')}
+                          <RotateCw className="size-3 animate-spin" />{' '}
+                          {t('auth.resending', 'Đang gửi...')}
                         </span>
                       ) : cooldown > 0 ? (
                         t('auth.resendIn', 'Gửi lại sau ({{seconds}}s)', { seconds: cooldown })
@@ -307,7 +319,10 @@ export default function OtpVerifyPage() {
                   {t('auth.resetPasswordTitle', 'Tạo mật khẩu mới')}
                 </h1>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  {t('auth.resetPasswordSubtitle', 'Nhập mật khẩu mới an toàn cho tài khoản của bạn')}
+                  {t(
+                    'auth.resetPasswordSubtitle',
+                    'Nhập mật khẩu mới an toàn cho tài khoản của bạn',
+                  )}
                 </p>
               </div>
 
@@ -320,7 +335,8 @@ export default function OtpVerifyPage() {
                 {/* New Password Field */}
                 <div className="space-y-1.5">
                   <Label htmlFor="new-password" className="text-xs font-medium text-foreground">
-                    {t('auth.newPassword', 'Mật khẩu mới')} <span className="text-destructive">*</span>
+                    {t('auth.newPassword', 'Mật khẩu mới')}{' '}
+                    <span className="text-destructive">*</span>
                   </Label>
                   <div className="relative">
                     <Input
@@ -332,13 +348,17 @@ export default function OtpVerifyPage() {
                       className={cn(
                         'h-9 text-xs pr-9 bg-background rounded-none',
                         passwordErrors.password &&
-                        'border-destructive focus-visible:ring-destructive',
+                          'border-destructive focus-visible:ring-destructive',
                       )}
                       {...registerPassword('password')}
                     />
                     <button
                       type="button"
-                      aria-label={showPassword ? t('auth.hidePassword', 'Ẩn mật khẩu') : t('auth.showPassword', 'Hiện mật khẩu')}
+                      aria-label={
+                        showPassword
+                          ? t('auth.hidePassword', 'Ẩn mật khẩu')
+                          : t('auth.showPassword', 'Hiện mật khẩu')
+                      }
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-none transition-colors cursor-pointer"
                     >
@@ -359,7 +379,8 @@ export default function OtpVerifyPage() {
                 {/* Confirm Password Field */}
                 <div className="space-y-1.5">
                   <Label htmlFor="confirm-password" className="text-xs font-medium text-foreground">
-                    {t('auth.confirmNewPassword', 'Xác nhận mật khẩu mới')} <span className="text-destructive">*</span>
+                    {t('auth.confirmNewPassword', 'Xác nhận mật khẩu mới')}{' '}
+                    <span className="text-destructive">*</span>
                   </Label>
                   <div className="relative">
                     <Input
@@ -371,13 +392,17 @@ export default function OtpVerifyPage() {
                       className={cn(
                         'h-9 text-xs pr-9 bg-background rounded-none',
                         passwordErrors.confirmPassword &&
-                        'border-destructive focus-visible:ring-destructive',
+                          'border-destructive focus-visible:ring-destructive',
                       )}
                       {...registerPassword('confirmPassword')}
                     />
                     <button
                       type="button"
-                      aria-label={showConfirmPassword ? t('auth.hidePassword', 'Ẩn mật khẩu') : t('auth.showPassword', 'Hiện mật khẩu')}
+                      aria-label={
+                        showConfirmPassword
+                          ? t('auth.hidePassword', 'Ẩn mật khẩu')
+                          : t('auth.showPassword', 'Hiện mật khẩu')
+                      }
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-none transition-colors cursor-pointer"
                     >
