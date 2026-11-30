@@ -52,8 +52,7 @@ export function AcademicYearsPage() {
   useEffect(() => {
     if (!isViewAll && !isLoading && academicYears.length > 0) {
       const activeYear =
-        academicYears.find((y) => y.status === 'ACTIVE' || y.active) ||
-        academicYears[0];
+        academicYears.find((y) => y.status === 'ACTIVE' || y.active) || academicYears[0];
       if (activeYear?.id) {
         useAcademicYearStore.getState().setSelectedYearId(String(activeYear.id));
         navigate(`/school-years/${activeYear.id}`, { replace: true });
@@ -69,9 +68,7 @@ export function AcademicYearsPage() {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       list = list.filter(
-        (y) =>
-          y.name.toLowerCase().includes(q) ||
-          y.range.toLowerCase().includes(q),
+        (y) => y.name.toLowerCase().includes(q) || y.range.toLowerCase().includes(q),
       );
     }
 
@@ -113,7 +110,9 @@ export function AcademicYearsPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-3 text-muted-foreground select-none">
         <div className="size-7 border-2 border-primary border-t-transparent animate-spin rounded-full" />
-        <span className="text-[13px] font-medium">{t('schoolYear.openingActiveYear', 'Đang mở năm học đang hoạt động...')}</span>
+        <span className="text-[13px] font-medium">
+          {t('schoolYear.openingActiveYear', 'Đang mở năm học đang hoạt động...')}
+        </span>
       </div>
     );
   }
@@ -212,14 +211,14 @@ export function AcademicYearsPage() {
         >
           {/* Table Header (Figma 4150:2995) */}
           <div className="bg-[#f7f7f7] dark:bg-muted/40 h-10 px-4 flex items-center text-[12px] font-medium text-muted-foreground border-b border-border min-w-[820px]">
-            <div className="flex-[2] min-w-[280px]">
-              {t('schoolYear.colName')}
-            </div>
+            <div className="flex-[2] min-w-[280px]">{t('schoolYear.colName')}</div>
             <div className="w-[150px]">{t('schoolYear.colStatus')}</div>
             <div className="w-[130px]">{t('schoolYear.colTotalClasses')}</div>
             <div className="w-[200px]">{t('schoolYear.semester1', 'Học kỳ 1')}</div>
             <div className="w-[200px]">{t('schoolYear.semester2', 'Học kỳ 2')}</div>
-            <div className="w-[110px] text-right font-medium">{t('common.actions', 'Thao tác')}</div>
+            <div className="w-[110px] text-right font-medium">
+              {t('common.actions', 'Thao tác')}
+            </div>
           </div>
 
           {/* Table Rows */}
@@ -275,9 +274,7 @@ export function AcademicYearsPage() {
                     alt={year.name}
                   />
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-[14px] font-semibold text-foreground">
-                      {year.name}
-                    </span>
+                    <span className="text-[14px] font-semibold text-foreground">{year.name}</span>
                     <span className="text-[12px] text-muted-foreground font-normal">
                       {t('schoolYear.clickToOverview')}
                     </span>
@@ -343,10 +340,7 @@ export function AcademicYearsPage() {
         </div>
       ) : (
         /* FE-03D · Academic Years · Grid (Figma 4171:3149) */
-        <div
-          className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full"
-          data-node-id="4171:3149"
-        >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full" data-node-id="4171:3149">
           {isLoading && academicYears.length === 0 ? (
             Array.from({ length: 4 }).map((_, idx) => (
               <div
@@ -373,9 +367,7 @@ export function AcademicYearsPage() {
               {t('schoolYear.noYearFound', 'Không tìm thấy năm học phù hợp')}
             </div>
           ) : (
-            filteredYears.map((year) => (
-              <AcademicYearCard key={year.id} year={year} />
-            ))
+            filteredYears.map((year) => <AcademicYearCard key={year.id} year={year} />)
           )}
         </div>
       )}

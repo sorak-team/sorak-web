@@ -12,7 +12,10 @@ export function HolidayImportDrawer({ isOpen, onClose, schoolYearId, onSuccess }
       isOpen={isOpen}
       onClose={onClose}
       title={t('academicCalendar.importModalTitle', 'Nhập Lịch & Ngày nghỉ Năm học từ Excel')}
-      description={t('academicCalendar.importModalDescription', 'Tải file mẫu lịch năm học, điền các mốc thời gian sự kiện, ngày nghỉ lễ để nhập vào hệ thống.')}
+      description={t(
+        'academicCalendar.importModalDescription',
+        'Tải file mẫu lịch năm học, điền các mốc thời gian sự kiện, ngày nghỉ lễ để nhập vào hệ thống.',
+      )}
       templateFileName="Mau_Lich_Nam_Hoc_Sorak.xlsx"
       onDownloadTemplate={academicYearsApi.getCalendarTemplate}
       onPreview={(file) => academicYearsApi.previewCalendarImport(schoolYearId, file)}

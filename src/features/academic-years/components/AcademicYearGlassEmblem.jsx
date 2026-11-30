@@ -75,7 +75,7 @@ export function AcademicYearGlassEmblem({
   alt = '',
 }) {
   const info = getSchoolYearInfo(year || avatarUrl || theme);
-  const effectiveTheme = (theme && THEME_STYLES[theme]) ? theme : (info.theme || 'blue');
+  const effectiveTheme = theme && THEME_STYLES[theme] ? theme : info.theme || 'blue';
   const currentTheme = THEME_STYLES[effectiveTheme] || THEME_STYLES.blue;
   const rawAvatar =
     avatarUrl && (avatarUrl.includes('backgroundColor=') || avatarUrl.includes('/glass/'))
@@ -99,11 +99,7 @@ export function AcademicYearGlassEmblem({
     >
       {/* Primary background: DiceBear Glass (Electric preset) artwork if available, otherwise theme gradient */}
       {resolvedAvatar ? (
-        <img
-          src={resolvedAvatar}
-          alt={alt}
-          className="absolute inset-0 size-full object-cover"
-        />
+        <img src={resolvedAvatar} alt={alt} className="absolute inset-0 size-full object-cover" />
       ) : (
         <div
           className={cn(
@@ -133,8 +129,7 @@ export function AcademicYearGlassEmblem({
       <div
         className="absolute -inset-[50%] opacity-25 mix-blend-overlay rotate-45 pointer-events-none"
         style={{
-          background:
-            'linear-gradient(to right, transparent, rgba(255,255,255,0.8), transparent)',
+          background: 'linear-gradient(to right, transparent, rgba(255,255,255,0.8), transparent)',
         }}
       />
 
