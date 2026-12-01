@@ -27,6 +27,7 @@ import { useAuthStore } from '@/features/auth';
 
 export function ClassTeacherAllocation({ currentClass, isTeacher: propIsTeacher }) {
   const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const isTeacher =
@@ -46,17 +47,28 @@ export function ClassTeacherAllocation({ currentClass, isTeacher: propIsTeacher 
   const [teacherToRemove, setTeacherToRemove] = useState(null);
   const [isRemoving, setIsRemoving] = useState(false);
 
-  const isClassFull = (data?.activeTeachers?.length || 0) >= 3;
+  const activeCount = useMemo(() => {
+    return (data?.activeTeachers || []).filter((t) => t.isActive !== false && !t.leftAt).length;
+  }, [data?.activeTeachers]);
   const isSchoolYearEnded = Boolean(data?.summary?.isSchoolYearEnded || currentClass?.isCompleted);
+  const isClassFull = activeCount >= 3;
   const canAddTeacher = !isClassFull && !isSchoolYearEnded;
 
   const handleOpenAddDrawer = () => {
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Không thể thay đổi phân công giáo viên.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Không thể thay đổi phân công giáo viên.'
+          : 'School year completed. Cannot change teacher allocation.',
+      );
       return;
     }
     if (isClassFull) {
-      toast.warning('Lớp học đã có đủ 3 giáo viên (tối đa theo BR-38). Không thể phân công thêm.');
+      toast.warning(
+        isVi
+          ? 'Lớp học đã có đủ 3 giáo viên đang phụ trách (tối đa theo quy định). Không thể phân công thêm.'
+          : 'This class already has 3 assigned teachers (maximum allowed). Cannot assign more.',
+      );
       return;
     }
     setIsDrawerOpen(true);
@@ -100,13 +112,14 @@ export function ClassTeacherAllocation({ currentClass, isTeacher: propIsTeacher 
     try {
       setIsRemoving(true);
       await classesApi.removeTeacher(currentClass.id, teacherToRemove.teacherId);
-      toast.success(
-        t('classes.removedTeacherSuccess', 'Đã gỡ giáo viên khỏi lớp thành công!'),
-      );
+      toast.success(t('classes.removedTeacherSuccess', 'Đã gỡ giáo viên khỏi lớp thành công!'));
       setTeacherToRemove(null);
       loadData();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || t('classes.errorRemovingTeacher', 'Lỗi khi gỡ giáo viên');
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        t('classes.errorRemovingTeacher', 'Lỗi khi gỡ giáo viên');
       toast.error(msg);
     } finally {
       setIsRemoving(false);
@@ -142,7 +155,9 @@ export function ClassTeacherAllocation({ currentClass, isTeacher: propIsTeacher 
                     {t('classes.assignedTeachersHeading', 'Danh sách giáo viên')}
                   </h2>
                   <span className="text-[12px] font-medium px-2 py-0.5 bg-muted text-foreground border border-border/60">
-                    {t('classes.teacherCount', '{{count}} giáo viên', { count: data.activeTeachers?.length || 0 })}
+                    {t('classes.teacherCount', '{{count}} giáo viên', {
+                      count: data.activeTeachers?.length || 0,
+                    })}
                   </span>
                 </div>
                 <p className="text-[13px] text-muted-foreground">
@@ -176,16 +191,18 @@ export function ClassTeacherAllocation({ currentClass, isTeacher: propIsTeacher 
                     disabled={!canAddTeacher}
                     title={
                       isSchoolYearEnded
-                        ? 'Năm học đã kết thúc'
+                        ? t('classes.yearCompleted', 'Năm học đã kết thúc')
                         : isClassFull
-                        ? 'Lớp học đã có đủ 3 giáo viên (tối đa theo BR-38)'
-                        : t('classes.addTeacherBtn', 'Thêm giáo viên')
+                          ? isVi
+                            ? 'Lớp học đã có đủ 3 giáo viên (tối đa theo BR-38)'
+                            : 'Class already has 3 teachers (maximum limit)'
+                          : t('classes.addTeacherBtn', 'Thêm giáo viên')
                     }
                     className={cn(
                       'h-8 px-3 rounded-none text-white text-[13px] font-medium shadow-none flex items-center gap-1.5 shrink-0',
                       canAddTeacher
                         ? 'bg-[#1447e6] hover:bg-[#1447e6]/90 cursor-pointer'
-                        : 'bg-[#1447e6]/50 opacity-50 cursor-not-allowed'
+                        : 'bg-[#1447e6]/50 opacity-50 cursor-not-allowed',
                     )}
                   >
                     <HugeiconsIcon icon={PlusSignIcon} size={15} />
@@ -200,15 +217,20 @@ export function ClassTeacherAllocation({ currentClass, isTeacher: propIsTeacher 
               <table className="w-full text-left border-collapse min-w-[700px]">
                 <thead>
                   <tr className="h-10 border-b border-border bg-muted/30 text-[13px] font-medium text-foreground">
-                    <th className="px-3 w-[50px] text-center font-medium">{t('classes.colIndex', 'STT')}</th>
+                    <th className="px-3 w-[50px] text-center font-medium">
+                      {t('classes.colIndex', 'STT')}
+                    </th>
                     <th className="px-3 min-w-[220px] font-medium">
                       {t('teacher.colTeacher', 'Giáo viên')}
                     </th>
                     <th className="px-3 min-w-[130px] font-medium">
                       {t('teacher.colPhone', 'Số điện thoại')}
                     </th>
-                    <th className="px-3 min-w-[120px] font-medium">
-                      {t('classes.teacherAssignedAtCol', 'Ngày phân công')}
+                    <th className="px-3 min-w-[150px] font-medium">
+                      {t('classes.teacherAssignedAtCol', 'Thời gian phân công')}
+                    </th>
+                    <th className="px-3 min-w-[130px] font-medium">
+                      {t('common.status', 'Trạng thái')}
                     </th>
                     {!isTeacher && (
                       <th className="px-3 min-w-[95px] w-[95px] text-right font-medium whitespace-nowrap">
@@ -221,7 +243,9 @@ export function ClassTeacherAllocation({ currentClass, isTeacher: propIsTeacher 
                   {isLoading ? (
                     Array.from({ length: 3 }).map((_, idx) => (
                       <tr key={idx} className="h-[72px] animate-pulse">
-                        <td className="px-3 text-center"><div className="h-3 w-6 bg-muted/40 mx-auto" /></td>
+                        <td className="px-3 text-center">
+                          <div className="h-3 w-6 bg-muted/40 mx-auto" />
+                        </td>
                         <td className="px-3">
                           <div className="flex items-center gap-3">
                             <div className="size-8 bg-muted/60 rounded-none shrink-0" />
@@ -231,28 +255,58 @@ export function ClassTeacherAllocation({ currentClass, isTeacher: propIsTeacher 
                             </div>
                           </div>
                         </td>
-                        <td className="px-3"><div className="h-3.5 w-20 bg-muted/50" /></td>
-                        <td className="px-3"><div className="h-3.5 w-20 bg-muted/50" /></td>
-                        {!isTeacher && <td className="px-3 text-right"><div className="size-7 bg-muted/40 ml-auto" /></td>}
+                        <td className="px-3">
+                          <div className="h-3.5 w-20 bg-muted/50" />
+                        </td>
+                        <td className="px-3">
+                          <div className="h-3.5 w-24 bg-muted/50" />
+                        </td>
+                        <td className="px-3">
+                          <div className="h-3.5 w-20 bg-muted/50" />
+                        </td>
+                        {!isTeacher && (
+                          <td className="px-3 text-right">
+                            <div className="size-7 bg-muted/40 ml-auto" />
+                          </td>
+                        )}
                       </tr>
                     ))
                   ) : filteredTeachers.length === 0 ? (
                     <tr>
-                      <td colSpan={isTeacher ? 4 : 5} className="py-12 text-center text-muted-foreground text-[13px]">
+                      <td
+                        colSpan={isTeacher ? 5 : 6}
+                        className="py-12 text-center text-muted-foreground text-[13px]"
+                      >
                         {searchQuery.trim()
                           ? t('teacher.notFound', 'Không tìm thấy giáo viên nào phù hợp.')
-                          : t('classes.noTeachersInClass', 'Lớp chưa được phân công giáo viên nào.')}
+                          : t(
+                              'classes.noTeachersInClass',
+                              'Lớp chưa được phân công giáo viên nào.',
+                            )}
                       </td>
                     </tr>
                   ) : (
                     filteredTeachers.map((teacher, index) => {
                       const assignedDateStr = teacher.assignedAt
-                        ? new Date(teacher.assignedAt).toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN')
+                        ? new Date(teacher.assignedAt).toLocaleDateString(
+                            i18n.language === 'en' ? 'en-US' : 'vi-VN',
+                          )
                         : '—';
+                      const leftDateStr = teacher.leftAt
+                        ? new Date(teacher.leftAt).toLocaleDateString(
+                            i18n.language === 'en' ? 'en-US' : 'vi-VN',
+                          )
+                        : null;
+                      const dateRangeStr = leftDateStr
+                        ? `${assignedDateStr} – ${leftDateStr}`
+                        : assignedDateStr !== '—'
+                          ? `${t('classes.fromLabel', 'Từ')} ${assignedDateStr}`
+                          : '—';
+                      const isTeacherCurrentlyActive = Boolean(teacher.isActive);
 
                       return (
                         <tr
-                          key={teacher.teacherId}
+                          key={teacher.allocationId || teacher.teacherId}
                           className="h-[72px] hover:bg-muted/40 transition-colors group cursor-default"
                         >
                           <td className="px-3 text-center text-muted-foreground font-mono text-[12px] w-[50px]">
@@ -264,11 +318,17 @@ export function ClassTeacherAllocation({ currentClass, isTeacher: propIsTeacher 
                             <div className="flex items-center gap-3">
                               <div className="size-8 shrink-0 rounded-none overflow-hidden border border-border/80 bg-primary/10">
                                 <img
-                                  src={getTeacherAvatarUrl(teacher.avatar, teacher.fullName)}
+                                  src={getTeacherAvatarUrl(
+                                    teacher.avatar || teacher.avatarUrl,
+                                    teacher.fullName,
+                                  )}
                                   alt={teacher.fullName}
                                   className="size-full object-cover"
                                   onError={(e) => {
-                                    e.currentTarget.src = getTeacherAvatarUrl(null, teacher.fullName);
+                                    e.currentTarget.src = getTeacherAvatarUrl(
+                                      null,
+                                      teacher.fullName,
+                                    );
                                   }}
                                 />
                               </div>
@@ -277,7 +337,10 @@ export function ClassTeacherAllocation({ currentClass, isTeacher: propIsTeacher 
                                   {teacher.fullName}
                                 </span>
                                 <span className="text-[12px] text-muted-foreground truncate">
-                                  {teacher.position || teacher.role || t('classes.teacherDefaultRole', 'Giáo viên')} · <span className="font-mono">{teacher.employeeCode || '—'}</span>
+                                  {teacher.position ||
+                                    teacher.role ||
+                                    t('classes.teacherDefaultRole', 'Giáo viên')}{' '}
+                                  · <span className="font-mono">{teacher.employeeCode || '—'}</span>
                                 </span>
                               </div>
                             </div>
@@ -288,9 +351,24 @@ export function ClassTeacherAllocation({ currentClass, isTeacher: propIsTeacher 
                             {teacher.phone || '—'}
                           </td>
 
-                          {/* Assigned Date */}
-                          <td className="px-3 text-[14px] text-muted-foreground font-normal whitespace-nowrap">
-                            {assignedDateStr}
+                          {/* Assigned Date / Range */}
+                          <td className="px-3 text-[13px] text-muted-foreground font-mono whitespace-nowrap">
+                            {dateRangeStr}
+                          </td>
+
+                          {/* Status Badge */}
+                          <td className="px-3 whitespace-nowrap">
+                            {isTeacherCurrentlyActive ? (
+                              <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                {t('teacher.statusCurrentlyTeaching', 'Đang phụ trách')}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-muted text-muted-foreground border border-border">
+                                {teacher.leaveReason === 'RESIGNED'
+                                  ? t('teacher.statusResignedRecord', 'Đã thôi việc')
+                                  : t('teacher.statusEndedRecord', 'Đã kết thúc')}
+                              </span>
+                            )}
                           </td>
 
                           {/* Actions Dropdown (Only for BGH) */}
@@ -312,20 +390,26 @@ export function ClassTeacherAllocation({ currentClass, isTeacher: propIsTeacher 
                                   className="w-40 p-1 rounded-none border border-border bg-card shadow-xl z-50 text-foreground"
                                 >
                                   <DropdownMenuItem
-                                    onClick={() => navigate(`/teachers/${teacher.teacherId || teacher.id}`)}
+                                    onClick={() =>
+                                      navigate(`/teachers/${teacher.teacherId || teacher.id}`)
+                                    }
                                     className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
                                   >
                                     <HugeiconsIcon icon={ViewIcon} size={15} />
                                     <span>{t('teacher.actionView', 'Xem chi tiết')}</span>
                                   </DropdownMenuItem>
-                                  <DropdownMenuSeparator className="my-1 border-t border-border" />
-                                  <DropdownMenuItem
-                                    onClick={() => setTeacherToRemove(teacher)}
-                                    className="flex items-center gap-2 h-8 px-2 text-[13px] text-destructive hover:text-destructive hover:bg-destructive/10 focus:text-destructive focus:bg-destructive/10 cursor-pointer rounded-none"
-                                  >
-                                    <HugeiconsIcon icon={Delete02Icon} size={15} />
-                                    <span>{t('classes.removeTeacherBtn', 'Gỡ khỏi lớp')}</span>
-                                  </DropdownMenuItem>
+                                  {isTeacherCurrentlyActive && !isSchoolYearEnded && (
+                                    <>
+                                      <DropdownMenuSeparator className="my-1 border-t border-border" />
+                                      <DropdownMenuItem
+                                        onClick={() => setTeacherToRemove(teacher)}
+                                        className="flex items-center gap-2 h-8 px-2 text-[13px] text-destructive hover:text-destructive hover:bg-destructive/10 focus:text-destructive focus:bg-destructive/10 cursor-pointer rounded-none"
+                                      >
+                                        <HugeiconsIcon icon={Delete02Icon} size={15} />
+                                        <span>{t('classes.removeTeacherBtn', 'Gỡ khỏi lớp')}</span>
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
                                 </DropdownMenuContent>
                               </DropdownMenu>
                             </td>
@@ -348,7 +432,7 @@ export function ClassTeacherAllocation({ currentClass, isTeacher: propIsTeacher 
         classId={currentClass.id}
         className={currentClass.name}
         poolTeachers={data.poolTeachers || []}
-        currentCount={data.activeTeachers?.length || 0}
+        currentCount={activeCount}
         isSchoolYearEnded={isSchoolYearEnded}
         onSuccess={loadData}
       />

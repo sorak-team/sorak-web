@@ -45,14 +45,15 @@ import { getStudentAvatarUrl } from '../students/students.store';
 
 // Priority sorting order when viewing "ALL"
 const STATUS_SORT_WEIGHTS = {
-  PENDING: 1,  // Chờ duyệt
+  PENDING: 1, // Chờ duyệt
   APPROVED: 2, // Đã duyệt
   REJECTED: 3, // Đã từ chối
 };
 
 export function TransfersManagementPage() {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const user = useAuthStore((state) => state.user);
   const classes = useClassesStore((state) => state.classes) || [];
   const selectedYearId = useAcademicYearStore((state) => state.selectedYearId);
@@ -143,14 +144,28 @@ export function TransfersManagementPage() {
     return clean;
   };
 
+  const getNextWeekMondayIso = () => {
+    const now = new Date();
+    const day = now.getDay();
+    const diff = day === 0 ? 1 : 8 - day;
+    const nextMon = new Date(now);
+    nextMon.setDate(now.getDate() + diff);
+    return `${nextMon.getFullYear()}-${String(nextMon.getMonth() + 1).padStart(2, '0')}-${String(nextMon.getDate()).padStart(2, '0')}`;
+  };
+  const nextWeekMondayIso = getNextWeekMondayIso();
+
   // Create Form fields
   const [formStudentId, setFormStudentId] = useState('');
   const [formToClassId, setFormToClassId] = useState('');
   const [formTransferDate, setFormTransferDate] = useState(() => {
-    return toDmyString(new Date().toISOString().split('T')[0]);
+    return toDmyString(getNextWeekMondayIso());
+  });
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [pickerMonth, setPickerMonth] = useState(() => {
+    const [y, m] = getNextWeekMondayIso().split('-').map(Number);
+    return { year: y, month: m - 1 };
   });
   const [formReason, setFormReason] = useState('');
-  const [formAutoApprove, setFormAutoApprove] = useState(false);
   const [isSubmittingCreate, setIsSubmittingCreate] = useState(false);
 
   // Helper to strip Vietnamese diacritics for insensitive search
@@ -215,12 +230,8 @@ export function TransfersManagementPage() {
         classesApi.list(classParams),
       ]);
 
-      const studentList = Array.isArray(studentsRes)
-        ? studentsRes
-        : studentsRes?.items || [];
-      const classList = Array.isArray(classesRes)
-        ? classesRes
-        : classesRes?.items || [];
+      const studentList = Array.isArray(studentsRes) ? studentsRes : studentsRes?.items || [];
+      const classList = Array.isArray(classesRes) ? classesRes : classesRes?.items || [];
 
       // Filter only students whose current class belongs to this school year
       const classIdsInYear = new Set(classList.map((c) => String(c.id || c.class_id)));
@@ -233,7 +244,9 @@ export function TransfersManagementPage() {
       if (isTeacher) {
         const teacherClassIds = new Set();
         if (teacherClass) {
-          teacherClassIds.add(String(teacherClass.id || teacherClass.publicId || teacherClass.class_id));
+          teacherClassIds.add(
+            String(teacherClass.id || teacherClass.publicId || teacherClass.class_id),
+          );
         }
         const userSub = String(user?.sub || user?.id || user?.accountId || '');
         (classes || []).forEach((c) => {
@@ -261,13 +274,16 @@ export function TransfersManagementPage() {
 
       setFormStudentId('');
       setFormToClassId('');
-      setFormTransferDate(toDmyString(new Date().toISOString().split('T')[0]));
+      setFormTransferDate(toDmyString(nextWeekMondayIso));
+      const [py, pm] = nextWeekMondayIso.split('-').map(Number);
+      setPickerMonth({ year: py, month: pm - 1 });
+      setIsDatePickerOpen(false);
       if (isTeacher) {
-        setFormAutoApprove(false);
-        const tCId = String(teacherClass?.id || teacherClass?.publicId || teacherClass?.class_id || 'ALL');
+        const tCId = String(
+          teacherClass?.id || teacherClass?.publicId || teacherClass?.class_id || 'ALL',
+        );
         setDrawerClassFilter(tCId);
       } else {
-        setFormAutoApprove(true);
         setDrawerClassFilter('ALL');
       }
       setIsStudentComboboxOpen(false);
@@ -299,9 +315,7 @@ export function TransfersManagementPage() {
   }, [availableStudents, drawerClassFilter, studentSearchInput, isTeacher]);
 
   const selectedStudent = useMemo(() => {
-    return availableStudents.find(
-      (s) => String(s.id || s.student_id) === String(formStudentId),
-    );
+    return availableStudents.find((s) => String(s.id || s.student_id) === String(formStudentId));
   }, [availableStudents, formStudentId]);
 
   const filteredTargetClasses = useMemo(() => {
@@ -314,8 +328,8 @@ export function TransfersManagementPage() {
 
     const studentAgeGroup = String(
       selectedStudent?.currentClass?.ageGroup ||
-      selectedStudent?.currentClass?.grade ||
-      (isTeacher && teacherClass?.grade ? teacherClass.grade : '')
+        selectedStudent?.currentClass?.grade ||
+        (isTeacher && teacherClass?.grade ? teacherClass.grade : ''),
     )
       .toUpperCase()
       .replace(/[^A-Z]/g, '');
@@ -357,9 +371,7 @@ export function TransfersManagementPage() {
   }, [filteredTargetClasses, formToClassId]);
 
   const selectedTargetClass = useMemo(() => {
-    return availableClasses.find(
-      (c) => String(c.id || c.class_id) === String(formToClassId),
-    );
+    return availableClasses.find((c) => String(c.id || c.class_id) === String(formToClassId));
   }, [availableClasses, formToClassId]);
 
   // Handle Create Submit
@@ -376,7 +388,21 @@ export function TransfersManagementPage() {
 
     const effectiveDateIso = toIsoDateString(formTransferDate);
     if (!effectiveDateIso || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveDateIso)) {
-      toast.error(t('transfers.invalidTransferDate', 'Ngày hiệu lực không hợp lệ. Vui lòng nhập theo định dạng dd/mm/yyyy'));
+      toast.error(
+        t(
+          'transfers.invalidTransferDate',
+          'Ngày hiệu lực không hợp lệ. Vui lòng nhập theo định dạng dd/mm/yyyy',
+        ),
+      );
+      return;
+    }
+    const [ey, em, ed] = effectiveDateIso.split('-').map(Number);
+    if (effectiveDateIso < nextWeekMondayIso || new Date(ey, em - 1, ed).getDay() !== 1) {
+      toast.error(
+        isVi
+          ? 'Ngày hiệu lực chuyển lớp chỉ được chọn Thứ 2 từ tuần sau trở đi'
+          : 'Transfer effective date must be a Monday starting next week',
+      );
       return;
     }
 
@@ -386,37 +412,37 @@ export function TransfersManagementPage() {
         ? String(selectedStudent.currentClass.classId || selectedStudent.currentClass.id)
         : undefined;
 
-      const isAutoApproveActive = !isTeacher && formAutoApprove;
       await classesApi.createGlobalTransferRequest({
         studentId: formStudentId,
         fromClassId: currentClassId,
         toClassId: formToClassId,
         transferDate: effectiveDateIso,
-        reason: formReason.trim() || t('transfers.defaultParentWishReason', 'Chuyển theo nguyện vọng phụ huynh'),
-        autoApprove: isAutoApproveActive,
+        reason:
+          formReason.trim() ||
+          t('transfers.defaultParentWishReason', 'Chuyển theo nguyện vọng phụ huynh'),
+        autoApprove: false,
       });
 
-      if (isAutoApproveActive) {
-        toast.success(
-          t('transfers.transferSuccessBghDirect', 'BGH đã điều chuyển học sinh {{name}} sang lớp mới thành công!', {
-            name: selectedStudent?.fullName || '',
-          }),
-        );
-      } else {
-        toast.success(
-          isTeacher
-            ? t('transfers.transferSuccessPending', 'Đã gửi yêu cầu chuyển lớp cho học sinh {{name}} thành công (chờ BGH xét duyệt)!', {
+      toast.success(
+        isTeacher
+          ? t(
+              'transfers.transferSuccessPending',
+              'Đã gửi yêu cầu chuyển lớp cho học sinh {{name}} thành công (chờ BGH xét duyệt)!',
+              {
                 name: selectedStudent?.fullName || '',
-              })
-            : t('transfers.createSuccess', 'Đã tạo yêu cầu chuyển lớp thành công!'),
-        );
-      }
+              },
+            )
+          : t('transfers.createSuccess', 'Đã tạo yêu cầu chuyển lớp thành công!'),
+      );
       setIsCreateDrawerOpen(false);
       setFormReason('');
       setFormToClassId('');
       loadData();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || t('transfers.createTransferFailed', 'Lỗi khi tạo yêu cầu chuyển lớp');
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        t('transfers.createTransferFailed', 'Lỗi khi tạo yêu cầu chuyển lớp');
       toast.error(msg);
     } finally {
       setIsSubmittingCreate(false);
@@ -429,10 +455,19 @@ export function TransfersManagementPage() {
       await classesApi.updateGlobalTransferStatus(transfer.id, {
         status: 'APPROVED',
       });
-      toast.success(t('transfers.approveSuccessWithName', 'Đã phê duyệt yêu cầu chuyển lớp của học sinh {{name}}!', { name: transfer.studentName }));
+      toast.success(
+        t(
+          'transfers.approveSuccessWithName',
+          'Đã phê duyệt yêu cầu chuyển lớp của học sinh {{name}}!',
+          { name: transfer.studentName },
+        ),
+      );
       loadData();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || t('transfers.approveFailed', 'Lỗi khi phê duyệt');
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        t('transfers.approveFailed', 'Lỗi khi phê duyệt');
       toast.error(msg);
     } finally {
       setIsUpdatingStatus(false);
@@ -446,12 +481,21 @@ export function TransfersManagementPage() {
       await classesApi.rejectTransfer(transferToReject.id, {
         rejectedReason: rejectReason.trim(),
       });
-      toast.success(t('transfers.rejectSuccessWithName', 'Đã từ chối yêu cầu chuyển lớp của học sinh {{name}}.', { name: transferToReject.studentName }));
+      toast.success(
+        t(
+          'transfers.rejectSuccessWithName',
+          'Đã từ chối yêu cầu chuyển lớp của học sinh {{name}}.',
+          { name: transferToReject.studentName },
+        ),
+      );
       setTransferToReject(null);
       setRejectReason('');
       loadData();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || t('transfers.rejectFailed', 'Lỗi khi từ chối');
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        t('transfers.rejectFailed', 'Lỗi khi từ chối');
       toast.error(msg);
     } finally {
       setIsUpdatingStatus(false);
@@ -463,11 +507,18 @@ export function TransfersManagementPage() {
     try {
       setIsUpdatingStatus(true);
       await classesApi.cancelTransfer(transferToCancel.id);
-      toast.success(t('transfers.cancelSuccessWithName', 'Đã hủy yêu cầu chuyển lớp của học sinh {{name}}.', { name: transferToCancel.studentName }));
+      toast.success(
+        t('transfers.cancelSuccessWithName', 'Đã hủy yêu cầu chuyển lớp của học sinh {{name}}.', {
+          name: transferToCancel.studentName,
+        }),
+      );
       setTransferToCancel(null);
       loadData();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || t('transfers.cancelFailed', 'Lỗi khi hủy yêu cầu');
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        t('transfers.cancelFailed', 'Lỗi khi hủy yêu cầu');
       toast.error(msg);
     } finally {
       setIsUpdatingStatus(false);
@@ -489,9 +540,23 @@ export function TransfersManagementPage() {
         if (i.fromClassSchoolYearId && String(i.fromClassSchoolYearId) === yearIdStr) return true;
         if (i.toClassSchoolYearId && String(i.toClassSchoolYearId) === yearIdStr) return true;
 
-        if (i.fromClassSchoolYear && (i.fromClassSchoolYear === yearName || (yearRange && i.fromClassSchoolYear.includes(yearRange)))) return true;
-        if (i.toClassSchoolYear && (i.toClassSchoolYear === yearName || (yearRange && i.toClassSchoolYear.includes(yearRange)))) return true;
-        if (i.schoolYearName && (i.schoolYearName === yearName || (yearRange && i.schoolYearName.includes(yearRange)))) return true;
+        if (
+          i.fromClassSchoolYear &&
+          (i.fromClassSchoolYear === yearName ||
+            (yearRange && i.fromClassSchoolYear.includes(yearRange)))
+        )
+          return true;
+        if (
+          i.toClassSchoolYear &&
+          (i.toClassSchoolYear === yearName ||
+            (yearRange && i.toClassSchoolYear.includes(yearRange)))
+        )
+          return true;
+        if (
+          i.schoolYearName &&
+          (i.schoolYearName === yearName || (yearRange && i.schoolYearName.includes(yearRange)))
+        )
+          return true;
 
         // If transfer item has no year info at all, include only if selectedYear is active
         if (!i.schoolYearId && !i.fromClassSchoolYear && !i.toClassSchoolYear) {
@@ -544,7 +609,10 @@ export function TransfersManagementPage() {
             {t('transfers.title', 'Chuyển lớp')}
           </h1>
           <p className="text-[13px] text-muted-foreground font-normal">
-            {t('transfers.subtitle', 'Xem xét, đối chiếu hồ sơ và xử lý các yêu cầu điều chuyển học sinh giữa các lớp')}
+            {t(
+              'transfers.subtitle',
+              'Xem xét, đối chiếu hồ sơ và xử lý các yêu cầu điều chuyển học sinh giữa các lớp',
+            )}
           </p>
         </div>
 
@@ -709,21 +777,33 @@ export function TransfersManagementPage() {
           {/* Table Header */}
           <thead>
             <tr className="h-10 border-b border-border bg-muted/30 text-[13px] font-medium text-foreground">
-              <th className="px-3 min-w-[200px] font-medium">{t('transfers.colStudent', 'Học sinh')}</th>
+              <th className="px-3 min-w-[200px] font-medium">
+                {t('transfers.colStudent', 'Học sinh')}
+              </th>
               {visibleColumns.fromClass && (
-                <th className="px-3 min-w-[130px] font-medium">{t('transfers.colFromClass', 'Lớp hiện tại')}</th>
+                <th className="px-3 min-w-[130px] font-medium">
+                  {t('transfers.colFromClass', 'Lớp hiện tại')}
+                </th>
               )}
               {visibleColumns.toClass && (
-                <th className="px-3 min-w-[130px] font-medium">{t('transfers.colToClass', 'Lớp chuyển đến')}</th>
+                <th className="px-3 min-w-[130px] font-medium">
+                  {t('transfers.colToClass', 'Lớp chuyển đến')}
+                </th>
               )}
               {visibleColumns.reason && (
-                <th className="px-3 min-w-[220px] font-medium">{t('transfers.colReason', 'Lý do chuyển')}</th>
+                <th className="px-3 min-w-[220px] font-medium">
+                  {t('transfers.colReason', 'Lý do chuyển')}
+                </th>
               )}
               {visibleColumns.transferDate && (
-                <th className="px-3 min-w-[120px] font-medium">{t('transfers.colTransferDate', 'Ngày hiệu lực')}</th>
+                <th className="px-3 min-w-[120px] font-medium">
+                  {t('transfers.colTransferDate', 'Ngày hiệu lực')}
+                </th>
               )}
               {visibleColumns.status && (
-                <th className="px-3 min-w-[110px] font-medium">{t('transfers.colStatus', 'Trạng thái')}</th>
+                <th className="px-3 min-w-[110px] font-medium">
+                  {t('transfers.colStatus', 'Trạng thái')}
+                </th>
               )}
               {visibleColumns.actions && (
                 <th className="px-3 min-w-[80px] w-[80px] text-right font-medium whitespace-nowrap">
@@ -748,29 +828,43 @@ export function TransfersManagementPage() {
                     </div>
                   </td>
                   {visibleColumns.fromClass && (
-                    <td className="px-3"><div className="h-3.5 w-20 bg-muted/50 rounded-none" /></td>
+                    <td className="px-3">
+                      <div className="h-3.5 w-20 bg-muted/50 rounded-none" />
+                    </td>
                   )}
                   {visibleColumns.toClass && (
-                    <td className="px-3"><div className="h-3.5 w-20 bg-muted/50 rounded-none" /></td>
+                    <td className="px-3">
+                      <div className="h-3.5 w-20 bg-muted/50 rounded-none" />
+                    </td>
                   )}
                   {visibleColumns.reason && (
-                    <td className="px-3"><div className="h-3.5 w-32 bg-muted/50 rounded-none" /></td>
+                    <td className="px-3">
+                      <div className="h-3.5 w-32 bg-muted/50 rounded-none" />
+                    </td>
                   )}
                   {visibleColumns.transferDate && (
-                    <td className="px-3"><div className="h-3.5 w-20 bg-muted/50 rounded-none" /></td>
+                    <td className="px-3">
+                      <div className="h-3.5 w-20 bg-muted/50 rounded-none" />
+                    </td>
                   )}
                   {visibleColumns.status && (
-                    <td className="px-3"><div className="h-5 w-20 bg-muted/50 rounded-none" /></td>
+                    <td className="px-3">
+                      <div className="h-5 w-20 bg-muted/50 rounded-none" />
+                    </td>
                   )}
                   {visibleColumns.actions && (
-                    <td className="px-3 text-right"><div className="size-7 bg-muted/40 ml-auto rounded-none" /></td>
+                    <td className="px-3 text-right">
+                      <div className="size-7 bg-muted/40 ml-auto rounded-none" />
+                    </td>
                   )}
                 </tr>
               ))
             ) : paginatedItems.length === 0 ? (
               <tr>
                 <td colSpan={7} className="py-12 text-center text-muted-foreground rounded-none">
-                  <p className="text-[14px]">{t('transfers.emptyList', 'Không tìm thấy yêu cầu chuyển lớp nào phù hợp.')}</p>
+                  <p className="text-[14px]">
+                    {t('transfers.emptyList', 'Không tìm thấy yêu cầu chuyển lớp nào phù hợp.')}
+                  </p>
                 </td>
               </tr>
             ) : (
@@ -996,11 +1090,18 @@ export function TransfersManagementPage() {
               <div className="flex flex-col gap-1.5">
                 <h2 className="text-[19px] font-semibold text-foreground tracking-tight">
                   {t('transfers.createDrawerTitleTeacher', 'Tạo yêu cầu chuyển lớp')}
+                  {isTeacher && teacherClass?.name ? ` — ${teacherClass.name}` : ''}
                 </h2>
                 <p className="text-[12.5px] text-muted-foreground font-normal leading-relaxed">
                   {isTeacher
-                    ? t('transfers.createDrawerSubTeacher', 'Khởi tạo đề xuất chuyển học sinh sang lớp mới để Ban Giám Hiệu xét duyệt')
-                    : t('transfers.createDrawerSubBgh', 'Điều phối và chuyển học sinh giữa các lớp học trong năm học hiện tại')}
+                    ? t(
+                        'transfers.createDrawerSubTeacher',
+                        'Khởi tạo đề xuất chuyển học sinh sang lớp mới để Ban Giám Hiệu xét duyệt',
+                      )
+                    : t(
+                        'transfers.createDrawerSubBgh',
+                        'Điều phối và chuyển học sinh giữa các lớp học trong năm học hiện tại',
+                      )}
                 </p>
               </div>
               <button
@@ -1016,15 +1117,21 @@ export function TransfersManagementPage() {
             {isLoadingFormOptions ? (
               <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-muted-foreground text-[13px]">
                 <div className="size-6 border-2 border-primary border-t-transparent animate-spin rounded-full" />
-                <span>{t('transfers.loadingOptions', 'Đang tải danh sách học sinh và lớp học...')}</span>
+                <span>
+                  {t('transfers.loadingOptions', 'Đang tải danh sách học sinh và lớp học...')}
+                </span>
               </div>
             ) : (
               <form onSubmit={handleCreateTransferSubmit} className="flex-1 flex flex-col min-h-0">
                 <div className="flex-1 overflow-y-auto px-7 py-7 space-y-6">
                   {/* Field 1: Chọn học sinh chuyển lớp */}
                   <div className="space-y-2">
-                    <Label htmlFor="studentSelect" className="text-[12.5px] font-medium text-foreground">
-                      {t('transfers.studentToTransferLabel', 'Học sinh chuyển lớp')} <span className="text-destructive">*</span>
+                    <Label
+                      htmlFor="studentSelect"
+                      className="text-[12.5px] font-medium text-foreground"
+                    >
+                      {t('transfers.studentToTransferLabel', 'Học sinh chuyển lớp')}{' '}
+                      <span className="text-destructive">*</span>
                     </Label>
 
                     {/* BGH Only: Filter by Class */}
@@ -1039,7 +1146,13 @@ export function TransfersManagementPage() {
                           }}
                           className="w-full h-9 px-3 bg-background border border-border rounded-none text-[12.5px] text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer mb-2"
                         >
-                          <option value="ALL">{t('transfers.allClassesWithCount', 'Tất cả các lớp ({{count}} học sinh)', { count: availableStudents.length })}</option>
+                          <option value="ALL">
+                            {t(
+                              'transfers.allClassesWithCount',
+                              'Tất cả các lớp ({{count}} học sinh)',
+                              { count: availableStudents.length },
+                            )}
+                          </option>
                           {availableClasses.map((c) => (
                             <option key={c.id || c.class_id} value={c.id || c.class_id}>
                               {c.name} {c.room ? `(${c.room})` : ''}
@@ -1062,9 +1175,9 @@ export function TransfersManagementPage() {
                       required
                     >
                       <option value="">
-                        {isTeacher
-                          ? t('transfers.selectStudentClassPrompt', '-- Chọn học sinh lớp {{className}} ({{count}} học sinh) --', { className: teacherClass?.name || '', count: availableStudents.length })
-                          : t('transfers.selectStudentPrompt', '-- Chọn học sinh cần chuyển ({{count}} học sinh) --', { count: filteredAvailableStudents.length })}
+                        {isVi
+                          ? `-- Chọn học sinh (${isTeacher ? availableStudents.length : filteredAvailableStudents.length} học sinh) --`
+                          : `-- Select student (${isTeacher ? availableStudents.length : filteredAvailableStudents.length} students) --`}
                       </option>
                       {filteredAvailableStudents.map((s) => {
                         const sId = String(s.id || s.student_id);
@@ -1072,9 +1185,15 @@ export function TransfersManagementPage() {
                           pendingStudentIds.has(sId) ||
                           pendingStudentIds.has(String(s.studentCode || '')) ||
                           pendingStudentIds.has(String(s.student_code || ''));
+                        const showClassInOption =
+                          !isTeacher && drawerClassFilter === 'ALL' && s.currentClass?.className;
                         return (
                           <option key={sId} value={sId} disabled={hasPending}>
-                            {s.studentCode || s.student_code} · {s.fullName || s.full_name} {s.currentClass?.className ? `(${s.currentClass.className})` : ''} {hasPending ? t('transfers.pendingApprovalFlag', '— [Đang chờ duyệt]') : ''}
+                            {s.studentCode || s.student_code} · {s.fullName || s.full_name}
+                            {showClassInOption ? ` (${s.currentClass.className})` : ''}
+                            {hasPending
+                              ? ` ${t('transfers.pendingApprovalFlag', '— [Đang chờ duyệt]')}`
+                              : ''}
                           </option>
                         );
                       })}
@@ -1111,26 +1230,21 @@ export function TransfersManagementPage() {
                             </div>
                             <span className="text-[12px] text-muted-foreground truncate font-normal">
                               {t('transfers.currentClassDetail', 'Lớp hiện tại: {{className}}', {
-                                className: selectedStudent.currentClass?.className || teacherClass?.name || t('classes.unassigned', 'Chưa phân lớp'),
+                                className:
+                                  selectedStudent.currentClass?.className ||
+                                  teacherClass?.name ||
+                                  t('classes.unassigned', 'Chưa phân lớp'),
                               })}
-                              {selectedStudent.gender && t('transfers.genderDetail', ' · Giới tính: {{gender}}', {
-                                gender: selectedStudent.gender === 'FEMALE' ? t('transfers.genderFemale', 'Nữ') : t('transfers.genderMale', 'Nam'),
-                              })}
+                              {selectedStudent.gender &&
+                                t('transfers.genderDetail', ' · Giới tính: {{gender}}', {
+                                  gender:
+                                    selectedStudent.gender === 'FEMALE'
+                                      ? t('transfers.genderFemale', 'Nữ')
+                                      : t('transfers.genderMale', 'Nam'),
+                                })}
                             </span>
                           </div>
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFormStudentId('');
-                            setFormToClassId('');
-                          }}
-                          className="text-[12px] text-muted-foreground hover:text-destructive cursor-pointer px-2 py-1 shrink-0 font-normal hover:underline"
-                          title={t('transfers.unselectStudentTooltip', 'Bỏ chọn học sinh')}
-                        >
-                          {t('transfers.unselectStudent', 'Bỏ chọn')}
-                        </button>
                       </div>
                     )}
                   </div>
@@ -1138,7 +1252,8 @@ export function TransfersManagementPage() {
                   {/* Field 2: Lớp chuyển đến */}
                   <div className="space-y-2">
                     <Label htmlFor="toClass" className="text-[12.5px] font-medium text-foreground">
-                      {t('transfers.toClassCol', 'Lớp chuyển đến')} <span className="text-destructive">*</span>
+                      {t('transfers.toClassCol', 'Lớp chuyển đến')}{' '}
+                      <span className="text-destructive">*</span>
                     </Label>
                     <select
                       id="toClass"
@@ -1147,15 +1262,12 @@ export function TransfersManagementPage() {
                       className="w-full h-10 px-3.5 bg-background border border-border rounded-none text-[13.5px] text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer"
                       required
                     >
-                      <option value="">{t('transfers.targetClassSelectPrompt', '-- Chọn lớp học tiếp nhận --')}</option>
+                      <option value="">
+                        {t('transfers.targetClassSelectPrompt', '-- Chọn lớp học tiếp nhận --')}
+                      </option>
                       {filteredTargetClasses.map((c) => (
                         <option key={c.id || c.class_id} value={c.id || c.class_id}>
-                          {t('transfers.classCapacityFormat', '{{name}} {{room}} · {{count}}/{{capacity}} học sinh', {
-                            name: c.name,
-                            room: c.room ? `(${c.room})` : '',
-                            count: c.studentCount || 0,
-                            capacity: c.capacity || 25,
-                          })}
+                          {`${c.name} · ${c.studentCount || 0}/${c.capacity || 25} ${isVi ? 'học sinh' : 'students'}`}
                         </option>
                       ))}
                     </select>
@@ -1163,79 +1275,182 @@ export function TransfersManagementPage() {
 
                   {/* Field 3: Ngày hiệu lực chuyển lớp (dd/mm/yyyy) */}
                   <div className="space-y-2">
-                    <Label htmlFor="transferDate" className="text-[12.5px] font-medium text-foreground">
-                      {t('transfers.effectiveDateCol', 'Ngày hiệu lực chuyển lớp')} <span className="text-destructive">*</span>
+                    <Label
+                      htmlFor="transferDate"
+                      className="text-[12.5px] font-medium text-foreground"
+                    >
+                      {t('transfers.effectiveDateCol', 'Ngày hiệu lực chuyển lớp')}{' '}
+                      <span className="text-destructive">*</span>
                     </Label>
                     <div className="relative">
                       <Input
                         id="transferDate"
                         type="text"
+                        readOnly
                         placeholder="dd/mm/yyyy"
                         value={formTransferDate}
-                        onChange={(e) => setFormTransferDate(e.target.value)}
-                        className="h-10 px-3.5 pr-10 text-[13.5px] bg-background border-border rounded-none font-mono"
+                        onClick={() => setIsDatePickerOpen((prev) => !prev)}
+                        className="h-10 px-3.5 pr-10 text-[13.5px] bg-background border-border rounded-none font-mono cursor-pointer"
                         required
                       />
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center justify-center">
+                      <button
+                        type="button"
+                        onClick={() => setIsDatePickerOpen((prev) => !prev)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center justify-center cursor-pointer"
+                        title={t('transfers.selectDateFromCalendar', 'Chọn Thứ 2 từ lịch')}
+                      >
                         <HugeiconsIcon
                           icon={Calendar03Icon}
                           size={18}
-                          className="text-muted-foreground pointer-events-none"
+                          className="text-muted-foreground hover:text-foreground"
                         />
-                        <input
-                          type="date"
-                          tabIndex={-1}
-                          value={toIsoDateString(formTransferDate)}
-                          onChange={(e) => {
-                            if (e.target.value) {
-                              setFormTransferDate(toDmyString(e.target.value));
-                            }
-                          }}
-                          className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                          title={t('transfers.selectDateFromCalendar', 'Chọn ngày từ lịch')}
-                        />
-                      </div>
+                      </button>
+
+                      {isDatePickerOpen &&
+                        (() => {
+                          const { year, month } = pickerMonth;
+                          const firstDay = new Date(year, month, 1);
+                          const daysInMonth = new Date(year, month + 1, 0).getDate();
+                          const startWeekday = firstDay.getDay(); // 0=Sun..6=Sat
+                          const cells = [];
+                          for (let i = 0; i < startWeekday; i++) cells.push(null);
+                          for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+                          const monthLabel = isVi
+                            ? `Tháng ${month + 1}/${year}`
+                            : `Month ${month + 1}/${year}`;
+                          const selectedIso = toIsoDateString(formTransferDate);
+                          const now = new Date();
+                          const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+                          return (
+                            <div className="absolute right-0 top-11 z-50 w-72 bg-card border border-border shadow-xl p-3 rounded-none select-none">
+                              <div className="flex items-center justify-between mb-2">
+                                <span className="text-[13px] font-semibold text-foreground">
+                                  {monthLabel}
+                                </span>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPickerMonth((p) =>
+                                        p.month === 0
+                                          ? { year: p.year - 1, month: 11 }
+                                          : { year: p.year, month: p.month - 1 },
+                                      );
+                                    }}
+                                    className="px-2 py-0.5 text-xs border border-border hover:bg-muted cursor-pointer"
+                                  >
+                                    ↑
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPickerMonth((p) =>
+                                        p.month === 11
+                                          ? { year: p.year + 1, month: 0 }
+                                          : { year: p.year, month: p.month + 1 },
+                                      );
+                                    }}
+                                    className="px-2 py-0.5 text-xs border border-border hover:bg-muted cursor-pointer"
+                                  >
+                                    ↓
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-muted-foreground mb-1">
+                                <span>CN</span>
+                                <span className="text-primary font-semibold">T2</span>
+                                <span>T3</span>
+                                <span>T4</span>
+                                <span>T5</span>
+                                <span>T6</span>
+                                <span>T7</span>
+                              </div>
+
+                              <div className="grid grid-cols-7 gap-1 text-center text-[12px]">
+                                {cells.map((dayNum, idx) => {
+                                  if (!dayNum) return <span key={`empty-${idx}`} />;
+                                  const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                  const isMonday = new Date(year, month, dayNum).getDay() === 1;
+                                  const isEnabled = isMonday && iso >= nextWeekMondayIso;
+                                  const isSelected = iso === selectedIso;
+                                  const isToday = iso === todayIso;
+
+                                  return (
+                                    <button
+                                      key={iso}
+                                      type="button"
+                                      disabled={!isEnabled}
+                                      title={
+                                        isToday
+                                          ? `${isVi ? 'Hôm nay' : 'Today'} (${toDmyString(todayIso)})`
+                                          : undefined
+                                      }
+                                      onClick={() => {
+                                        setFormTransferDate(toDmyString(iso));
+                                        setIsDatePickerOpen(false);
+                                      }}
+                                      className={cn(
+                                        'h-7 w-full flex items-center justify-center font-mono text-[12px] transition-colors',
+                                        isSelected
+                                          ? 'bg-primary text-white font-semibold cursor-pointer'
+                                          : isEnabled
+                                            ? 'bg-blue-50 text-primary border border-blue-200 hover:bg-primary hover:text-white font-semibold cursor-pointer'
+                                            : isToday
+                                              ? 'border border-slate-400 text-foreground/70 font-medium cursor-not-allowed'
+                                              : 'text-muted-foreground/35 cursor-not-allowed',
+                                      )}
+                                    >
+                                      {dayNum}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              <div className="mt-2 pt-2 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground">
+                                <span>
+                                  {isVi
+                                    ? 'Chuyển lớp chỉ áp dụng vào Thứ Hai'
+                                    : 'Transfers only take effect on Mondays'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setIsDatePickerOpen(false)}
+                                  className="text-primary hover:underline cursor-pointer"
+                                >
+                                  {t('common.close', 'Đóng')}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })()}
                     </div>
                   </div>
 
                   {/* Field 4: Lý do chuyển lớp */}
                   <div className="space-y-2">
-                    <Label htmlFor="transferReason" className="text-[12.5px] font-medium text-foreground">
-                      {t('transfers.transferReasonPrompt', 'Lý do chuyển lớp')} <span className="text-destructive">*</span>
+                    <Label
+                      htmlFor="transferReason"
+                      className="text-[12.5px] font-medium text-foreground"
+                    >
+                      {t('transfers.transferReasonPrompt', 'Lý do chuyển lớp')}{' '}
+                      <span className="text-destructive">*</span>
                     </Label>
                     <textarea
                       id="transferReason"
                       value={formReason}
                       onChange={(e) => setFormReason(e.target.value)}
-                      placeholder={t('transfers.transferReasonInputPlaceholder', 'Nhập lý do chuyển lớp (VD: Nguyện vọng phụ huynh, sắp xếp sĩ số phòng học, chuyển theo độ tuổi...)')}
+                      placeholder={t(
+                        'transfers.transferReasonInputPlaceholder',
+                        'Nhập lý do chuyển lớp (VD: Nguyện vọng phụ huynh, sắp xếp sĩ số phòng học, chuyển theo độ tuổi...)',
+                      )}
                       rows={4}
                       className="w-full min-h-[110px] p-3 text-[13.5px] bg-background border border-border rounded-none outline-none focus:border-primary resize-none text-foreground placeholder:text-muted-foreground/60 leading-relaxed"
                       required
                     />
                   </div>
-
-                  {/* BGH Privilege Checkbox (ONLY for BGH) */}
-                  {!isTeacher && (
-                    <div className="p-3.5 border border-border bg-muted/20 flex items-start gap-3 mt-1">
-                      <input
-                        type="checkbox"
-                        id="autoApproveToggle"
-                        checked={formAutoApprove}
-                        onChange={(e) => setFormAutoApprove(e.target.checked)}
-                        className="size-4 mt-0.5 rounded-none accent-[#1447e6] cursor-pointer"
-                      />
-                      <label htmlFor="autoApproveToggle" className="cursor-pointer select-none text-[12.5px]">
-                        <span className="font-semibold text-foreground block">
-                          {t('transfers.autoApproveCheckbox', 'Phê duyệt & Điều chuyển ngay vào lớp mới')}
-                        </span>
-                        <span className="text-muted-foreground text-[12px] block mt-1 leading-relaxed">
-                          {formAutoApprove
-                            ? t('transfers.autoApproveSubBgh', 'Học sinh sẽ được chuyển lớp ngay lập tức và lưu ở trạng thái Đã duyệt.')
-                            : t('transfers.autoApproveSubTeacher', 'Yêu cầu sẽ được tạo ở trạng thái Chờ duyệt.')}
-                        </span>
-                      </label>
-                    </div>
-                  )}
                 </div>
 
                 {/* Sticky Drawer Footer */}
@@ -1258,9 +1473,7 @@ export function TransfersManagementPage() {
                       ? t('transfers.btnSending', 'Đang gửi...')
                       : isTeacher
                         ? t('transfers.btnSubmitTransferTeacher', 'Gửi yêu cầu chuyển lớp')
-                        : formAutoApprove
-                          ? t('transfers.btnSubmitTransferDirect', 'Phê duyệt & Điều chuyển ngay')
-                          : t('transfers.btnSubmitTransferPending', 'Tạo yêu cầu (Chờ duyệt)')}
+                        : t('transfers.btnSubmitTransfer', 'Tạo yêu cầu chuyển lớp')}
                   </Button>
                 </div>
               </form>
@@ -1268,8 +1481,6 @@ export function TransfersManagementPage() {
           </div>
         </div>
       )}
-
-
 
       {/* Reject Modal */}
       {transferToReject && (
@@ -1283,19 +1494,23 @@ export function TransfersManagementPage() {
                 {t('transfers.confirmRejectDesc', {
                   name: transferToReject.studentName,
                   code: transferToReject.studentCode,
-                  defaultValue: `Xác nhận từ chối yêu cầu chuyển lớp của học sinh ${transferToReject.studentName} (Mã HS: ${transferToReject.studentCode})`
+                  defaultValue: `Xác nhận từ chối yêu cầu chuyển lớp của học sinh ${transferToReject.studentName} (Mã HS: ${transferToReject.studentCode})`,
                 })}
               </p>
             </div>
 
             <div className="space-y-1.5">
               <label className="text-[12px] font-medium text-foreground">
-                {t('transfers.rejectReasonLabel', 'Lý do từ chối')} <span className="text-destructive">*</span>
+                {t('transfers.rejectReasonLabel', 'Lý do từ chối')}{' '}
+                <span className="text-destructive">*</span>
               </label>
               <textarea
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
-                placeholder={t('transfers.rejectReasonPlaceholder', 'Nhập lý do từ chối (VD: Sĩ số lớp tiếp nhận đã quá tải, không đúng độ tuổi...)')}
+                placeholder={t(
+                  'transfers.rejectReasonPlaceholder',
+                  'Nhập lý do từ chối (VD: Sĩ số lớp tiếp nhận đã quá tải, không đúng độ tuổi...)',
+                )}
                 rows={3}
                 className="w-full p-2.5 text-[13px] bg-background border border-border rounded-none outline-none focus:border-primary resize-none"
               />
@@ -1320,7 +1535,9 @@ export function TransfersManagementPage() {
                 onClick={handleConfirmReject}
                 className="h-8 px-4 rounded-none bg-destructive hover:bg-destructive/90 text-white text-[13px] font-medium shadow-none cursor-pointer disabled:opacity-40"
               >
-                {isUpdatingStatus ? t('common.saving', 'Đang lưu...') : t('transfers.rejectAction', 'Xác nhận từ chối')}
+                {isUpdatingStatus
+                  ? t('common.saving', 'Đang lưu...')
+                  : t('transfers.rejectAction', 'Xác nhận từ chối')}
               </Button>
             </div>
           </div>
@@ -1339,7 +1556,7 @@ export function TransfersManagementPage() {
                 {t('transfers.confirmCancelDesc', {
                   name: transferToCancel.studentName,
                   code: transferToCancel.studentCode,
-                  defaultValue: `Bạn có chắc chắn muốn hủy yêu cầu chuyển lớp của học sinh ${transferToCancel.studentName} (Mã HS: ${transferToCancel.studentCode}) không? Sau khi hủy, yêu cầu sẽ không được gửi tới Ban Giám Hiệu.`
+                  defaultValue: `Bạn có chắc chắn muốn hủy yêu cầu chuyển lớp của học sinh ${transferToCancel.studentName} (Mã HS: ${transferToCancel.studentCode}) không? Sau khi hủy, yêu cầu sẽ không được gửi tới Ban Giám Hiệu.`,
                 })}
               </p>
             </div>
@@ -1360,7 +1577,9 @@ export function TransfersManagementPage() {
                 onClick={handleConfirmCancel}
                 className="h-8 px-4 rounded-none bg-destructive hover:bg-destructive/90 text-white text-[13px] font-medium shadow-none cursor-pointer disabled:opacity-40"
               >
-                {isUpdatingStatus ? t('common.saving', 'Đang hủy...') : t('transfers.cancelAction', 'Xác nhận hủy')}
+                {isUpdatingStatus
+                  ? t('common.saving', 'Đang hủy...')
+                  : t('transfers.cancelAction', 'Xác nhận hủy')}
               </Button>
             </div>
           </div>

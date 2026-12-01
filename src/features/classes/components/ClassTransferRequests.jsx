@@ -75,7 +75,10 @@ export function ClassTransferRequests({ currentClass }) {
       );
       loadData();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || t('classes.approveTransferError', 'Lỗi khi phê duyệt');
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        t('classes.approveTransferError', 'Lỗi khi phê duyệt');
       toast.error(msg);
     } finally {
       setIsUpdatingStatus(false);
@@ -90,14 +93,15 @@ export function ClassTransferRequests({ currentClass }) {
         status: 'REJECTED',
         rejectedReason: rejectReason.trim(),
       });
-      toast.success(
-        t('classes.rejectTransferSuccess', 'Đã từ chối yêu cầu chuyển lớp.'),
-      );
+      toast.success(t('classes.rejectTransferSuccess', 'Đã từ chối yêu cầu chuyển lớp.'));
       setTransferToReject(null);
       setRejectReason('');
       loadData();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || t('classes.rejectTransferError', 'Lỗi khi từ chối');
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        t('classes.rejectTransferError', 'Lỗi khi từ chối');
       toast.error(msg);
     } finally {
       setIsUpdatingStatus(false);
@@ -157,10 +161,30 @@ export function ClassTransferRequests({ currentClass }) {
               {/* Status filter tabs */}
               <div className="flex items-center gap-1 pt-2 sm:pt-0">
                 {[
-                  { key: 'ALL', label: t('classes.filterAllTransfers', 'Tất cả ({{count}})', { count: summary.total }) },
-                  { key: 'PENDING', label: t('classes.filterPendingTransfers', 'Chờ duyệt ({{count}})', { count: summary.pending }) },
-                  { key: 'APPROVED', label: t('classes.filterApprovedTransfers', 'Đã duyệt ({{count}})', { count: summary.approved }) },
-                  { key: 'REJECTED', label: t('classes.filterRejectedTransfers', 'Từ chối ({{count}})', { count: summary.rejected }) },
+                  {
+                    key: 'ALL',
+                    label: t('classes.filterAllTransfers', 'Tất cả ({{count}})', {
+                      count: summary.total,
+                    }),
+                  },
+                  {
+                    key: 'PENDING',
+                    label: t('classes.filterPendingTransfers', 'Chờ duyệt ({{count}})', {
+                      count: summary.pending,
+                    }),
+                  },
+                  {
+                    key: 'APPROVED',
+                    label: t('classes.filterApprovedTransfers', 'Đã duyệt ({{count}})', {
+                      count: summary.approved,
+                    }),
+                  },
+                  {
+                    key: 'REJECTED',
+                    label: t('classes.filterRejectedTransfers', 'Từ chối ({{count}})', {
+                      count: summary.rejected,
+                    }),
+                  },
                 ].map((tab) => (
                   <button
                     key={tab.key}
@@ -200,7 +224,9 @@ export function ClassTransferRequests({ currentClass }) {
               <table className="w-full text-left border-collapse min-w-[800px]">
                 <thead>
                   <tr className="h-10 border-b border-border bg-muted/30 text-[13px] font-medium text-foreground">
-                    <th className="px-3 w-[50px] text-center font-medium">{t('classes.colIndex', 'STT')}</th>
+                    <th className="px-3 w-[50px] text-center font-medium">
+                      {t('classes.colIndex', 'STT')}
+                    </th>
                     <th className="px-3 min-w-[220px] font-medium">
                       {t('student.colStudent', 'Học sinh')}
                     </th>
@@ -222,7 +248,9 @@ export function ClassTransferRequests({ currentClass }) {
                   {isLoading ? (
                     Array.from({ length: 3 }).map((_, idx) => (
                       <tr key={idx} className="h-[72px] animate-pulse">
-                        <td className="px-3 text-center"><div className="h-3 w-6 bg-muted/40 mx-auto" /></td>
+                        <td className="px-3 text-center">
+                          <div className="h-3 w-6 bg-muted/40 mx-auto" />
+                        </td>
                         <td className="px-3">
                           <div className="flex items-center gap-3">
                             <div className="size-8 bg-muted/60 rounded-none shrink-0" />
@@ -232,15 +260,26 @@ export function ClassTransferRequests({ currentClass }) {
                             </div>
                           </div>
                         </td>
-                        <td className="px-3"><div className="h-3.5 w-32 bg-muted/50" /></td>
-                        <td className="px-3"><div className="h-3.5 w-24 bg-muted/50" /></td>
-                        <td className="px-3"><div className="h-5 w-20 bg-muted/50" /></td>
-                        <td className="px-3 text-right"><div className="size-7 bg-muted/40 ml-auto" /></td>
+                        <td className="px-3">
+                          <div className="h-3.5 w-32 bg-muted/50" />
+                        </td>
+                        <td className="px-3">
+                          <div className="h-3.5 w-24 bg-muted/50" />
+                        </td>
+                        <td className="px-3">
+                          <div className="h-5 w-20 bg-muted/50" />
+                        </td>
+                        <td className="px-3 text-right">
+                          <div className="size-7 bg-muted/40 ml-auto" />
+                        </td>
                       </tr>
                     ))
                   ) : items.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-12 text-center text-muted-foreground text-[13px]">
+                      <td
+                        colSpan={6}
+                        className="py-12 text-center text-muted-foreground text-[13px]"
+                      >
                         {searchQuery.trim()
                           ? t('classes.noMatchingStudent', 'Không tìm thấy học sinh nào phù hợp.')
                           : t('classes.noTransfersFound', 'Không có yêu cầu chuyển lớp nào.')}
@@ -250,7 +289,9 @@ export function ClassTransferRequests({ currentClass }) {
                     items.map((transfer, index) => {
                       const isOutbound = transfer.direction === 'OUT';
                       const dateStr = transfer.transferDate
-                        ? new Date(transfer.transferDate).toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN')
+                        ? new Date(transfer.transferDate).toLocaleDateString(
+                            i18n.language === 'en' ? 'en-US' : 'vi-VN',
+                          )
                         : '—';
 
                       return (
@@ -295,11 +336,27 @@ export function ClassTransferRequests({ currentClass }) {
                           {/* Route */}
                           <td className="px-3">
                             <div className="flex items-center gap-2 text-[14px]">
-                              <span className={cn('truncate', isOutbound ? 'text-foreground font-medium' : 'text-muted-foreground')}>
+                              <span
+                                className={cn(
+                                  'truncate',
+                                  isOutbound
+                                    ? 'text-foreground font-medium'
+                                    : 'text-muted-foreground',
+                                )}
+                              >
                                 {transfer.fromClassName}
                               </span>
-                              <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground shrink-0" />
-                              <span className={cn('truncate', !isOutbound ? 'text-primary font-medium' : 'text-foreground')}>
+                              <HugeiconsIcon
+                                icon={ArrowRight01Icon}
+                                size={14}
+                                className="text-muted-foreground shrink-0"
+                              />
+                              <span
+                                className={cn(
+                                  'truncate',
+                                  !isOutbound ? 'text-primary font-medium' : 'text-foreground',
+                                )}
+                              >
                                 {transfer.toClassName}
                               </span>
                             </div>
@@ -366,7 +423,9 @@ export function ClassTransferRequests({ currentClass }) {
                               </DropdownMenu>
                             ) : (
                               <span className="text-[12px] text-muted-foreground font-normal pr-2">
-                                {transfer.status === 'APPROVED' ? t('common.completed', 'Hoàn tất') : t('common.closed', 'Đã đóng')}
+                                {transfer.status === 'APPROVED'
+                                  ? t('common.completed', 'Hoàn tất')
+                                  : t('common.closed', 'Đã đóng')}
                               </span>
                             )}
                           </td>
@@ -437,7 +496,10 @@ export function ClassTransferRequests({ currentClass }) {
                 rows={3}
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
-                placeholder={t('classes.rejectReasonPlaceholder', 'Ví dụ: Lớp tiếp nhận đã đủ sĩ số quy định...')}
+                placeholder={t(
+                  'classes.rejectReasonPlaceholder',
+                  'Ví dụ: Lớp tiếp nhận đã đủ sĩ số quy định...',
+                )}
                 className="w-full p-2.5 text-[13px] bg-background border border-border rounded-none shadow-none focus:outline-none focus:border-primary placeholder:text-muted-foreground/60 resize-none text-foreground"
               />
             </div>

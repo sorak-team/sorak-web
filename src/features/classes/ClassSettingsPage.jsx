@@ -12,7 +12,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth';
-import { useClassesStore, sanitizeClassName } from './classes.store';
+import { useClassesStore, sanitizeClassName, getClassGradeLabel } from './classes.store';
 import { ClassVisual } from './components/ClassVisual';
 import { ClassHeaderNav } from './components/ClassHeaderNav';
 import { AddClassModal } from './components/AddClassModal';
@@ -27,7 +27,8 @@ import { cn } from '@/shared/lib/utils';
 export function ClassSettingsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
 
   const user = useAuthStore((state) => state.user);
   const isTeacher =
@@ -40,9 +41,7 @@ export function ClassSettingsPage() {
   const attachClass = useClassesStore((state) => state.attachClass);
   const updateClass = useClassesStore((state) => state.updateClass);
   const openDeleteModal = useClassesStore((state) => state.openDeleteModal);
-  const setActiveSettingsTab = useClassesStore(
-    (state) => state.setActiveSettingsTab,
-  );
+  const setActiveSettingsTab = useClassesStore((state) => state.setActiveSettingsTab);
   const fetchClasses = useClassesStore((state) => state.fetchClasses);
   const fetchClassById = useClassesStore((state) => state.fetchClassById);
   const isLoading = useClassesStore((state) => state.isLoading);
@@ -109,7 +108,9 @@ export function ClassSettingsPage() {
       return sanitizeClassName(c.name).toLowerCase() === cleanName.toLowerCase();
     });
     if (isNameDuplicate) {
-      toast.error(t('classes.duplicateName', `Tên lớp '${cleanName}' đã tồn tại trong năm học này!`));
+      toast.error(
+        t('classes.duplicateName', `Tên lớp '${cleanName}' đã tồn tại trong năm học này!`),
+      );
       return;
     }
 
@@ -120,7 +121,13 @@ export function ClassSettingsPage() {
         return cRoom.toLowerCase() === roomInput.trim().toLowerCase();
       });
       if (isRoomDuplicate) {
-        toast.error(t('classes.roomDuplicate', "Phòng '{{room}}' đã được xếp cho lớp khác trong năm học này!", { room: roomInput.trim() }));
+        toast.error(
+          t(
+            'classes.roomDuplicate',
+            "Phòng '{{room}}' đã được xếp cho lớp khác trong năm học này!",
+            { room: roomInput.trim() },
+          ),
+        );
         return;
       }
     }
@@ -140,15 +147,23 @@ export function ClassSettingsPage() {
       });
       toast.success(t('classes.savedSuccess', 'Đã lưu thông tin lớp học thành công!'));
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Lưu thất bại';
+      const msg = err.response?.data?.message || err.message || (isVi ? 'Lưu thất bại' : 'Save failed');
       toast.error(msg);
     }
   };
 
   const settingsSubNav = [
     { key: 'general', label: t('classes.settingsGeneral', 'Cấu hình lớp'), icon: Settings01Icon },
-    { key: 'teachers', label: t('classes.settingsTeachers', 'Phân công giáo viên'), icon: TeacherIcon },
-    { key: 'students', label: t('classes.settingsStudents', 'Phân lớp học sinh'), icon: StudentIcon },
+    {
+      key: 'teachers',
+      label: t('classes.settingsTeachers', 'Phân công giáo viên'),
+      icon: TeacherIcon,
+    },
+    {
+      key: 'students',
+      label: t('classes.settingsStudents', 'Phân lớp học sinh'),
+      icon: StudentIcon,
+    },
     { key: 'export', label: t('classes.settingsExport', 'Xuất danh sách'), icon: Download01Icon },
   ];
 
@@ -158,7 +173,6 @@ export function ClassSettingsPage() {
       data-node-id="4617:9292"
       data-name="FE-05B · Class Settings · General"
     >
-
       {/* Tab Content: General (FE-05B) */}
       {activeSettingsTab === 'general' ? (
         <>
@@ -181,7 +195,12 @@ export function ClassSettingsPage() {
               <div className="p-3 bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-300 text-[13px] flex items-center justify-between rounded-none shadow-xs">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold">{t('classes.viewOnlyMode', 'Chế độ xem:')}</span>
-                  <span>{t('classes.teacherViewOnlyDesc', 'Tài khoản Giáo viên chỉ có quyền xem thông tin cấu hình lớp. Mọi chỉnh sửa do Ban Giám Hiệu thực hiện.')}</span>
+                  <span>
+                    {t(
+                      'classes.teacherViewOnlyDesc',
+                      'Tài khoản Giáo viên chỉ có quyền xem thông tin cấu hình lớp. Mọi chỉnh sửa do Ban Giám Hiệu thực hiện.',
+                    )}
+                  </span>
                 </div>
                 <span className="text-[11px] uppercase tracking-wider font-semibold bg-amber-500/20 px-2 py-0.5 border border-amber-500/30 shrink-0">
                   {t('classes.viewOnlyBadge', 'Chỉ xem')}
@@ -213,17 +232,21 @@ export function ClassSettingsPage() {
                   {/* Tên lớp */}
                   <div className="space-y-1.5">
                     <label className="text-[13px] font-medium text-foreground">
-                      {t('classes.fieldName', 'Tên lớp')} <span className="text-destructive">*</span>
+                      {t('classes.fieldName', 'Tên lớp')}{' '}
+                      <span className="text-destructive">*</span>
                     </label>
                     <input
                       type="text"
                       disabled={isTeacher}
                       value={classNameInput}
                       onChange={(e) => setClassNameInput(e.target.value)}
-                      placeholder="VD: Nhà trẻ 1, Mầm 1, Chồi 1..."
+                      placeholder={
+                        isVi ? 'VD: Nhà trẻ 1, Mầm 1, Chồi 1...' : 'e.g. Nursery 1, Mam 1, Choi 1...'
+                      }
                       className={cn(
                         'w-full h-9 px-3 bg-background border border-border rounded-none text-[13px] text-foreground outline-none focus:outline-none focus:border-primary transition-colors',
-                        isTeacher && 'bg-muted/40 text-muted-foreground cursor-not-allowed border-border/70',
+                        isTeacher &&
+                          'bg-muted/40 text-muted-foreground cursor-not-allowed border-border/70',
                       )}
                     />
                   </div>
@@ -240,13 +263,24 @@ export function ClassSettingsPage() {
                         onChange={(e) => setGradeInput(e.target.value)}
                         className="w-full h-9 px-3 bg-muted/40 border border-border/70 rounded-none text-[13px] text-muted-foreground outline-none cursor-not-allowed select-none"
                       >
-                        <option value="nhatre">{t('classes.nursery', 'Khối Nhà trẻ (12–36 tháng)')}</option>
-                        <option value="mam">{t('classes.kindergarten3', 'Khối Mầm (3–4 tuổi)')}</option>
-                        <option value="choi">{t('classes.kindergarten4', 'Khối Chồi (4–5 tuổi)')}</option>
-                        <option value="la">{t('classes.kindergarten5', 'Khối Lá (5–6 tuổi)')}</option>
+                        <option value="nhatre">
+                          {t('classes.nursery', 'Khối Nhà trẻ (12–36 tháng)')}
+                        </option>
+                        <option value="mam">
+                          {t('classes.kindergarten3', 'Khối Mầm (3–4 tuổi)')}
+                        </option>
+                        <option value="choi">
+                          {t('classes.kindergarten4', 'Khối Chồi (4–5 tuổi)')}
+                        </option>
+                        <option value="la">
+                          {t('classes.kindergarten5', 'Khối Lá (5–6 tuổi)')}
+                        </option>
                       </select>
                       <p className="text-[11.5px] text-muted-foreground italic">
-                        {t('classes.gradeFixedNote', '* Khối lớp được cố định khi tạo lớp, không thể thay đổi')}
+                        {t(
+                          'classes.gradeFixedNote',
+                          '* Khối lớp được cố định khi tạo lớp, không thể thay đổi',
+                        )}
                       </p>
                     </div>
 
@@ -259,10 +293,11 @@ export function ClassSettingsPage() {
                         disabled={isTeacher}
                         value={roomInput}
                         onChange={(e) => setRoomInput(e.target.value)}
-                        placeholder="VD: Phòng 101, Phòng 201..."
+                        placeholder={isVi ? 'VD: Phòng 101, Phòng 201...' : 'e.g. Room 101, Room 201...'}
                         className={cn(
                           'w-full h-9 px-3 bg-background border border-border rounded-none text-[13px] text-foreground outline-none focus:outline-none focus:border-primary',
-                          isTeacher && 'bg-muted/40 text-muted-foreground cursor-not-allowed border-border/70',
+                          isTeacher &&
+                            'bg-muted/40 text-muted-foreground cursor-not-allowed border-border/70',
                         )}
                       />
                     </div>
@@ -273,7 +308,10 @@ export function ClassSettingsPage() {
               <div className="border-t border-border px-5 py-3 bg-muted/20 flex items-center justify-between">
                 <span className="text-[12px] text-muted-foreground">
                   {isTeacher
-                    ? t('classes.teacherViewOnlyNotice', 'Tài khoản giáo viên chỉ có quyền xem cấu hình lớp học.')
+                    ? t(
+                        'classes.teacherViewOnlyNotice',
+                        'Tài khoản giáo viên chỉ có quyền xem cấu hình lớp học.',
+                      )
                     : t('classes.infoHelper', 'Các thay đổi chỉ áp dụng cho lớp đang chọn.')}
                 </span>
                 {!isTeacher && (
@@ -320,7 +358,7 @@ export function ClassSettingsPage() {
                         {currentClass.name}
                       </span>
                       <span className="text-[12px] text-muted-foreground truncate">
-                        {currentClass.gradeLabel}
+                        {getClassGradeLabel(currentClass, t)}
                       </span>
                     </div>
                   </div>

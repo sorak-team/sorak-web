@@ -26,7 +26,8 @@ export function AssignTeacherDrawer({
   isSchoolYearEnded = false,
   onSuccess,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
 
   const targetClassId = propClassId || currentClass?.id;
   const targetClassName = propClassName || currentClass?.name || '';
@@ -130,7 +131,11 @@ export function AssignTeacherDrawer({
   // Selection handlers
   const handleToggleSelect = (teacherId) => {
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Không thể thay đổi phân công giáo viên.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Không thể thay đổi phân công giáo viên.'
+          : 'School year completed. Cannot change teacher allocation.',
+      );
       return;
     }
     setSelectedTeacherIds((prev) => {
@@ -139,7 +144,11 @@ export function AssignTeacherDrawer({
         next.delete(teacherId);
       } else {
         if (next.size >= maxCanAdd) {
-          toast.warning(`Lớp học chỉ có thể phân công thêm tối đa ${maxCanAdd} giáo viên (BR-38: Tối đa 3 giáo viên/lớp).`);
+          toast.warning(
+            isVi
+              ? `Lớp học chỉ có thể phân công thêm tối đa ${maxCanAdd} giáo viên (BR-38: Tối đa 3 giáo viên/lớp).`
+              : `This class can only assign up to ${maxCanAdd} more teacher(s) (max 3 teachers/class).`,
+          );
           return prev;
         }
         next.add(teacherId);
@@ -153,7 +162,11 @@ export function AssignTeacherDrawer({
 
   const handleSelectAll = () => {
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Không thể thay đổi phân công giáo viên.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Không thể thay đổi phân công giáo viên.'
+          : 'School year completed. Cannot change teacher allocation.',
+      );
       return;
     }
     if (isAllCurrentPageSelected) {
@@ -167,7 +180,11 @@ export function AssignTeacherDrawer({
         const next = new Set(prev);
         for (const s of pagedTeachers) {
           if (next.size >= maxCanAdd) {
-            toast.warning(`Lớp học chỉ có thể phân công thêm tối đa ${maxCanAdd} giáo viên (BR-38: Tối đa 3 giáo viên/lớp).`);
+            toast.warning(
+              isVi
+                ? `Lớp học chỉ có thể phân công thêm tối đa ${maxCanAdd} giáo viên (BR-38: Tối đa 3 giáo viên/lớp).`
+                : `This class can only assign up to ${maxCanAdd} more teacher(s) (max 3 teachers/class).`,
+            );
             break;
           }
           next.add(s.teacherId);
@@ -180,15 +197,25 @@ export function AssignTeacherDrawer({
   // Submit batch assignment
   const handleSubmit = async () => {
     if (isSchoolYearEnded) {
-      toast.error('Năm học đã kết thúc. Không thể thay đổi phân công giáo viên.');
+      toast.error(
+        isVi
+          ? 'Năm học đã kết thúc. Không thể thay đổi phân công giáo viên.'
+          : 'School year completed. Cannot change teacher allocation.',
+      );
       return;
     }
     if (currentCount + selectedTeacherIds.size > 3) {
-      toast.error('Mỗi lớp chỉ được phân công tối đa 3 giáo viên (BR-38).');
+      toast.error(
+        isVi
+          ? 'Mỗi lớp chỉ được phân công tối đa 3 giáo viên (BR-38).'
+          : 'Each class can have at most 3 assigned teachers.',
+      );
       return;
     }
     if (selectedTeacherIds.size === 0) {
-      toast.error(t('classes.selectTeacherRequired', 'Vui lòng chọn ít nhất một giáo viên để thêm vào lớp.'));
+      toast.error(
+        t('classes.selectTeacherRequired', 'Vui lòng chọn ít nhất một giáo viên để thêm vào lớp.'),
+      );
       return;
     }
 
@@ -200,16 +227,23 @@ export function AssignTeacherDrawer({
       });
 
       toast.success(
-        t('classes.assignTeacherSuccess', 'Đã thêm {{count}} giáo viên vào lớp {{className}} thành công!', {
-          count: ids.length,
-          className: targetClassName,
-        }),
+        t(
+          'classes.assignTeacherSuccess',
+          'Đã thêm {{count}} giáo viên vào lớp {{className}} thành công!',
+          {
+            count: ids.length,
+            className: targetClassName,
+          },
+        ),
       );
       setSelectedTeacherIds(new Set());
       if (onSuccess) onSuccess();
       onClose();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || t('classes.errorAssigningTeacher', 'Lỗi khi phân công giáo viên');
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        t('classes.errorAssigningTeacher', 'Lỗi khi phân công giáo viên');
       toast.error(msg);
     } finally {
       setIsSubmitting(false);
@@ -241,7 +275,10 @@ export function AssignTeacherDrawer({
                     'Chọn giáo viên chưa có lớp để phân công vào lớp {{className}}',
                     { className: targetClassName },
                   )
-                : t('classes.assignTeacherSubtitleGeneric', 'Chọn giáo viên chưa có lớp để phân công vào lớp học')}
+                : t(
+                    'classes.assignTeacherSubtitleGeneric',
+                    'Chọn giáo viên chưa có lớp để phân công vào lớp học',
+                  )}
             </p>
           </div>
           <button
@@ -256,13 +293,33 @@ export function AssignTeacherDrawer({
         {/* 2. Drawer Body */}
         <div className="p-5 flex-1 overflow-y-auto flex flex-col gap-4">
           {maxCanAdd <= 0 && (
-            <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-[12.5px]">
-              Lớp học đã có đủ 3 giáo viên phụ trách (tối đa theo quy định BR-38). Không thể thêm giáo viên mới.
+            <div className="px-3.5 py-2.5 bg-muted/30 border border-border text-[12.5px] text-muted-foreground rounded-none">
+              <span className="font-semibold text-foreground mr-1.5">
+                {isVi ? 'Đã đủ số lượng:' : 'Capacity reached:'}
+              </span>
+              <span>
+                {isVi
+                  ? 'Lớp học đã có đủ 3 giáo viên phụ trách (tối đa theo quy định BR-38). Không thể thêm giáo viên mới.'
+                  : 'This class already has 3 assigned teachers (maximum allowed). Cannot add more teachers.'}
+              </span>
             </div>
           )}
           {isSchoolYearEnded && (
-            <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-[12.5px]">
-              Năm học đã kết thúc. Không thể thay đổi phân công giáo viên.
+            <div className="px-3.5 py-2.5 bg-amber-500/[0.04] dark:bg-amber-500/[0.06] border border-amber-500/20 dark:border-amber-500/25 flex flex-wrap items-center justify-between gap-2.5 text-[12.5px] text-muted-foreground rounded-none">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-foreground">
+                  {isVi ? 'Năm học đã kết thúc' : 'School year has ended'}
+                </span>
+                <span className="text-amber-500/40 select-none">|</span>
+                <span>
+                  {isVi
+                    ? 'Không thể thay đổi phân công giáo viên.'
+                    : 'Teacher assignments cannot be modified.'}
+                </span>
+              </div>
+              <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 border border-amber-500/20 shrink-0 select-none">
+                {isVi ? 'Chỉ xem' : 'View only'}
+              </span>
             </div>
           )}
           {/* Toolbar: Search input + Count stats */}
@@ -288,7 +345,9 @@ export function AssignTeacherDrawer({
             </div>
 
             <span className="text-[12.5px] text-muted-foreground font-mono">
-              {t('classes.availableTeachersCount', '{{count}} GV khả dụng', { count: filteredTeachers.length })}
+              {t('classes.availableTeachersCount', '{{count}} GV khả dụng', {
+                count: filteredTeachers.length,
+              })}
             </span>
           </div>
 
@@ -361,10 +420,17 @@ export function AssignTeacherDrawer({
                   <tr>
                     <td colSpan={5} className="py-12 text-center text-muted-foreground text-[13px]">
                       <div className="flex flex-col items-center justify-center gap-2">
-                        <HugeiconsIcon icon={UserGroupIcon} size={28} className="text-muted-foreground/60" />
+                        <HugeiconsIcon
+                          icon={UserGroupIcon}
+                          size={28}
+                          className="text-muted-foreground/60"
+                        />
                         <p className="text-[13px]">
                           {searchQuery.trim()
-                            ? t('classes.noMatchingTeacher', 'Không tìm thấy giáo viên nào phù hợp.')
+                            ? t(
+                                'classes.noMatchingTeacher',
+                                'Không tìm thấy giáo viên nào phù hợp.',
+                              )
                             : t('classes.noPoolTeachers', 'Không có giáo viên nào chưa có lớp.')}
                         </p>
                       </div>
@@ -496,7 +562,9 @@ export function AssignTeacherDrawer({
             <Button
               type="button"
               onClick={handleSubmit}
-              disabled={selectedTeacherIds.size === 0 || isSubmitting || maxCanAdd <= 0 || isSchoolYearEnded}
+              disabled={
+                selectedTeacherIds.size === 0 || isSubmitting || maxCanAdd <= 0 || isSchoolYearEnded
+              }
               className="h-8 px-4 rounded-none bg-[#1447e6] hover:bg-[#1447e6]/90 text-white text-[13px] font-medium cursor-pointer shadow-none disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {isSubmitting

@@ -18,9 +18,21 @@ import { classesApi } from './classes.api';
 import { useAuthStore } from '@/features/auth';
 import { NotFoundPage } from '@/features/error';
 import { cn } from '@/shared/lib/utils';
+import { translateGender } from '@/shared/lib/i18n';
+import { TablePagination } from '@/shared/components/TablePagination';
+import { usePaginationStore } from '@/shared/stores/pagination.store';
+import {
+  DEFAULT_ATTENDANCE_FILTERS,
+  DEFAULT_ASSESSMENT_FILTERS,
+  filterAttendanceHistory,
+  filterAssessmentHistory,
+  paginateItems,
+  AttendanceFilterBar,
+  AssessmentFilterBar,
+} from '@/features/students/components/StudentReportHistoryControls';
 
 // Helper: Calculate child age in years and months
-function calculateAge(dobStr) {
+function calculateAge(dobStr, isVi = true) {
   if (!dobStr) return '';
   const dob = new Date(dobStr);
   if (isNaN(dob.getTime())) return '';
@@ -34,22 +46,25 @@ function calculateAge(dobStr) {
     years--;
     months += 12;
   }
-  if (years <= 0) return `${months} tháng`;
-  return `${years} tuổi ${months > 0 ? `${months} tháng` : ''}`;
+  if (years <= 0) return isVi ? `${months} tháng` : `${months} months`;
+  if (isVi) return `${years} tuổi ${months > 0 ? `${months} tháng` : ''}`;
+  return `${years} yrs${months > 0 ? ` ${months} mos` : ''}`;
 }
 
 // Helper: Clean recorder name formatting
-function formatRecordedBy(name) {
-  if (!name) return 'Cán bộ Y tế';
-  if (/^HS\d+$/i.test(name.trim())) return 'Cán bộ Y tế';
-  if (/^admin$/i.test(name.trim())) return 'Cán bộ Y tế';
+function formatRecordedBy(name, isVi = true) {
+  const fallback = isVi ? 'Cán bộ Y tế' : 'Health Staff';
+  if (!name) return fallback;
+  if (/^HS\d+$/i.test(name.trim())) return fallback;
+  if (/^admin$/i.test(name.trim())) return fallback;
   return name;
 }
 
 export function ClassOverviewPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
 
   const user = useAuthStore((state) => state.user);
   const isTeacher =
@@ -90,6 +105,13 @@ export function ClassOverviewPage() {
   // Active view tab: 'health' | 'attendance' | 'assessments' | 'parents' | 'authorizations'
   const [activeTab, setActiveTab] = useState('health');
   const [previewPhoto, setPreviewPhoto] = useState(null);
+
+  const pageSize = usePaginationStore((state) => state.pageSize);
+  const [healthPage, setHealthPage] = useState(1);
+  const [attendanceFilters, setAttendanceFilters] = useState(DEFAULT_ATTENDANCE_FILTERS);
+  const [attendancePage, setAttendancePage] = useState(1);
+  const [assessmentFilters, setAssessmentFilters] = useState(DEFAULT_ASSESSMENT_FILTERS);
+  const [assessmentPage, setAssessmentPage] = useState(1);
 
   useEffect(() => {
     if (!hasLoadedClasses && !isClassesLoading) {
@@ -160,12 +182,14 @@ export function ClassOverviewPage() {
         }
       } catch (err) {
         console.error('Failed to load student report:', err);
-        toast.error('Không thể tải báo cáo của học sinh');
+        toast.error(
+          isVi ? 'Không thể tải báo cáo của học sinh' : 'Unable to load student report',
+        );
       } finally {
         setIsLoading(false);
       }
     },
-    [targetClassId, selectedSemester]
+    [targetClassId, selectedSemester, isVi],
   );
 
   useEffect(() => {
@@ -205,8 +229,7 @@ export function ClassOverviewPage() {
     const term = studentSearch.toLowerCase().trim();
     return studentList.filter(
       (s) =>
-        s.fullName?.toLowerCase().includes(term) ||
-        s.studentCode?.toLowerCase().includes(term)
+        s.fullName?.toLowerCase().includes(term) || s.studentCode?.toLowerCase().includes(term),
     );
   }, [studentList, studentSearch]);
 
@@ -243,7 +266,6 @@ export function ClassOverviewPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [hasPrev, hasNext, currentIndex, studentList]);
 
-
   // Parents of the current student
   const studentParents = useMemo(() => {
     if (Array.isArray(currentStudent?.parents) && currentStudent.parents.length > 0) {
@@ -255,20 +277,63 @@ export function ClassOverviewPage() {
           id: 'primary',
           fullName: currentStudent.parentName,
           phone: currentStudent.parentPhone || '',
-          relationship: currentStudent.parentRelationship || 'Phụ huynh',
+          relationship: currentStudent.parentRelationship || (isVi ? 'Phụ huynh' : 'Parent'),
         },
       ];
     }
     return [];
-  }, [currentStudent]);
+  }, [currentStudent, isVi]);
 
   const isSem2Available = reportData?.semesterInfo?.isSem2Available ?? false;
-  const activeDateRangeLabel = reportData?.semesterInfo?.activeDateRangeLabel || '07/09/2026 – 15/01/2027';
+  const activeDateRangeLabel =
+    reportData?.semesterInfo?.activeDateRangeLabel || '07/09/2026 – 15/01/2027';
+
+  useEffect(() => {
+    setHealthPage(1);
+    setAttendancePage(1);
+    setAssessmentPage(1);
+  }, [selectedStudentId, targetClassId, selectedSemester]);
+
+  const paginatedHealth = useMemo(
+    () => paginateItems(reportData?.health?.history || [], healthPage, pageSize),
+    [reportData?.health?.history, healthPage, pageSize],
+  );
+
+  const filteredAttendanceHistory = useMemo(
+    () => filterAttendanceHistory(reportData?.attendance?.history || [], attendanceFilters),
+    [reportData?.attendance?.history, attendanceFilters],
+  );
+
+  const paginatedAttendance = useMemo(
+    () => paginateItems(filteredAttendanceHistory, attendancePage, pageSize),
+    [filteredAttendanceHistory, attendancePage, pageSize],
+  );
+
+  const assessmentRoutineSlots = useMemo(
+    () => [
+      ...new Set(
+        (reportData?.assessments?.history || []).map((a) => a.routineSlotLabel).filter(Boolean),
+      ),
+    ],
+    [reportData?.assessments?.history],
+  );
+
+  const filteredAssessmentsHistory = useMemo(
+    () => filterAssessmentHistory(reportData?.assessments?.history || [], assessmentFilters),
+    [reportData?.assessments?.history, assessmentFilters],
+  );
+
+  const paginatedAssessments = useMemo(
+    () => paginateItems(filteredAssessmentsHistory, assessmentPage, pageSize),
+    [filteredAssessmentsHistory, assessmentPage, pageSize],
+  );
 
   const handleSemesterChange = (newSem) => {
     if (newSem === 'SEMESTER_2' && !isSem2Available) {
       toast.info(
-        `Học kỳ 2 chưa bắt đầu (bắt đầu từ ${reportData?.semesterInfo?.sem2StartDateVN || '16/01/2027'})`
+        isVi
+          ? `Học kỳ 2 chưa bắt đầu (bắt đầu từ ${reportData?.semesterInfo?.sem2StartDateVN || '16/01/2027'})`
+          : `Semester 2 has not started yet (starts ${reportData?.semesterInfo?.sem2StartDateVN || '16/01/2027'})`,
       );
       return;
     }
@@ -301,7 +366,10 @@ export function ClassOverviewPage() {
               {t('classes.studentReportTitle', 'Báo cáo Học sinh')}
             </h1>
             <p className="text-[12px] text-muted-foreground font-normal">
-              {t('classes.studentReportSubtitle', 'Hồ sơ theo dõi sức khỏe, chuyên cần và đánh giá hoạt động của học sinh')}
+              {t(
+                'classes.studentReportSubtitle',
+                'Hồ sơ theo dõi sức khỏe, chuyên cần và đánh giá hoạt động của học sinh',
+              )}
             </p>
           </div>
         </div>
@@ -312,7 +380,9 @@ export function ClassOverviewPage() {
         <div className="container mx-auto px-4 py-2.5 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 shrink-0">
-              <span className="text-xs font-medium text-muted-foreground shrink-0">{t('classes.classLabel', 'Lớp:')}</span>
+              <span className="text-xs font-medium text-muted-foreground shrink-0">
+                {t('classes.classLabel', 'Lớp:')}
+              </span>
               <div className="relative shrink-0">
                 <select
                   value={currentClass?.id || ''}
@@ -337,7 +407,9 @@ export function ClassOverviewPage() {
                 </select>
               </div>
 
-              <span className="text-xs font-medium text-muted-foreground shrink-0 ml-1">{t('classes.studentLabel', 'Học sinh:')}</span>
+              <span className="text-xs font-medium text-muted-foreground shrink-0 ml-1">
+                {t('classes.studentLabel', 'Học sinh:')}
+              </span>
 
               {/* Student Dropdown Command Menu (matching ClassCommandMenu design) */}
               <div className="relative shrink-0" ref={studentDropdownRef}>
@@ -348,7 +420,9 @@ export function ClassOverviewPage() {
                   title={t('classes.selectStudentTooltip', 'Chọn học sinh để xem báo cáo')}
                 >
                   <span className="truncate flex-1 text-left font-medium">
-                    {currentStudent ? currentStudent.fullName : t('classes.chooseStudentPlaceholder', 'Chọn học sinh...')}
+                    {currentStudent
+                      ? currentStudent.fullName
+                      : t('classes.chooseStudentPlaceholder', 'Chọn học sinh...')}
                   </span>
                   <HugeiconsIcon
                     icon={UnfoldMoreIcon}
@@ -359,9 +433,7 @@ export function ClassOverviewPage() {
 
                 {/* Dropdown Menu matching ClassCommandMenu design */}
                 {isStudentMenuOpen && (
-                  <div
-                    className="absolute top-full left-0 mt-1.5 w-[320px] sm:w-[360px] bg-card border border-border shadow-xl z-50 rounded-none overflow-hidden animate-in fade-in-0 zoom-in-95 duration-100"
-                  >
+                  <div className="absolute top-full left-0 mt-1.5 w-[320px] sm:w-[360px] bg-card border border-border shadow-xl z-50 rounded-none overflow-hidden animate-in fade-in-0 zoom-in-95 duration-100">
                     {/* Search Bar with Esc shortcut badge */}
                     <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-background">
                       <HugeiconsIcon
@@ -373,7 +445,10 @@ export function ClassOverviewPage() {
                         type="text"
                         value={studentSearch}
                         onChange={(e) => setStudentSearch(e.target.value)}
-                        placeholder={t('classes.searchStudentReportPlaceholder', 'Tìm học sinh theo tên, mã HS...')}
+                        placeholder={t(
+                          'classes.searchStudentReportPlaceholder',
+                          'Tìm học sinh theo tên, mã HS...',
+                        )}
                         autoFocus
                         className="flex-1 bg-transparent text-[13px] text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:border-0 focus:ring-0 shadow-none"
                       />
@@ -404,7 +479,7 @@ export function ClassOverviewPage() {
                                 'w-full flex items-center gap-3 px-2.5 py-2 text-left rounded-none transition-colors cursor-pointer text-[13px]',
                                 isSelected
                                   ? 'bg-muted text-foreground font-medium'
-                                  : 'hover:bg-muted/60 text-foreground'
+                                  : 'hover:bg-muted/60 text-foreground',
                               )}
                             >
                               <img
@@ -415,8 +490,8 @@ export function ClassOverviewPage() {
                               <div className="flex flex-col min-w-0 flex-1 leading-tight">
                                 <span className="truncate font-medium">{st.fullName}</span>
                                 <span className="text-[11px] text-muted-foreground truncate">
-                                  {st.studentCode} · {st.gender}
-                                  {st.dateOfBirth ? ` · ${calculateAge(st.dateOfBirth)}` : ''}
+                                  {st.studentCode} · {translateGender(st.gender, t)}
+                                  {st.dateOfBirth ? ` · ${calculateAge(st.dateOfBirth, isVi)}` : ''}
                                 </span>
                               </div>
                               {isSelected && (
@@ -474,7 +549,7 @@ export function ClassOverviewPage() {
                     'h-7 px-2.5 text-[12px] font-medium transition-all rounded-none cursor-pointer',
                     selectedSemester === 'SEMESTER_1'
                       ? 'bg-muted text-foreground shadow-xs font-semibold'
-                      : 'text-muted-foreground hover:text-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   {t('common.semester1', 'Học kỳ 1')}
@@ -485,16 +560,20 @@ export function ClassOverviewPage() {
                   onClick={() => handleSemesterChange('SEMESTER_2')}
                   title={
                     !isSem2Available
-                      ? `Học kỳ 2 chưa bắt đầu (bắt đầu từ ${reportData?.semesterInfo?.sem2StartDateVN || '16/01/2027'})`
-                      : 'Xem dữ liệu Học kỳ 2'
+                      ? isVi
+                        ? `Học kỳ 2 chưa bắt đầu (bắt đầu từ ${reportData?.semesterInfo?.sem2StartDateVN || '16/01/2027'})`
+                        : `Semester 2 has not started (starts ${reportData?.semesterInfo?.sem2StartDateVN || '16/01/2027'})`
+                      : isVi
+                        ? 'Xem dữ liệu Học kỳ 2'
+                        : 'View Semester 2 data'
                   }
                   className={cn(
                     'h-7 px-2.5 text-[12px] font-medium transition-all rounded-none',
                     !isSem2Available
                       ? 'text-muted-foreground/40 cursor-not-allowed opacity-50'
                       : selectedSemester === 'SEMESTER_2'
-                      ? 'bg-muted text-foreground shadow-xs font-semibold cursor-pointer'
-                      : 'text-muted-foreground hover:text-foreground cursor-pointer'
+                        ? 'bg-muted text-foreground shadow-xs font-semibold cursor-pointer'
+                        : 'text-muted-foreground hover:text-foreground cursor-pointer',
                   )}
                 >
                   {t('common.semester2', 'Học kỳ 2')}
@@ -542,7 +621,7 @@ export function ClassOverviewPage() {
                         {currentStudent.studentCode}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        ({currentStudent.gender})
+                        ({translateGender(currentStudent.gender, t)})
                       </span>
                     </div>
 
@@ -554,9 +633,9 @@ export function ClassOverviewPage() {
                             ? new Date(currentStudent.dateOfBirth).toLocaleDateString('vi-VN')
                             : t('common.none', 'Chưa có')}
                         </span>
-                        {calculateAge(currentStudent.dateOfBirth) && (
+                        {calculateAge(currentStudent.dateOfBirth, isVi) && (
                           <span className="text-muted-foreground ml-1">
-                            ({calculateAge(currentStudent.dateOfBirth)})
+                            ({calculateAge(currentStudent.dateOfBirth, isVi)})
                           </span>
                         )}
                       </span>
@@ -573,11 +652,13 @@ export function ClassOverviewPage() {
                       'border border-border px-3 py-2 text-left rounded-none transition-colors cursor-pointer min-w-[140px]',
                       activeTab === 'health'
                         ? 'bg-muted border-foreground/40'
-                        : 'bg-background hover:bg-muted/40'
+                        : 'bg-background hover:bg-muted/40',
                     )}
                   >
                     <div className="text-[11px] text-muted-foreground uppercase tracking-wider">
-                      {t('classes.kpiHealth', 'Sức khỏe ({{count}} đợt)', { count: healthData.totalChecks })}
+                      {t('classes.kpiHealth', 'Sức khỏe ({{count}} đợt)', {
+                        count: healthData.totalChecks,
+                      })}
                     </div>
                     <div className="text-xs font-medium text-foreground mt-0.5">
                       {healthData.latest ? (
@@ -597,14 +678,19 @@ export function ClassOverviewPage() {
                       'border border-border px-3 py-2 text-left rounded-none transition-colors cursor-pointer min-w-[140px]',
                       activeTab === 'attendance'
                         ? 'bg-muted border-foreground/40'
-                        : 'bg-background hover:bg-muted/40'
+                        : 'bg-background hover:bg-muted/40',
                     )}
                   >
                     <div className="text-[11px] text-muted-foreground uppercase tracking-wider">
-                      {t('classes.kpiAttendance', 'Chuyên cần ({{rate}}%)', { rate: attendanceData.attendanceRate })}
+                      {t('classes.kpiAttendance', 'Chuyên cần ({{rate}}%)', {
+                        rate: attendanceData.attendanceRate,
+                      })}
                     </div>
                     <div className="text-xs font-medium text-foreground mt-0.5">
-                      {t('classes.attendanceSummary', '{{present}}/{{total}} buổi có mặt', { present: attendanceData.presentCount, total: attendanceData.totalDays })}
+                      {t('classes.attendanceSummary', '{{present}}/{{total}} buổi có mặt', {
+                        present: attendanceData.presentCount,
+                        total: attendanceData.totalDays,
+                      })}
                     </div>
                   </button>
 
@@ -615,14 +701,23 @@ export function ClassOverviewPage() {
                       'border border-border px-3 py-2 text-left rounded-none transition-colors cursor-pointer min-w-[140px]',
                       activeTab === 'assessments'
                         ? 'bg-muted border-foreground/40'
-                        : 'bg-background hover:bg-muted/40'
+                        : 'bg-background hover:bg-muted/40',
                     )}
                   >
                     <div className="text-[11px] text-muted-foreground uppercase tracking-wider">
-                      {t('classes.kpiAssessments', 'Đánh giá ({{count}} tiết)', { count: assessmentsData.totalAssessed })}
+                      {t('classes.kpiAssessments', 'Đánh giá ({{count}} tiết)', {
+                        count: assessmentsData.totalAssessed,
+                      })}
                     </div>
                     <div className="text-xs font-medium text-foreground mt-0.5">
-                      {t('classes.assessmentsSummary', '{{achieved}} Đạt · {{outstanding}} Vượt trội', { achieved: assessmentsData.achievedCount, outstanding: assessmentsData.outstandingCount })}
+                      {t(
+                        'classes.assessmentsSummary',
+                        '{{achieved}} Đạt · {{outstanding}} Vượt trội',
+                        {
+                          achieved: assessmentsData.achievedCount,
+                          outstanding: assessmentsData.outstandingCount,
+                        },
+                      )}
                     </div>
                   </button>
 
@@ -633,15 +728,23 @@ export function ClassOverviewPage() {
                       'border border-border px-3 py-2 text-left rounded-none transition-colors cursor-pointer min-w-[140px]',
                       activeTab === 'authorizations'
                         ? 'bg-muted border-foreground/40'
-                        : 'bg-background hover:bg-muted/40'
+                        : 'bg-background hover:bg-muted/40',
                     )}
                   >
                     <div className="text-[11px] text-muted-foreground uppercase tracking-wider">
-                      {t('classes.kpiAuthorizations', 'Ủy quyền ({{count}} đơn)', { count: authorizationsData.total })}
+                      {t('classes.kpiAuthorizations', 'Ủy quyền ({{count}} đơn)', {
+                        count: authorizationsData.total,
+                      })}
                     </div>
                     <div className="text-xs font-medium text-foreground mt-0.5">
-                      {t('classes.approvedAuthorizations', '{{count}} Đã duyệt', { count: authorizationsData.approvedCount })}
-                      {authorizationsData.pendingCount > 0 ? t('classes.pendingAuthorizations', ' · {{count}} Chờ duyệt', { count: authorizationsData.pendingCount }) : ''}
+                      {t('classes.approvedAuthorizations', '{{count}} Đã duyệt', {
+                        count: authorizationsData.approvedCount,
+                      })}
+                      {authorizationsData.pendingCount > 0
+                        ? t('classes.pendingAuthorizations', ' · {{count}} Chờ duyệt', {
+                            count: authorizationsData.pendingCount,
+                          })
+                        : ''}
                     </div>
                   </button>
                 </div>
@@ -657,7 +760,7 @@ export function ClassOverviewPage() {
                   'py-2.5 font-medium border-b-2 -mb-px transition-colors cursor-pointer',
                   activeTab === 'health'
                     ? 'border-primary text-foreground font-semibold'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >
                 {t('classes.tabHealth', 'Theo dõi Sức khỏe')}
@@ -670,7 +773,7 @@ export function ClassOverviewPage() {
                   'py-2.5 font-medium border-b-2 -mb-px transition-colors cursor-pointer',
                   activeTab === 'attendance'
                     ? 'border-primary text-foreground font-semibold'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >
                 {t('classes.tabAttendance', 'Lịch sử Điểm danh')}
@@ -683,7 +786,7 @@ export function ClassOverviewPage() {
                   'py-2.5 font-medium border-b-2 -mb-px transition-colors cursor-pointer',
                   activeTab === 'assessments'
                     ? 'border-primary text-foreground font-semibold'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >
                 {t('classes.tabAssessments', 'Đánh giá Hoạt động')}
@@ -696,7 +799,7 @@ export function ClassOverviewPage() {
                   'py-2.5 font-medium border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap',
                   activeTab === 'parents'
                     ? 'border-primary text-foreground font-semibold'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >
                 {t('classes.tabParents', 'Phụ huynh & Giám hộ')}
@@ -709,7 +812,7 @@ export function ClassOverviewPage() {
                   'py-2.5 font-medium border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap',
                   activeTab === 'authorizations'
                     ? 'border-primary text-foreground font-semibold'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >
                 {t('classes.tabAuthorizations', 'Ủy quyền đưa đón')}
@@ -718,236 +821,326 @@ export function ClassOverviewPage() {
 
             {/* TAB 1: HEALTH ASSESSMENTS TABLE WITH CONSISTENT STATUS BADGES */}
             {activeTab === 'health' && (
-              <div className="border border-border bg-card">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground uppercase text-[11px] tracking-wider">
-                      <tr>
-                        <th className="px-4 py-2.5">{t('classes.colRound', 'Đợt đo')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colDate', 'Ngày đo')}</th>
-                        <th className="px-4 py-2.5 text-right">{t('classes.colHeight', 'Chiều cao')}</th>
-                        <th className="px-4 py-2.5 text-right">{t('classes.colWeight', 'Cân nặng')}</th>
-                        <th className="px-4 py-2.5 text-right">{t('classes.colBMI', 'BMI')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colFitnessWHO', 'Thể trạng (WHO)')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colMedicalNotes', 'Ghi chú y tế')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colRecorder', 'Người ghi nhận')}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {healthData.history.length === 0 ? (
+              <div className="space-y-3">
+                <div className="border border-border bg-card">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground uppercase text-[11px] tracking-wider">
                         <tr>
-                          <td colSpan={8} className="py-8 text-center text-muted-foreground">
-                            {t('classes.noHealthRecords', 'Chưa có dữ liệu đo sức khỏe cho học sinh này.')}
-                          </td>
+                          <th className="px-4 py-2.5">{t('classes.colRound', 'Đợt đo')}</th>
+                          <th className="px-4 py-2.5">{t('classes.colDate', 'Ngày đo')}</th>
+                          <th className="px-4 py-2.5 text-right">
+                            {t('classes.colHeight', 'Chiều cao')}
+                          </th>
+                          <th className="px-4 py-2.5 text-right">
+                            {t('classes.colWeight', 'Cân nặng')}
+                          </th>
+                          <th className="px-4 py-2.5 text-right">{t('classes.colBMI', 'BMI')}</th>
+                          <th className="px-4 py-2.5">
+                            {t('classes.colFitnessWHO', 'Thể trạng (WHO)')}
+                          </th>
+                          <th className="px-4 py-2.5">
+                            {t('classes.colMedicalNotes', 'Ghi chú y tế')}
+                          </th>
+                          <th className="px-4 py-2.5">
+                            {t('classes.colRecorder', 'Người ghi nhận')}
+                          </th>
                         </tr>
-                      ) : (
-                        healthData.history.map((record) => {
-                          const isUnderweight = record.classification?.toLowerCase().includes('nhẹ cân');
-                          const isOverweight = record.classification?.toLowerCase().includes('thừa cân') || record.classification?.toLowerCase().includes('béo phì');
-                          return (
-                            <tr key={record.id} className="transition-colors hover:bg-muted/30">
-                              <td className="px-4 py-2.5 font-semibold text-foreground">
-                                {record.roundName}
-                              </td>
-                              <td className="px-4 py-2.5 font-mono text-muted-foreground">
-                                {record.dateFormatted}
-                              </td>
-                              <td className="px-4 py-2.5 text-right font-mono text-foreground">
-                                {record.height} cm
-                              </td>
-                              <td className="px-4 py-2.5 text-right font-mono text-foreground">
-                                {record.weight} kg
-                              </td>
-                              <td className="px-4 py-2.5 text-right font-mono font-bold text-foreground">
-                                {record.bmi}
-                              </td>
-                              <td className="px-4 py-2.5">
-                                {isUnderweight ? (
-                                  <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
-                                    {record.classification || t('health.needMonitor', 'Theo dõi nhẹ cân')}
-                                  </span>
-                                ) : isOverweight ? (
-                                  <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50">
-                                    {record.classification || t('health.needMonitor', 'Theo dõi thừa cân')}
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-blue-100 dark:bg-blue-950/60 text-[#1447e6] dark:text-blue-400 border border-blue-200 dark:border-blue-800/50">
-                                    {record.classification || t('health.standard', 'Bình thường')}
-                                  </span>
-                                )}
-                              </td>
-                              <td className="max-w-xs px-4 py-2.5 text-muted-foreground">
-                                {record.notes || t('health.defaultMedicalNotes', 'Bình thường, thể trạng ổn định')}
-                              </td>
-                              <td className="px-4 py-2.5 text-foreground font-medium">
-                                {formatRecordedBy(record.recordedBy)}
-                              </td>
-                            </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {healthData.history.length === 0 ? (
+                          <tr>
+                            <td colSpan={8} className="py-8 text-center text-muted-foreground">
+                              {t(
+                                'classes.noHealthRecords',
+                                'Chưa có dữ liệu đo sức khỏe cho học sinh này.',
+                              )}
+                            </td>
+                          </tr>
+                        ) : (
+                          paginatedHealth.items.map((record) => {
+                            const isUnderweight = record.classification
+                              ?.toLowerCase()
+                              .includes('nhẹ cân');
+                            const isOverweight =
+                              record.classification?.toLowerCase().includes('thừa cân') ||
+                              record.classification?.toLowerCase().includes('béo phì');
+                            return (
+                              <tr key={record.id} className="transition-colors hover:bg-muted/30">
+                                <td className="px-4 py-2.5 font-semibold text-foreground">
+                                  {record.roundName}
+                                </td>
+                                <td className="px-4 py-2.5 font-mono text-muted-foreground">
+                                  {record.dateFormatted}
+                                </td>
+                                <td className="px-4 py-2.5 text-right font-mono text-foreground">
+                                  {record.height} cm
+                                </td>
+                                <td className="px-4 py-2.5 text-right font-mono text-foreground">
+                                  {record.weight} kg
+                                </td>
+                                <td className="px-4 py-2.5 text-right font-mono font-bold text-foreground">
+                                  {record.bmi}
+                                </td>
+                                <td className="px-4 py-2.5">
+                                  {isUnderweight ? (
+                                    <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
+                                      {record.classification ||
+                                        t('health.needMonitor', 'Theo dõi nhẹ cân')}
+                                    </span>
+                                  ) : isOverweight ? (
+                                    <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50">
+                                      {record.classification ||
+                                        t('health.needMonitor', 'Theo dõi thừa cân')}
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-blue-100 dark:bg-blue-950/60 text-[#1447e6] dark:text-blue-400 border border-blue-200 dark:border-blue-800/50">
+                                      {record.classification || t('health.standard', 'Bình thường')}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="max-w-xs px-4 py-2.5 text-muted-foreground">
+                                  {record.notes ||
+                                    t(
+                                      'health.defaultMedicalNotes',
+                                      'Bình thường, thể trạng ổn định',
+                                    )}
+                                </td>
+                                <td className="px-4 py-2.5 text-foreground font-medium">
+                                  {formatRecordedBy(record.recordedBy, isVi)}
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
+                {healthData.history.length > 0 && (
+                  <TablePagination
+                    currentPage={paginatedHealth.safePage}
+                    totalItems={healthData.history.length}
+                    onPageChange={setHealthPage}
+                    itemLabel={t('studentReport.healthRecordsLabel', 'đợt đo')}
+                  />
+                )}
               </div>
             )}
 
             {/* TAB 2: ATTENDANCE HISTORY TABLE WITH CONSISTENT STATUS BADGES */}
             {activeTab === 'attendance' && (
-              <div className="border border-border bg-card">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground uppercase text-[11px] tracking-wider">
-                      <tr>
-                        <th className="px-4 py-2.5">{t('classes.colDayDate', 'Ngày')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colDayName', 'Thứ')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colStatus', 'Trạng thái')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colCheckIn', 'Giờ đón')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colCheckOut', 'Giờ về')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colPickupPerson', 'Người đón trẻ')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colNotesReason', 'Ghi chú & Lý do')}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {attendanceData.history.length === 0 ? (
+              <div className="flex flex-col gap-3">
+                <AttendanceFilterBar
+                  totalCount={filteredAttendanceHistory.length}
+                  filters={attendanceFilters}
+                  onChange={(next) => {
+                    setAttendanceFilters(next);
+                    setAttendancePage(1);
+                  }}
+                  onReset={() => {
+                    setAttendanceFilters(DEFAULT_ATTENDANCE_FILTERS);
+                    setAttendancePage(1);
+                  }}
+                />
+                <div className="border border-border bg-card rounded-none overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground uppercase text-[11px] tracking-wider">
                         <tr>
-                          <td colSpan={7} className="py-8 text-center text-muted-foreground">
-                            {t('classes.noAttendanceRecords', 'Không tìm thấy bản ghi điểm danh nào.')}
-                          </td>
+                          <th className="px-4 py-2.5">{t('classes.colDayDate', 'Ngày')}</th>
+                          <th className="px-4 py-2.5">{t('classes.colDayName', 'Thứ')}</th>
+                          <th className="px-4 py-2.5">{t('classes.colStatus', 'Trạng thái')}</th>
+                          <th className="px-4 py-2.5">{t('classes.colCheckIn', 'Giờ đón')}</th>
+                          <th className="px-4 py-2.5">{t('classes.colCheckOut', 'Giờ về')}</th>
+                          <th className="px-4 py-2.5">
+                            {t('classes.colPickupPerson', 'Người đón trẻ')}
+                          </th>
+                          <th className="px-4 py-2.5">
+                            {t('classes.colNotesReason', 'Ghi chú & Lý do')}
+                          </th>
                         </tr>
-                      ) : (
-                        attendanceData.history.map((att) => {
-                          let statusBadge = (
-                            <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-blue-100 dark:bg-blue-950/60 text-[#1447e6] dark:text-blue-400 border border-blue-200 dark:border-blue-800/50">
-                              {t('attendance.statusPresent', 'Có mặt')}
-                            </span>
-                          );
-                          if (att.status === 'EXCUSED_ABSENCE') {
-                            statusBadge = (
-                              <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
-                                {t('attendance.statusExcused', 'Nghỉ có phép')}
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {filteredAttendanceHistory.length === 0 ? (
+                          <tr>
+                            <td colSpan={7} className="py-8 text-center text-muted-foreground">
+                              {t(
+                                'classes.noAttendanceRecords',
+                                'Không tìm thấy bản ghi điểm danh nào.',
+                              )}
+                            </td>
+                          </tr>
+                        ) : (
+                          paginatedAttendance.items.map((att) => {
+                            let statusBadge = (
+                              <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-blue-100 dark:bg-blue-950/60 text-[#1447e6] dark:text-blue-400 border border-blue-200 dark:border-blue-800/50">
+                                {t('attendance.statusPresent', 'Có mặt')}
                               </span>
                             );
-                          } else if (att.status === 'UNEXCUSED_ABSENCE') {
-                            statusBadge = (
-                              <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50">
-                                {t('attendance.statusUnexcused', 'Nghỉ không phép')}
-                              </span>
-                            );
-                          }
+                            if (att.status === 'EXCUSED_ABSENCE') {
+                              statusBadge = (
+                                <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
+                                  {t('attendance.statusExcused', 'Nghỉ có phép')}
+                                </span>
+                              );
+                            } else if (att.status === 'UNEXCUSED_ABSENCE') {
+                              statusBadge = (
+                                <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50">
+                                  {t('attendance.statusUnexcused', 'Nghỉ không phép')}
+                                </span>
+                              );
+                            }
 
-                          return (
-                            <tr key={att.id} className="transition-colors hover:bg-muted/30">
-                              <td className="px-4 py-2.5 font-mono text-foreground font-medium">
-                                {att.dateFormatted}
-                              </td>
-                              <td className="px-4 py-2.5 text-muted-foreground">
-                                {att.dayName}
-                              </td>
-                              <td className="px-4 py-2.5">{statusBadge}</td>
-                              <td className="px-4 py-2.5 font-mono text-muted-foreground">
-                                {att.checkInTime || '—'}
-                              </td>
-                              <td className="px-4 py-2.5 font-mono text-muted-foreground">
-                                {att.checkOutTime || '—'}
-                              </td>
-                              <td className="px-4 py-2.5 text-foreground">
-                                {att.pickupPerson ? (
-                                  <span>
-                                    {att.pickupPerson}
-                                    {att.pickupRelationship && (
-                                      <span className="text-muted-foreground ml-1">
-                                        ({att.pickupRelationship})
-                                      </span>
-                                    )}
-                                  </span>
-                                ) : (
-                                  <span className="text-muted-foreground">—</span>
-                                )}
-                              </td>
-                              <td className="max-w-xs px-4 py-2.5 text-muted-foreground">
-                                {att.notes || att.pickupNote || '—'}
-                              </td>
-                            </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
+                            return (
+                              <tr key={att.id} className="transition-colors hover:bg-muted/30">
+                                <td className="px-4 py-2.5 font-mono text-foreground font-medium">
+                                  {att.dateFormatted}
+                                </td>
+                                <td className="px-4 py-2.5 text-muted-foreground">{att.dayName}</td>
+                                <td className="px-4 py-2.5">{statusBadge}</td>
+                                <td className="px-4 py-2.5 font-mono text-muted-foreground">
+                                  {att.checkInTime || '—'}
+                                </td>
+                                <td className="px-4 py-2.5 font-mono text-muted-foreground">
+                                  {att.checkOutTime || '—'}
+                                </td>
+                                <td className="px-4 py-2.5 text-foreground">
+                                  {att.pickupPerson ? (
+                                    <span>
+                                      {att.pickupPerson}
+                                      {att.pickupRelationship && (
+                                        <span className="text-muted-foreground ml-1">
+                                          ({att.pickupRelationship})
+                                        </span>
+                                      )}
+                                    </span>
+                                  ) : (
+                                    <span className="text-muted-foreground">—</span>
+                                  )}
+                                </td>
+                                <td className="max-w-xs px-4 py-2.5 text-muted-foreground">
+                                  {att.notes || att.pickupNote || '—'}
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
+                {filteredAttendanceHistory.length > 0 && (
+                  <TablePagination
+                    currentPage={paginatedAttendance.safePage}
+                    totalItems={filteredAttendanceHistory.length}
+                    onPageChange={setAttendancePage}
+                    itemLabel={t('studentReport.attendanceRecordsLabel', 'buổi')}
+                  />
+                )}
               </div>
             )}
 
             {/* TAB 3: DAILY ASSESSMENTS TABLE WITH CONSISTENT STATUS BADGES */}
             {activeTab === 'assessments' && (
-              <div className="border border-border bg-card">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground uppercase text-[11px] tracking-wider">
-                      <tr>
-                        <th className="px-4 py-2.5">{t('classes.colDate', 'Ngày')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colTimeSlot', 'Khung giờ')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colActivity', 'Hoạt động giáo dục')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colResult', 'Kết quả')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colTeacherComment', 'Nhận xét của giáo viên')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colTeacher', 'Giáo viên')}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {assessmentsData.history.length === 0 ? (
+              <div className="flex flex-col gap-3">
+                <AssessmentFilterBar
+                  totalCount={filteredAssessmentsHistory.length}
+                  filters={assessmentFilters}
+                  routineSlots={assessmentRoutineSlots}
+                  onChange={(next) => {
+                    setAssessmentFilters(next);
+                    setAssessmentPage(1);
+                  }}
+                  onReset={() => {
+                    setAssessmentFilters(DEFAULT_ASSESSMENT_FILTERS);
+                    setAssessmentPage(1);
+                  }}
+                />
+                <div className="border border-border bg-card rounded-none overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground uppercase text-[11px] tracking-wider">
                         <tr>
-                          <td colSpan={6} className="py-8 text-center text-muted-foreground">
-                            {t('classes.noAssessmentRecords', 'Không tìm thấy hoạt động đánh giá nào phù hợp.')}
-                          </td>
+                          <th className="px-4 py-2.5">{t('classes.colDate', 'Ngày')}</th>
+                          <th className="px-4 py-2.5">{t('classes.colTimeSlot', 'Khung giờ')}</th>
+                          <th className="px-4 py-2.5">
+                            {t('classes.colActivity', 'Hoạt động giáo dục')}
+                          </th>
+                          <th className="px-4 py-2.5">{t('classes.colResult', 'Kết quả')}</th>
+                          <th className="px-4 py-2.5">
+                            {t('classes.colTeacherComment', 'Nhận xét của giáo viên')}
+                          </th>
+                          <th className="px-4 py-2.5">{t('classes.colTeacher', 'Giáo viên')}</th>
                         </tr>
-                      ) : (
-                        assessmentsData.history.map((ass) => {
-                          let statusBadge = (
-                            <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-blue-100 dark:bg-blue-950/60 text-[#1447e6] dark:text-blue-400 border border-blue-200 dark:border-blue-800/50">
-                              {t('assessment.achieved', 'Đạt yêu cầu')}
-                            </span>
-                          );
-                          if (ass.status === 'OUTSTANDING') {
-                            statusBadge = (
-                              <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-800/50 font-semibold">
-                                {t('assessment.outstanding', 'Vượt trội ★')}
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {filteredAssessmentsHistory.length === 0 ? (
+                          <tr>
+                            <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                              {t(
+                                'classes.noAssessmentRecords',
+                                'Không tìm thấy hoạt động đánh giá nào phù hợp.',
+                              )}
+                            </td>
+                          </tr>
+                        ) : (
+                          paginatedAssessments.items.map((ass) => {
+                            let statusBadge = (
+                              <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-blue-100 dark:bg-blue-950/60 text-[#1447e6] dark:text-blue-400 border border-blue-200 dark:border-blue-800/50">
+                                {t('assessment.achieved', 'Đạt yêu cầu')}
                               </span>
                             );
-                          } else if (ass.status === 'NOT_ACHIEVED') {
-                            statusBadge = (
-                              <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50">
-                                {t('assessment.notAchieved', 'Cần rèn luyện')}
-                              </span>
-                            );
-                          }
-
-                          return (
-                            <tr key={ass.id} className="transition-colors hover:bg-muted/30">
-                              <td className="px-4 py-2.5 font-mono text-muted-foreground whitespace-nowrap">
-                                {ass.dateFormatted}
-                              </td>
-                              <td className="px-4 py-2.5 whitespace-nowrap">
-                                <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-none bg-muted text-foreground border border-border">
-                                  {ass.routineSlotLabel}
+                            if (ass.status === 'OUTSTANDING') {
+                              statusBadge = (
+                                <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-800/50 font-semibold">
+                                  {t('assessment.outstanding', 'Vượt trội')}
                                 </span>
-                              </td>
-                              <td className="px-4 py-2.5 font-medium text-foreground max-w-[240px]">
-                                {ass.activityTitle}
-                              </td>
-                              <td className="px-4 py-2.5 whitespace-nowrap">{statusBadge}</td>
-                              <td className="max-w-[260px] px-4 py-2.5 text-foreground">
-                                {ass.notes || '—'}
-                              </td>
-                              <td className="px-4 py-2.5 text-muted-foreground whitespace-nowrap">
-                                {ass.evaluatorName || t('classes.colTeacher', 'Giáo viên')}
-                              </td>
-                            </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
+                              );
+                            } else if (ass.status === 'NOT_ACHIEVED') {
+                              statusBadge = (
+                                <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50">
+                                  {t('assessment.notAchieved', 'Cần rèn luyện')}
+                                </span>
+                              );
+                            }
+
+                            return (
+                              <tr key={ass.id} className="transition-colors hover:bg-muted/30">
+                                <td className="px-4 py-2.5 font-mono text-muted-foreground whitespace-nowrap">
+                                  {ass.dateFormatted}
+                                </td>
+                                <td className="px-4 py-2.5 whitespace-nowrap">
+                                  <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-none bg-muted text-foreground border border-border">
+                                    {ass.routineSlotLabel}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-2.5 font-medium text-foreground max-w-[240px]">
+                                  {ass.activityTitle}
+                                </td>
+                                <td className="px-4 py-2.5 whitespace-nowrap">{statusBadge}</td>
+                                <td className="max-w-[260px] px-4 py-2.5 text-foreground">
+                                  {ass.notes || '—'}
+                                </td>
+                                <td className="px-4 py-2.5 text-muted-foreground whitespace-nowrap">
+                                  {ass.evaluatorName || t('classes.colTeacher', 'Giáo viên')}
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
+                {filteredAssessmentsHistory.length > 0 && (
+                  <TablePagination
+                    currentPage={paginatedAssessments.safePage}
+                    totalItems={filteredAssessmentsHistory.length}
+                    onPageChange={setAssessmentPage}
+                    itemLabel={t('studentReport.assessmentRecordsLabel', 'tiết')}
+                  />
+                )}
               </div>
             )}
 
@@ -959,7 +1152,9 @@ export function ClassOverviewPage() {
                     <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground uppercase text-[11px] tracking-wider">
                       <tr>
                         <th className="px-4 py-2.5">{t('classes.colFullName', 'Họ và tên')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colRelationship', 'Quan hệ với trẻ')}</th>
+                        <th className="px-4 py-2.5">
+                          {t('classes.colRelationship', 'Quan hệ với trẻ')}
+                        </th>
                         <th className="px-4 py-2.5">{t('classes.colPhone', 'Số điện thoại')}</th>
                       </tr>
                     </thead>
@@ -967,7 +1162,10 @@ export function ClassOverviewPage() {
                       {studentParents.length === 0 ? (
                         <tr>
                           <td colSpan={3} className="py-8 text-center text-muted-foreground">
-                            {t('classes.noParentsInfo', 'Chưa có thông tin phụ huynh hoặc người giám hộ cho học sinh này.')}
+                            {t(
+                              'classes.noParentsInfo',
+                              'Chưa có thông tin phụ huynh hoặc người giám hộ cho học sinh này.',
+                            )}
                           </td>
                         </tr>
                       ) : (
@@ -978,7 +1176,8 @@ export function ClassOverviewPage() {
                             </td>
                             <td className="px-4 py-3">
                               <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-none bg-muted text-foreground border border-border">
-                                {p.relationship || t('notifications.management.parentRole', 'Phụ huynh')}
+                                {p.relationship ||
+                                  t('notifications.management.parentRole', 'Phụ huynh')}
                               </span>
                             </td>
                             <td className="px-4 py-3 font-mono text-foreground font-medium">
@@ -1000,10 +1199,14 @@ export function ClassOverviewPage() {
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground uppercase text-[11px] tracking-wider">
                       <tr>
-                        <th className="px-4 py-2.5">{t('classes.colAuthorizedPerson', 'Người được ủy quyền')}</th>
+                        <th className="px-4 py-2.5">
+                          {t('classes.colAuthorizedPerson', 'Người được ủy quyền')}
+                        </th>
                         <th className="px-4 py-2.5">{t('classes.colRelationship', 'Quan hệ')}</th>
                         <th className="px-4 py-2.5">{t('classes.colPhone', 'Số điện thoại')}</th>
-                        <th className="px-4 py-2.5">{t('classes.colValidityRange', 'Thời gian hiệu lực')}</th>
+                        <th className="px-4 py-2.5">
+                          {t('classes.colValidityRange', 'Thời gian hiệu lực')}
+                        </th>
                         <th className="px-4 py-2.5">{t('classes.colStatus', 'Trạng thái')}</th>
                         <th className="px-4 py-2.5">{t('classes.colNotes', 'Dặn dò / Ghi chú')}</th>
                       </tr>
@@ -1012,9 +1215,16 @@ export function ClassOverviewPage() {
                       {authorizationsData.history.length === 0 ? (
                         <tr>
                           <td colSpan={6} className="py-8 text-center text-muted-foreground">
-                            {t('classes.noAuthorizations', 'Không có yêu cầu ủy quyền đưa đón nào của học sinh này trong {{semester}}.', {
-                              semester: selectedSemester === 'SEMESTER_1' ? t('common.semester1', 'Học kỳ 1') : t('common.semester2', 'Học kỳ 2'),
-                            })}
+                            {t(
+                              'classes.noAuthorizations',
+                              'Không có yêu cầu ủy quyền đưa đón nào của học sinh này trong {{semester}}.',
+                              {
+                                semester:
+                                  selectedSemester === 'SEMESTER_1'
+                                    ? t('common.semester1', 'Học kỳ 1')
+                                    : t('common.semester2', 'Học kỳ 2'),
+                              },
+                            )}
                           </td>
                         </tr>
                       ) : (
@@ -1032,7 +1242,14 @@ export function ClassOverviewPage() {
                                       title: `${t('classes.colAuthorizedPerson', 'Ảnh người được ủy quyền')}: ${auth.pickupPersonName}`,
                                     })
                                   }
-                                  title={auth.photoUrl ? t('notifications.management.clickToZoom', 'Bấm để phóng to ảnh') : undefined}
+                                  title={
+                                    auth.photoUrl
+                                      ? t(
+                                          'notifications.management.clickToZoom',
+                                          'Bấm để phóng to ảnh',
+                                        )
+                                      : undefined
+                                  }
                                 >
                                   <img
                                     src={
@@ -1101,7 +1318,10 @@ export function ClassOverviewPage() {
                             {/* Dặn dò / Ghi chú */}
                             <td className="px-4 py-3 max-w-[240px]">
                               {auth.note ? (
-                                <p className="text-[12px] text-muted-foreground line-clamp-2" title={auth.note}>
+                                <p
+                                  className="text-[12px] text-muted-foreground line-clamp-2"
+                                  title={auth.note}
+                                >
                                   {auth.note}
                                 </p>
                               ) : (
@@ -1132,7 +1352,8 @@ export function ClassOverviewPage() {
           >
             <div className="flex items-center justify-between border-b border-border pb-2">
               <span className="text-[13px] font-semibold text-foreground truncate">
-                {previewPhoto.title || 'Ảnh chân dung người được ủy quyền'}
+                {previewPhoto.title ||
+                  (isVi ? 'Ảnh chân dung người được ủy quyền' : 'Authorized person portrait')}
               </span>
               <button
                 type="button"
@@ -1143,11 +1364,7 @@ export function ClassOverviewPage() {
               </button>
             </div>
             <div className="w-full aspect-square max-h-[300px] overflow-hidden bg-background border border-border flex items-center justify-center">
-              <img
-                src={previewPhoto.url}
-                alt=""
-                className="w-full h-full object-contain"
-              />
+              <img src={previewPhoto.url} alt="" className="w-full h-full object-contain" />
             </div>
           </div>
         </div>

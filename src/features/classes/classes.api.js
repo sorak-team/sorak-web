@@ -168,10 +168,7 @@ export const classesApi = {
    * Approve or reject class transfer request
    */
   async updateTransferStatus(classId, transferId, payload) {
-    const response = await apiClient.patch(
-      `/classes/${classId}/transfers/${transferId}`,
-      payload,
-    );
+    const response = await apiClient.patch(`/classes/${classId}/transfers/${transferId}`, payload);
     return response.data?.data || response.data;
   },
 
@@ -300,7 +297,3 @@ export const classesApi = {
     return `${baseURL}/classes/${classId}/export/roster/print`;
   },
 };
-
-
-
-

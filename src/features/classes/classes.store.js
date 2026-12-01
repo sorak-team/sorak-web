@@ -32,7 +32,11 @@ export function transformBackendClass(c) {
     name: sanitizeClassName(c.name || c.className),
     grade: gradeKey,
     ageGroup: c.ageGroup,
-    schoolYearId: c.schoolYearId ? String(c.schoolYearId) : c.school_year_id ? String(c.school_year_id) : undefined,
+    schoolYearId: c.schoolYearId
+      ? String(c.schoolYearId)
+      : c.school_year_id
+        ? String(c.school_year_id)
+        : undefined,
     gradeLabel: gradeLabels[gradeKey] || c.gradeLabel || 'Khối Mầm',
     teacher: c.teacher || 'Chưa phân công',
     teachersCount: c.teachersCount !== undefined ? c.teachersCount : 1,
@@ -41,8 +45,8 @@ export function transformBackendClass(c) {
       c.studentCount !== undefined
         ? c.studentCount
         : c.studentsCount !== undefined
-        ? c.studentsCount
-        : c.student_enrollments?.length || c.students?.length || 0,
+          ? c.studentsCount
+          : c.student_enrollments?.length || c.students?.length || 0,
     remainingSlots:
       c.remainingSlots !== undefined
         ? c.remainingSlots
@@ -112,9 +116,7 @@ export const useClassesStore = create((set, get) => ({
   // Fetch classes from backend API
   fetchClasses: async (schoolYearId, force = false) => {
     const targetYearId =
-      schoolYearId !== undefined
-        ? schoolYearId
-        : useAcademicYearStore.getState().selectedYearId;
+      schoolYearId !== undefined ? schoolYearId : useAcademicYearStore.getState().selectedYearId;
 
     const state = get();
     // Prevent duplicate concurrent requests
@@ -167,14 +169,17 @@ export const useClassesStore = create((set, get) => ({
     const transformed = classData.gradeLabel ? classData : transformBackendClass(classData);
     set((state) => {
       const exists = state.classes.some(
-        (c) => String(c.id) === String(transformed.id) || String(c.publicId) === String(transformed.publicId)
+        (c) =>
+          String(c.id) === String(transformed.id) ||
+          String(c.publicId) === String(transformed.publicId),
       );
       if (exists) {
         return {
           classes: state.classes.map((c) =>
-            String(c.id) === String(transformed.id) || String(c.publicId) === String(transformed.publicId)
+            String(c.id) === String(transformed.id) ||
+            String(c.publicId) === String(transformed.publicId)
               ? { ...c, ...transformed }
-              : c
+              : c,
           ),
         };
       }
@@ -249,18 +254,14 @@ export const useClassesStore = create((set, get) => ({
     set({ isDrawerOpen: true, drawerMode: 'create', editingClassId: null, isAddModalOpen: true }),
   openEditDrawer: (id) =>
     set({ isDrawerOpen: true, drawerMode: 'edit', editingClassId: id, isAddModalOpen: true }),
-  closeDrawer: () =>
-    set({ isDrawerOpen: false, editingClassId: null, isAddModalOpen: false }),
+  closeDrawer: () => set({ isDrawerOpen: false, editingClassId: null, isAddModalOpen: false }),
 
   openAddModal: () =>
     set({ isDrawerOpen: true, drawerMode: 'create', editingClassId: null, isAddModalOpen: true }),
-  closeAddModal: () =>
-    set({ isDrawerOpen: false, editingClassId: null, isAddModalOpen: false }),
+  closeAddModal: () => set({ isDrawerOpen: false, editingClassId: null, isAddModalOpen: false }),
 
-  openDeleteModal: (classItem) =>
-    set({ isDeleteModalOpen: true, classToDelete: classItem }),
-  closeDeleteModal: () =>
-    set({ isDeleteModalOpen: false, classToDelete: null }),
+  openDeleteModal: (classItem) => set({ isDeleteModalOpen: true, classToDelete: classItem }),
+  closeDeleteModal: () => set({ isDeleteModalOpen: false, classToDelete: null }),
 
   setActiveSettingsTab: (tab) => set({ activeSettingsTab: tab }),
 
@@ -337,7 +338,8 @@ export const useClassesStore = create((set, get) => ({
     const payload = {};
     if (sanitizedUpdates.name) payload.name = sanitizedUpdates.name;
     if (sanitizedUpdates.room) payload.roomNumber = sanitizedUpdates.room;
-    if (sanitizedUpdates.description !== undefined) payload.description = sanitizedUpdates.description || null;
+    if (sanitizedUpdates.description !== undefined)
+      payload.description = sanitizedUpdates.description || null;
     if (sanitizedUpdates.grade) {
       const ageGroupMap = { nhatre: 'NHA_TRE', mam: 'MAM', choi: 'CHOI', la: 'LA' };
       payload.ageGroup = ageGroupMap[sanitizedUpdates.grade] || 'MAM';
@@ -374,8 +376,7 @@ export const useClassesStore = create((set, get) => ({
 
     set((state) => ({
       classes: state.classes.filter((cls) => cls.id !== id && cls.publicId !== id),
-      attachedClassId:
-        state.attachedClassId === id ? null : state.attachedClassId,
+      attachedClassId: state.attachedClassId === id ? null : state.attachedClassId,
       isDeleteModalOpen: false,
       classToDelete: null,
     }));
@@ -431,8 +432,18 @@ export function findTeacherClassesForYear(user, classes, yearId) {
   const matched = pool.filter((c) => {
     // 1. Direct name match (support comma-separated list like "Nguyễn Ngọc Hân, Trần Hữu Nghĩa")
     const teacherNames = (c.teacher || '').split(',').map((s) => s.trim().toLowerCase());
-    if (user.fullName && (teacherNames.includes(user.fullName.toLowerCase()) || c.teacher?.toLowerCase()?.includes(user.fullName.toLowerCase()))) return true;
-    if (user.name && (teacherNames.includes(user.name.toLowerCase()) || c.teacher?.toLowerCase()?.includes(user.name.toLowerCase()))) return true;
+    if (
+      user.fullName &&
+      (teacherNames.includes(user.fullName.toLowerCase()) ||
+        c.teacher?.toLowerCase()?.includes(user.fullName.toLowerCase()))
+    )
+      return true;
+    if (
+      user.name &&
+      (teacherNames.includes(user.name.toLowerCase()) ||
+        c.teacher?.toLowerCase()?.includes(user.name.toLowerCase()))
+    )
+      return true;
 
     // 2. Direct teacherId match
     if (c.teacherId && userTeacherIds.includes(String(c.teacherId))) return true;
@@ -491,25 +502,68 @@ export function findTeacherClassForYear(user, classes, yearId) {
       // Prioritize explicit match in user.assignedClasses
       if (Array.isArray(user?.assignedClasses) && user.assignedClasses.length > 0) {
         const ac = user.assignedClasses.find(
-          (a) => String(a.classId) === String(c.id) || String(a.classId) === String(c.publicId)
+          (a) => String(a.classId) === String(c.id) || String(a.classId) === String(c.publicId),
         );
         if (ac) return true;
       }
-      if (Array.isArray(c.teachers) && c.teachers.some((t) => {
-        const tIds = [t.id, t.teacherId, t.publicId].filter(Boolean).map(String);
-        const userTids = [user.id, user.teacherId, user.teacher?.id, user.publicId, user.teacher?.publicId].filter(Boolean).map(String);
-        return (
-          t.fullName?.toLowerCase() === user?.fullName?.toLowerCase() ||
-          (user.employeeCode && t.employeeCode && String(user.employeeCode).toLowerCase() === String(t.employeeCode).toLowerCase()) ||
-          tIds.some((tid) => userTids.includes(tid))
-        );
-      })) return true;
+      if (
+        Array.isArray(c.teachers) &&
+        c.teachers.some((t) => {
+          const tIds = [t.id, t.teacherId, t.publicId].filter(Boolean).map(String);
+          const userTids = [
+            user.id,
+            user.teacherId,
+            user.teacher?.id,
+            user.publicId,
+            user.teacher?.publicId,
+          ]
+            .filter(Boolean)
+            .map(String);
+          return (
+            t.fullName?.toLowerCase() === user?.fullName?.toLowerCase() ||
+            (user.employeeCode &&
+              t.employeeCode &&
+              String(user.employeeCode).toLowerCase() === String(t.employeeCode).toLowerCase()) ||
+            tIds.some((tid) => userTids.includes(tid))
+          );
+        })
+      )
+        return true;
       const teacherNames = (c.teacher || '').split(',').map((s) => s.trim().toLowerCase());
-      if (user?.fullName && (teacherNames.includes(user.fullName.toLowerCase()) || c.teacher?.toLowerCase()?.includes(user.fullName.toLowerCase()))) return true;
-      if (user?.name && (teacherNames.includes(user.name.toLowerCase()) || c.teacher?.toLowerCase()?.includes(user.name.toLowerCase()))) return true;
+      if (
+        user?.fullName &&
+        (teacherNames.includes(user.fullName.toLowerCase()) ||
+          c.teacher?.toLowerCase()?.includes(user.fullName.toLowerCase()))
+      )
+        return true;
+      if (
+        user?.name &&
+        (teacherNames.includes(user.name.toLowerCase()) ||
+          c.teacher?.toLowerCase()?.includes(user.name.toLowerCase()))
+      )
+        return true;
       return false;
     });
     return matched || teacherClasses[0];
   }
   return null;
+}
+
+export function getClassGradeLabel(cls, t) {
+  const raw = String(cls?.grade || cls?.ageGroup || cls?.gradeLabel || '')
+    .toLowerCase()
+    .replace(/[_\s]/g, '');
+  if (raw.includes('nhatre') || raw.includes('nhàtrẻ')) {
+    return t ? t('transfers.gradeNhaTre', 'Khối Nhà trẻ') : 'Khối Nhà trẻ';
+  }
+  if (raw.includes('mam') || raw.includes('mầm')) {
+    return t ? t('transfers.gradeMam', 'Khối Mầm') : 'Khối Mầm';
+  }
+  if (raw.includes('choi') || raw.includes('chồi')) {
+    return t ? t('transfers.gradeChoi', 'Khối Chồi') : 'Khối Chồi';
+  }
+  if (raw.includes('la') || raw.includes('lá')) {
+    return t ? t('transfers.gradeLa', 'Khối Lá') : 'Khối Lá';
+  }
+  return cls?.gradeLabel || '';
 }

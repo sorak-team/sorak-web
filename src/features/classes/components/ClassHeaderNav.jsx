@@ -19,6 +19,7 @@ import {
 import { ClassVisual } from './ClassVisual';
 import { cn } from '@/shared/lib/utils';
 import { useAuthStore } from '@/features/auth';
+import { getClassGradeLabel } from '../classes.store';
 
 export function ClassHeaderNav({ currentClass, activeTab = 'overview' }) {
   const { t } = useTranslation();
@@ -40,7 +41,8 @@ export function ClassHeaderNav({ currentClass, activeTab = 'overview' }) {
     if (activeTab && activeTab !== 'auto') return activeTab;
     const path = location.pathname;
     if (path.includes('/students') || path.includes('/reports')) return 'reports';
-    if (path.includes('/daily') || path.endsWith('/attendance') || path.endsWith('/health')) return 'daily';
+    if (path.includes('/daily') || path.endsWith('/attendance') || path.endsWith('/health'))
+      return 'daily';
     if (path.endsWith('/settings')) return 'settings';
     if (path.endsWith('/planning')) return 'planning';
     if (path.endsWith('/assessment')) return 'assessment';
@@ -139,11 +141,14 @@ export function ClassHeaderNav({ currentClass, activeTab = 'overview' }) {
                 {currentClass.name}
               </h1>
               <span className="inline-flex items-center px-2 py-0.5 rounded-none text-[12px] font-normal bg-muted border border-border">
-                {currentClass.gradeLabel}
+                {getClassGradeLabel(currentClass, t)}
               </span>
             </div>
             <p className="text-[13px] text-muted-foreground font-normal truncate">
-              {t('classes.headerNavSubtitle', 'Quản lý thông tin, kế hoạch giảng dạy và hoạt động của lớp học')}
+              {t(
+                'classes.headerNavSubtitle',
+                'Quản lý thông tin, kế hoạch giảng dạy và hoạt động của lớp học',
+              )}
             </p>
           </div>
         </div>

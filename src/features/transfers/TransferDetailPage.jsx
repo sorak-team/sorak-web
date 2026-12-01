@@ -3,11 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  Tick01Icon,
-  Cancel01Icon,
-  ArrowRight01Icon,
-} from '@hugeicons/core-free-icons';
+import { Tick01Icon, Cancel01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth';
 import { classesApi } from '../classes/classes.api';
@@ -35,7 +31,8 @@ export function TransferDetailPage() {
   }
 
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
 
   const getAgeGroupLabel = (group) => {
     switch (group) {
@@ -81,7 +78,9 @@ export function TransferDetailPage() {
       }
     } catch (err) {
       console.error('Error loading transfer details:', err);
-      const msg = err.response?.data?.message || t('transfers.notFoundTransfer', 'Không tìm thấy thông tin yêu cầu chuyển lớp.');
+      const msg =
+        err.response?.data?.message ||
+        t('transfers.notFoundTransfer', 'Không tìm thấy thông tin yêu cầu chuyển lớp.');
       toast.error(msg);
       if (err.response?.status === 403) {
         navigate('/transfers', { replace: true });
@@ -103,10 +102,19 @@ export function TransferDetailPage() {
       await classesApi.updateGlobalTransferStatus(transfer.id, {
         status: 'APPROVED',
       });
-      toast.success(t('transfers.approveSuccessWithName', 'Đã phê duyệt yêu cầu chuyển lớp của học sinh {{name}}!', { name: transfer.studentName }));
+      toast.success(
+        t(
+          'transfers.approveSuccessWithName',
+          'Đã phê duyệt yêu cầu chuyển lớp của học sinh {{name}}!',
+          { name: transfer.studentName },
+        ),
+      );
       loadTransfer();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || t('transfers.approveFailed', 'Lỗi khi phê duyệt');
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        t('transfers.approveFailed', 'Lỗi khi phê duyệt');
       toast.error(msg);
     } finally {
       setIsUpdatingStatus(false);
@@ -121,12 +129,21 @@ export function TransferDetailPage() {
       await classesApi.rejectTransfer(transfer.id, {
         rejectedReason: rejectReason.trim(),
       });
-      toast.success(t('transfers.rejectSuccessWithName', 'Đã từ chối yêu cầu chuyển lớp của học sinh {{name}}.', { name: transfer.studentName }));
+      toast.success(
+        t(
+          'transfers.rejectSuccessWithName',
+          'Đã từ chối yêu cầu chuyển lớp của học sinh {{name}}.',
+          { name: transfer.studentName },
+        ),
+      );
       setIsRejectModalOpen(false);
       setRejectReason('');
       loadTransfer();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || t('transfers.rejectFailed', 'Lỗi khi từ chối');
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        t('transfers.rejectFailed', 'Lỗi khi từ chối');
       toast.error(msg);
     } finally {
       setIsUpdatingStatus(false);
@@ -139,11 +156,18 @@ export function TransferDetailPage() {
     try {
       setIsUpdatingStatus(true);
       await classesApi.cancelTransfer(transfer.id);
-      toast.success(t('transfers.cancelSuccessWithName', 'Đã hủy yêu cầu chuyển lớp của học sinh {{name}}.', { name: transfer.studentName }));
+      toast.success(
+        t('transfers.cancelSuccessWithName', 'Đã hủy yêu cầu chuyển lớp của học sinh {{name}}.', {
+          name: transfer.studentName,
+        }),
+      );
       setIsCancelDialogOpen(false);
       loadTransfer();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || t('transfers.cancelFailed', 'Lỗi khi hủy yêu cầu');
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        t('transfers.cancelFailed', 'Lỗi khi hủy yêu cầu');
       toast.error(msg);
     } finally {
       setIsUpdatingStatus(false);
@@ -266,7 +290,9 @@ export function TransferDetailPage() {
             </div>
             <p className="text-[13px] text-muted-foreground font-normal truncate">
               <span className="font-mono text-muted-foreground">
-                {transfer.studentCode ? `Mã HS: ${transfer.studentCode}` : ''}
+                {transfer.studentCode
+                  ? `${isVi ? 'Mã HS:' : 'Student ID:'} ${transfer.studentCode}`
+                  : ''}
               </span>
               {` · ${transfer.fromClassName} → ${transfer.toClassName}`}
               {` · ${t('transfers.effectiveDate', 'Hiệu lực từ')} ${transferDateFormatted}`}
@@ -293,7 +319,9 @@ export function TransferDetailPage() {
                 onClick={handleApprove}
                 className="h-8 px-4 text-[13px] bg-[#1447e6] hover:bg-[#1447e6]/90 text-white rounded-none shadow-none cursor-pointer font-medium"
               >
-                {isUpdatingStatus ? t('common.processing', 'Đang xử lý...') : t('transfers.approveAction', 'Phê duyệt chuyển lớp')}
+                {isUpdatingStatus
+                  ? t('common.processing', 'Đang xử lý...')
+                  : t('transfers.approveAction', 'Phê duyệt chuyển lớp')}
               </Button>
             </div>
           ) : (
@@ -339,7 +367,10 @@ export function TransferDetailPage() {
               {t('transfers.routeCardTitle', 'Lộ trình chuyển lớp')}
             </h2>
             <p className="text-[12px] text-muted-foreground font-normal">
-              {t('transfers.routeCardSub', 'Thông tin điều chuyển giữa các lớp học trong niên khóa')}
+              {t(
+                'transfers.routeCardSub',
+                'Thông tin điều chuyển giữa các lớp học trong niên khóa',
+              )}
             </p>
           </div>
 
@@ -396,7 +427,9 @@ export function TransferDetailPage() {
                 {t('transfers.academicYearLabel', 'Niên khóa')}
               </span>
               <span className="text-[14px] text-foreground font-normal">
-                {transfer.fromClassSchoolYear || transfer.toClassSchoolYear || t('transfers.currentYearFallback', 'Năm học hiện tại')}
+                {transfer.fromClassSchoolYear ||
+                  transfer.toClassSchoolYear ||
+                  t('transfers.currentYearFallback', 'Năm học hiện tại')}
               </span>
             </div>
 
@@ -584,7 +617,10 @@ export function TransferDetailPage() {
             {t('transfers.contentAndAppraisalTitle', 'Nội dung đề xuất & Kết quả thẩm định')}
           </h2>
           <p className="text-[12px] text-muted-foreground font-normal">
-            {t('transfers.contentAndAppraisalSub', 'Nguyện vọng chuyển lớp và ý kiến thẩm định từ Ban Giám Hiệu')}
+            {t(
+              'transfers.contentAndAppraisalSub',
+              'Nguyện vọng chuyển lớp và ý kiến thẩm định từ Ban Giám Hiệu',
+            )}
           </p>
         </div>
 
@@ -614,10 +650,18 @@ export function TransferDetailPage() {
           {transfer.status === 'APPROVED' && (
             <div className="p-3.5 border border-border bg-muted/20 flex items-center justify-between text-[13px]">
               <span className="text-foreground">
-                {t('transfers.transferCompletedNotice', 'Học sinh đã được chuyển chính thức sang lớp {{className}}.', { className: transfer.toClassName })}
+                {t(
+                  'transfers.transferCompletedNotice',
+                  'Học sinh đã được chuyển chính thức sang lớp {{className}}.',
+                  { className: transfer.toClassName },
+                )}
               </span>
               <span className="text-muted-foreground font-mono text-[12px]">
-                {approvedDateFormatted ? t('transfers.approvedDateLabel', 'Ngày duyệt: {{date}}', { date: approvedDateFormatted }) : ''}
+                {approvedDateFormatted
+                  ? t('transfers.approvedDateLabel', 'Ngày duyệt: {{date}}', {
+                      date: approvedDateFormatted,
+                    })
+                  : ''}
               </span>
             </div>
           )}
@@ -626,10 +670,17 @@ export function TransferDetailPage() {
           {transfer.status === 'CANCELLED' && (
             <div className="p-3.5 border border-border bg-muted/20 flex items-center justify-between text-[13px]">
               <span className="text-muted-foreground">
-                {t('transfers.transferCancelledNotice', 'Yêu cầu chuyển lớp này đã được giáo viên hủy bỏ.')}
+                {t(
+                  'transfers.transferCancelledNotice',
+                  'Yêu cầu chuyển lớp này đã được giáo viên hủy bỏ.',
+                )}
               </span>
               <span className="text-muted-foreground font-mono text-[12px]">
-                {cancelledDateFormatted ? t('transfers.cancelledDateLabel', 'Ngày hủy: {{date}}', { date: cancelledDateFormatted }) : ''}
+                {cancelledDateFormatted
+                  ? t('transfers.cancelledDateLabel', 'Ngày hủy: {{date}}', {
+                      date: cancelledDateFormatted,
+                    })
+                  : ''}
               </span>
             </div>
           )}
@@ -645,21 +696,29 @@ export function TransferDetailPage() {
                 {t('transfers.confirmRejectDialogTitle', 'Từ chối yêu cầu chuyển lớp')}
               </h3>
               <p className="text-[13px] text-muted-foreground">
-                {t('transfers.confirmRejectDialogDesc', 'Xác nhận từ chối yêu cầu chuyển lớp của học sinh {{name}} (Mã HS: {{code}})', {
-                  name: transfer.studentName,
-                  code: transfer.studentCode,
-                })}
+                {t(
+                  'transfers.confirmRejectDialogDesc',
+                  'Xác nhận từ chối yêu cầu chuyển lớp của học sinh {{name}} (Mã HS: {{code}})',
+                  {
+                    name: transfer.studentName,
+                    code: transfer.studentCode,
+                  },
+                )}
               </p>
             </div>
 
             <div className="space-y-1.5">
               <label className="text-[12px] font-medium text-foreground">
-                {t('transfers.rejectReasonRequired', 'Lý do từ chối')} <span className="text-destructive">*</span>
+                {t('transfers.rejectReasonRequired', 'Lý do từ chối')}{' '}
+                <span className="text-destructive">*</span>
               </label>
               <textarea
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
-                placeholder={t('transfers.rejectReasonRequiredPlaceholder', 'Nhập lý do từ chối (VD: Lớp tiếp nhận đã đủ sĩ số, không đúng độ tuổi...)')}
+                placeholder={t(
+                  'transfers.rejectReasonRequiredPlaceholder',
+                  'Nhập lý do từ chối (VD: Lớp tiếp nhận đã đủ sĩ số, không đúng độ tuổi...)',
+                )}
                 rows={3}
                 className="w-full p-2.5 text-[13px] bg-background border border-border rounded-none outline-none focus:border-primary resize-none text-foreground"
               />
@@ -684,7 +743,9 @@ export function TransferDetailPage() {
                 onClick={handleConfirmReject}
                 className="h-8 px-4 rounded-none bg-destructive hover:bg-destructive/90 text-white text-[13px] font-medium shadow-none cursor-pointer disabled:opacity-40"
               >
-                {isUpdatingStatus ? t('common.saving', 'Đang lưu...') : t('transfers.btnConfirmReject', 'Xác nhận từ chối')}
+                {isUpdatingStatus
+                  ? t('common.saving', 'Đang lưu...')
+                  : t('transfers.btnConfirmReject', 'Xác nhận từ chối')}
               </Button>
             </div>
           </div>
@@ -700,10 +761,14 @@ export function TransferDetailPage() {
                 {t('transfers.confirmCancelDialogTitle', 'Hủy yêu cầu chuyển lớp')}
               </h3>
               <p className="text-[13px] text-muted-foreground">
-                {t('transfers.confirmCancelDialogDesc', 'Bạn có chắc chắn muốn hủy yêu cầu chuyển lớp của học sinh {{name}} (Mã HS: {{code}}) không? Sau khi hủy, yêu cầu sẽ không được gửi tới Ban Giám Hiệu.', {
-                  name: transfer.studentName,
-                  code: transfer.studentCode,
-                })}
+                {t(
+                  'transfers.confirmCancelDialogDesc',
+                  'Bạn có chắc chắn muốn hủy yêu cầu chuyển lớp của học sinh {{name}} (Mã HS: {{code}}) không? Sau khi hủy, yêu cầu sẽ không được gửi tới Ban Giám Hiệu.',
+                  {
+                    name: transfer.studentName,
+                    code: transfer.studentCode,
+                  },
+                )}
               </p>
             </div>
 
@@ -723,7 +788,9 @@ export function TransferDetailPage() {
                 onClick={handleConfirmCancel}
                 className="h-8 px-4 rounded-none bg-destructive hover:bg-destructive/90 text-white text-[13px] font-medium shadow-none cursor-pointer disabled:opacity-40"
               >
-                {isUpdatingStatus ? t('common.cancelling', 'Đang hủy...') : t('transfers.btnConfirmCancel', 'Xác nhận hủy')}
+                {isUpdatingStatus
+                  ? t('common.cancelling', 'Đang hủy...')
+                  : t('transfers.btnConfirmCancel', 'Xác nhận hủy')}
               </Button>
             </div>
           </div>

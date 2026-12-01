@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useClassesStore, findTeacherClassForYear } from '@/features/classes';
+import { useClassesStore, findTeacherClassForYear } from './classes.store';
 import { useAuthStore } from '@/features/auth';
 import { useAcademicYearStore } from '@/features/academic-years';
 import { ClassExportRoster } from './components/ClassExportRoster';
@@ -26,9 +26,8 @@ export function ClassExportPage() {
   const currentClass = useMemo(() => {
     if (id) {
       return (
-        classes.find(
-          (c) => String(c.id) === String(id) || String(c.publicId) === String(id),
-        ) || null
+        classes.find((c) => String(c.id) === String(id) || String(c.publicId) === String(id)) ||
+        null
       );
     }
     return teacherClass;
@@ -53,9 +52,7 @@ export function ClassExportPage() {
   if (!currentClass) {
     return (
       <div className="p-12 text-center text-muted-foreground select-none">
-        <p className="text-[14px]">
-          {t('common.loading', 'Đang tải thông tin lớp học...')}
-        </p>
+        <p className="text-[14px]">{t('common.loading', 'Đang tải thông tin lớp học...')}</p>
       </div>
     );
   }

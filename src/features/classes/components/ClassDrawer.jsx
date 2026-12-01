@@ -10,16 +10,10 @@ import { useClassesStore, sanitizeClassName } from '../classes.store';
 import { cn } from '@/shared/lib/utils';
 
 export function ClassDrawer() {
-  const { t } = useTranslation();
-  const {
-    isDrawerOpen,
-    drawerMode,
-    editingClassId,
-    classes,
-    closeDrawer,
-    addClass,
-    updateClass,
-  } = useClassesStore();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
+  const { isDrawerOpen, drawerMode, editingClassId, classes, closeDrawer, addClass, updateClass } =
+    useClassesStore();
 
   const currentClass = classes.find((item) => item.id === editingClassId);
 
@@ -72,7 +66,9 @@ export function ClassDrawer() {
     });
 
     if (isDuplicate) {
-      toast.error(t('classes.duplicateName', `Tên lớp '${cleanName}' đã tồn tại trong năm học này!`));
+      toast.error(
+        t('classes.duplicateName', `Tên lớp '${cleanName}' đã tồn tại trong năm học này!`),
+      );
       return;
     }
 
@@ -88,7 +84,13 @@ export function ClassDrawer() {
       });
 
       if (isRoomDuplicate) {
-        toast.error(t('classes.roomDuplicate', "Phòng '{{room}}' đã được xếp cho lớp khác trong năm học này!", { room: formData.room.trim() }));
+        toast.error(
+          t(
+            'classes.roomDuplicate',
+            "Phòng '{{room}}' đã được xếp cho lớp khác trong năm học này!",
+            { room: formData.room.trim() },
+          ),
+        );
         return;
       }
     }
@@ -116,7 +118,10 @@ export function ClassDrawer() {
       closeDrawer();
     } catch (err) {
       console.error('Save class failed:', err);
-      const msg = err.response?.data?.message || err.message || t('classes.saveFailed', 'Lỗi khi lưu lớp học');
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        t('classes.saveFailed', 'Lỗi khi lưu lớp học');
       toast.error(msg);
     }
   };
@@ -198,7 +203,9 @@ export function ClassDrawer() {
                 required
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="VD: Nhà trẻ 1, Mầm 1, Chồi 1..."
+                placeholder={
+                  isVi ? 'VD: Nhà trẻ 1, Mầm 1, Chồi 1...' : 'e.g. Nursery 1, Mam 1, Choi 1...'
+                }
                 className="h-9 text-[13px] rounded-none border-border"
               />
             </div>
@@ -215,7 +222,9 @@ export function ClassDrawer() {
                 onChange={(e) => setFormData({ ...formData, grade: e.target.value })}
                 className={cn(
                   'w-full h-9 px-3 bg-background border border-border rounded-none text-[13px] text-foreground focus:outline-hidden focus:border-primary',
-                  drawerMode === 'edit' ? 'opacity-60 cursor-not-allowed bg-muted/40' : 'cursor-pointer',
+                  drawerMode === 'edit'
+                    ? 'opacity-60 cursor-not-allowed bg-muted/40'
+                    : 'cursor-pointer',
                 )}
               >
                 <option value="nhatre">{t('classes.nursery', 'Khối Nhà trẻ (12–36 tháng)')}</option>
@@ -225,7 +234,10 @@ export function ClassDrawer() {
               </select>
               {drawerMode === 'edit' && (
                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {t('classes.cannotChangeGradeAfterCreation', 'Không thể thay đổi khối lớp sau khi đã tạo lớp học.')}
+                  {t(
+                    'classes.cannotChangeGradeAfterCreation',
+                    'Không thể thay đổi khối lớp sau khi đã tạo lớp học.',
+                  )}
                 </p>
               )}
             </div>
@@ -255,14 +267,17 @@ export function ClassDrawer() {
                 type="text"
                 value={formData.room}
                 onChange={(e) => setFormData({ ...formData, room: e.target.value })}
-                placeholder="VD: Phòng 101, Phòng 201..."
+                placeholder={isVi ? 'VD: Phòng 101, Phòng 201...' : 'e.g. Room 101, Room 201...'}
                 className="h-9 text-[13px] rounded-none border-border"
               />
             </div>
 
             {/* Mô tả / Ghi chú */}
             <div className="space-y-1.5">
-              <Label htmlFor="classDescTextarea" className="text-[12px] font-medium text-foreground">
+              <Label
+                htmlFor="classDescTextarea"
+                className="text-[12px] font-medium text-foreground"
+              >
                 {t('classes.fieldDescription', 'Mô tả / Ghi chú')}
               </Label>
               <textarea
@@ -270,7 +285,11 @@ export function ClassDrawer() {
                 rows={3}
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="VD: Lớp học ưu tiên đón sớm, trang bị đàn piano..."
+                placeholder={
+                  isVi
+                    ? 'VD: Lớp học ưu tiên đón sớm, trang bị đàn piano...'
+                    : 'e.g. Early pickup priority class, equipped with a piano...'
+                }
                 className="w-full p-2.5 text-[13px] bg-background border border-border rounded-none outline-none focus:border-primary resize-none text-foreground placeholder:text-muted-foreground/60"
               />
             </div>
@@ -304,4 +323,3 @@ export function ClassDrawer() {
 
 // Re-export as AddClassModal for backward compatibility
 export const AddClassModal = ClassDrawer;
-
