@@ -17,7 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { useClassesStore } from '../classes.store';
+import { useClassesStore, getClassGradeLabel } from '../classes.store';
 import { ClassVisual } from './ClassVisual';
 
 export function ClassTable({ classes, isYearCompleted = false }) {
@@ -36,7 +36,9 @@ export function ClassTable({ classes, isYearCompleted = false }) {
   if (!classes || classes.length === 0) {
     return (
       <div className="w-full border border-border bg-card p-12 text-center text-muted-foreground rounded-none">
-        <p className="text-[14px]">{t('classes.noClassMatch', 'Không tìm thấy lớp học nào phù hợp.')}</p>
+        <p className="text-[14px]">
+          {t('classes.noClassMatch', 'Không tìm thấy lớp học nào phù hợp.')}
+        </p>
       </div>
     );
   }
@@ -50,21 +52,13 @@ export function ClassTable({ classes, isYearCompleted = false }) {
         {/* Table Header */}
         <thead>
           <tr className="h-10 border-b border-border bg-muted/30 text-[13px] font-medium text-foreground">
-            <th className="px-3 min-w-[220px] font-medium">
-              {t('classes.colClass', 'Lớp học')}
-            </th>
-            <th className="px-3 min-w-[140px] font-medium">
-              {t('classes.colGrade', 'Khối')}
-            </th>
+            <th className="px-3 min-w-[220px] font-medium">{t('classes.colClass', 'Lớp học')}</th>
+            <th className="px-3 min-w-[140px] font-medium">{t('classes.colGrade', 'Khối')}</th>
             <th className="px-3 min-w-[180px] font-medium">
               {t('classes.colTeacher', 'Giáo viên phụ trách')}
             </th>
-            <th className="px-3 min-w-[120px] font-medium">
-              {t('classes.colRoom', 'Phòng học')}
-            </th>
-            <th className="px-3 min-w-[140px] font-medium">
-              {t('classes.colStudents', 'Sĩ số')}
-            </th>
+            <th className="px-3 min-w-[120px] font-medium">{t('classes.colRoom', 'Phòng học')}</th>
+            <th className="px-3 min-w-[140px] font-medium">{t('classes.colStudents', 'Sĩ số')}</th>
             <th className="px-3 min-w-[95px] w-[95px] text-right font-medium whitespace-nowrap">
               {t('common.actions', 'Thao tác')}
             </th>
@@ -104,7 +98,7 @@ export function ClassTable({ classes, isYearCompleted = false }) {
               {/* Khối */}
               <td className="px-3 text-foreground font-normal">
                 <span className="inline-flex items-center px-2 py-0.5 rounded-none text-[12px] font-normal bg-muted border border-border">
-                  {cls.gradeLabel}
+                  {getClassGradeLabel(cls, t)}
                 </span>
               </td>
 
@@ -116,14 +110,15 @@ export function ClassTable({ classes, isYearCompleted = false }) {
               </td>
 
               {/* Phòng học */}
-              <td className="px-3 text-muted-foreground font-normal">
-                {cls.room}
-              </td>
+              <td className="px-3 text-muted-foreground font-normal">{cls.room}</td>
 
               {/* Sĩ số */}
               <td className="px-3 text-foreground font-normal">
                 <span className="font-medium">{cls.studentCount}</span>
-                <span className="text-muted-foreground"> {t('classes.studentsSuffix', 'học sinh')}</span>
+                <span className="text-muted-foreground">
+                  {' '}
+                  {t('classes.studentsSuffix', 'học sinh')}
+                </span>
               </td>
 
               {/* Actions Dropdown */}

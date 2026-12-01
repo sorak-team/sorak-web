@@ -16,7 +16,9 @@ export const GRADE_PLANET_KEYS = {
 export const GRADE_PLANET_SEEDS = GRADE_PLANET_KEYS;
 
 export function getGradePlanetKey(gradeOrAgeGroup, color) {
-  const key = String(gradeOrAgeGroup || '').trim().toLowerCase();
+  const key = String(gradeOrAgeGroup || '')
+    .trim()
+    .toLowerCase();
   if (key.includes('nha') || key.includes('tre') || key.includes('nt')) return 'nhatre';
   if (key.includes('mam') || key.includes('m-') || key.includes('mầm')) return 'mam';
   if (key.includes('choi') || key.includes('c-') || key.includes('chồi')) return 'choi';

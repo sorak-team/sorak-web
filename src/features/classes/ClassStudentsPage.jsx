@@ -16,7 +16,7 @@ import { downloadBlob } from '@/shared/utils/download';
 import { classesApi } from './classes.api';
 import { useAuthStore } from '@/features/auth';
 import { useAcademicYearStore } from '@/features/academic-years';
-import { useClassesStore, findTeacherClassForYear } from '@/features/classes';
+import { useClassesStore, findTeacherClassForYear } from './classes.store';
 import { useStudentStore, sortStudentsByClassTier } from '../students/students.store';
 import { StudentTable } from '../students/components/StudentTable';
 import { StudentGrid } from '../students/components/StudentGrid';
@@ -43,16 +43,16 @@ export function ClassStudentsPage() {
 
   const activeYearObj = useMemo(() => {
     return academicYears.find(
-      (y) => String(y.id) === String(selectedYearId) || y.name?.includes(selectedYearId)
+      (y) => String(y.id) === String(selectedYearId) || y.name?.includes(selectedYearId),
     );
   }, [academicYears, selectedYearId]);
 
-  const isPastYear = activeYearObj && (
-    activeYearObj.status === 'ended' ||
-    activeYearObj.status === 'ENDED' ||
-    activeYearObj.status === 'completed' ||
-    activeYearObj.status === 'COMPLETED'
-  );
+  const isPastYear =
+    activeYearObj &&
+    (activeYearObj.status === 'ended' ||
+      activeYearObj.status === 'ENDED' ||
+      activeYearObj.status === 'completed' ||
+      activeYearObj.status === 'COMPLETED');
 
   const teacherClass = useMemo(() => {
     return findTeacherClassForYear(user, classes, selectedYearId);
@@ -60,7 +60,10 @@ export function ClassStudentsPage() {
 
   const targetClass = useMemo(() => {
     if (id) {
-      return classes.find((c) => String(c.id) === String(id) || String(c.publicId) === String(id)) || null;
+      return (
+        classes.find((c) => String(c.id) === String(id) || String(c.publicId) === String(id)) ||
+        null
+      );
     }
     return teacherClass;
   }, [id, classes, teacherClass]);
@@ -98,7 +101,7 @@ export function ClassStudentsPage() {
       toast.success(
         t('classes.exportSuccess', 'Đã tải xuống danh sách lớp {{name}} thành công!', {
           name: targetClass?.name || '',
-        })
+        }),
       );
     } catch (err) {
       console.error('Failed to export class roster:', err);
@@ -130,7 +133,7 @@ export function ClassStudentsPage() {
             String(targetClass?.id || ''),
             String(targetClass?.publicId || ''),
             String(targetClass?.classId || ''),
-          ].filter(Boolean)
+          ].filter(Boolean),
         )
       : null;
 
@@ -138,8 +141,8 @@ export function ClassStudentsPage() {
       list = list.filter((student) => {
         const studentClassId = String(student.currentClass?.classId || student.classId || '');
         const inCurrent = matchIds.has(studentClassId);
-        const inHistory = (student.enrollmentHistory || []).some(
-          (e) => matchIds.has(String(e.classId || ''))
+        const inHistory = (student.enrollmentHistory || []).some((e) =>
+          matchIds.has(String(e.classId || '')),
         );
         return inCurrent || inHistory;
       });
@@ -152,16 +155,20 @@ export function ClassStudentsPage() {
         (student) =>
           student.fullName.toLowerCase().includes(q) ||
           student.studentCode.toLowerCase().includes(q) ||
-          (student.currentClass?.className && student.currentClass.className.toLowerCase().includes(q)) ||
-          (student.primaryParent?.fullName && student.primaryParent.fullName.toLowerCase().includes(q)) ||
-          (student.primaryParent?.phone && student.primaryParent.phone.includes(q))
+          (student.currentClass?.className &&
+            student.currentClass.className.toLowerCase().includes(q)) ||
+          (student.primaryParent?.fullName &&
+            student.primaryParent.fullName.toLowerCase().includes(q)) ||
+          (student.primaryParent?.phone && student.primaryParent.phone.includes(q)),
       );
     }
 
     // Map status strictly according to student_enrollments for this class
     list = list.map((s) => {
-      const classEnrollment = (s.enrollmentHistory || []).find(
-        (e) => matchIds ? matchIds.has(String(e.classId || '')) : String(e.classId) === String(targetClassId)
+      const classEnrollment = (s.enrollmentHistory || []).find((e) =>
+        matchIds
+          ? matchIds.has(String(e.classId || ''))
+          : String(e.classId) === String(targetClassId),
       );
 
       let contextualStatus = s.status || 'studying';
@@ -205,7 +212,9 @@ export function ClassStudentsPage() {
 
     // Status filter
     if (statusFilter !== 'all') {
-      list = list.filter((student) => (student.contextualStatus || student.status) === statusFilter);
+      list = list.filter(
+        (student) => (student.contextualStatus || student.status) === statusFilter,
+      );
     }
 
     // Gender filter
@@ -276,7 +285,7 @@ export function ClassStudentsPage() {
           <p className="text-[12px] text-muted-foreground font-normal">
             {t(
               'classes.reportsSubtitle',
-              'Theo dõi thông tin hồ sơ, báo cáo phát triển, chuyên cần và yêu cầu chuyển lớp của học sinh trong lớp'
+              'Theo dõi thông tin hồ sơ, báo cáo phát triển, chuyên cần và yêu cầu chuyển lớp của học sinh trong lớp',
             )}
           </p>
         </div>
@@ -348,26 +357,31 @@ export function ClassStudentsPage() {
         </div>
       </div>
 
-      {/* UC 66: Class Attendance Statistics Metric Ribbon */}
-      {targetClassId && (
-        <ClassAttendanceRibbon classId={targetClassId} />
-      )}
+      {/* List Heading with Compact Inline Attendance */}
+      <div className="flex items-center justify-between flex-wrap gap-3 pt-1">
+        <div className="flex items-baseline gap-2.5">
+          <h2 className="text-[16px] font-semibold text-foreground">
+            {t('student.listTitle', 'Danh sách học sinh')}
+          </h2>
+          <span className="text-[12px] text-muted-foreground font-normal">
+            (
+            {t('student.studentCount', '{{count}} học sinh', {
+              count: filteredStudents.length,
+            })}
+            )
+          </span>
+        </div>
 
-      {/* List Heading (Matching TeachersPage) */}
-      <div className="flex items-center justify-between pt-1">
-        <h2 className="text-[16px] font-semibold text-foreground">
-          {t('student.listTitle', 'Danh sách học sinh')}
-        </h2>
-        <span className="text-[12px] text-muted-foreground font-normal">
-          {t('student.studentCount', '{{count}} học sinh', {
-            count: filteredStudents.length,
-          })}
-        </span>
+        {targetClassId && <ClassAttendanceRibbon classId={targetClassId} compact={true} />}
       </div>
 
       {/* Content: Main Table or Grid View */}
       {viewMode === 'list' ? (
-        <StudentTable paginatedStudents={paginatedStudents} hideClassColumn={true} classId={targetClassId} />
+        <StudentTable
+          paginatedStudents={paginatedStudents}
+          hideClassColumn={true}
+          classId={targetClassId}
+        />
       ) : (
         <StudentGrid paginatedStudents={paginatedStudents} classId={targetClassId} />
       )}

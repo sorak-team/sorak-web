@@ -2,15 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-} from '@hugeicons/core-free-icons';
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from '@/components/ui/popover';
+import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import {
   useAcademicYearStore,
   getDayAfterDisplayDate,
@@ -61,7 +54,8 @@ function formatDateString(date) {
 }
 
 export function AcademicYearDrawer() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const {
     isDrawerOpen,
     drawerMode,
@@ -185,7 +179,11 @@ export function AcademicYearDrawer() {
       academicYears.forEach((y) => {
         if (y.id === currentYear.id) return;
         const yMatch = (y.name || y.range || '').match(/(\d{4})[–\-](\d{4})/);
-        const yStart = yMatch ? parseInt(yMatch[1], 10) : (y.startDate ? parseDateString(y.startDate)?.getFullYear() : null);
+        const yStart = yMatch
+          ? parseInt(yMatch[1], 10)
+          : y.startDate
+            ? parseDateString(y.startDate)?.getFullYear()
+            : null;
         if (yStart && yStart < currentStartYear && y.endDate) {
           const p = parseDateString(y.endDate);
           if (p && (!latest || p > latest)) {
@@ -351,7 +349,7 @@ export function AcademicYearDrawer() {
         t('schoolYear.startDateMustBeInYear', {
           defaultValue: `Ngày bắt đầu phải nằm trong năm ${targetStartYear} của năm học`,
           year: targetStartYear,
-        })
+        }),
       );
       return;
     }
@@ -361,7 +359,7 @@ export function AcademicYearDrawer() {
         t('schoolYear.endDateMustBeInYear', {
           defaultValue: `Ngày kết thúc phải nằm trong năm ${targetEndYear} của năm học`,
           year: targetEndYear,
-        })
+        }),
       );
       return;
     }
@@ -372,18 +370,28 @@ export function AcademicYearDrawer() {
         t('schoolYear.startDateMustBeAfterOldYear', {
           defaultValue: `Ngày bắt đầu năm học phải sau ngày kết thúc của năm học cũ (${formatDateString(previousOldEndDate)})`,
           date: formatDateString(previousOldEndDate),
-        })
+        }),
       );
       return;
     }
 
     if (end <= start) {
-      toast.error(t('schoolYear.validationEndAfterStart', 'Ngày kết thúc năm học phải nằm sau ngày bắt đầu năm học'));
+      toast.error(
+        t(
+          'schoolYear.validationEndAfterStart',
+          'Ngày kết thúc năm học phải nằm sau ngày bắt đầu năm học',
+        ),
+      );
       return;
     }
 
     if (!sem1End || sem1End <= start || sem1End >= end) {
-      toast.error(t('schoolYear.validationSemester1Range', 'Ngày kết thúc Học kỳ 1 phải nằm sau ngày bắt đầu HK1 và trước ngày kết thúc HK2'));
+      toast.error(
+        t(
+          'schoolYear.validationSemester1Range',
+          'Ngày kết thúc Học kỳ 1 phải nằm sau ngày bắt đầu HK1 và trước ngày kết thúc HK2',
+        ),
+      );
       return;
     }
 
@@ -419,7 +427,7 @@ export function AcademicYearDrawer() {
     monthDate,
     setMonthDate,
     setOpen,
-    options = {}
+    options = {},
   ) => {
     const activeDate = parseDateString(currentValue);
     const year = monthDate.getFullYear();
@@ -445,7 +453,11 @@ export function AcademicYearDrawer() {
     }
     if (options.minDate) {
       const lastDayOfPrevMonth = new Date(year, month, 0);
-      const mD = new Date(options.minDate.getFullYear(), options.minDate.getMonth(), options.minDate.getDate());
+      const mD = new Date(
+        options.minDate.getFullYear(),
+        options.minDate.getMonth(),
+        options.minDate.getDate(),
+      );
       if (lastDayOfPrevMonth <= mD) {
         canPrevMonth = false;
       }
@@ -457,7 +469,11 @@ export function AcademicYearDrawer() {
     }
     if (options.maxDate) {
       const firstDayOfNextMonth = new Date(year, month + 1, 1);
-      const mD = new Date(options.maxDate.getFullYear(), options.maxDate.getMonth(), options.maxDate.getDate());
+      const mD = new Date(
+        options.maxDate.getFullYear(),
+        options.maxDate.getMonth(),
+        options.maxDate.getDate(),
+      );
       if (firstDayOfNextMonth > mD) {
         canNextMonth = false;
       }
@@ -485,12 +501,20 @@ export function AcademicYearDrawer() {
       if (options.allowedYear && year !== options.allowedYear) return true;
       // Khóa các ngày cũ hoặc nhỏ hơn minDate
       if (options.minDate) {
-        const mD = new Date(options.minDate.getFullYear(), options.minDate.getMonth(), options.minDate.getDate());
+        const mD = new Date(
+          options.minDate.getFullYear(),
+          options.minDate.getMonth(),
+          options.minDate.getDate(),
+        );
         if (options.strictMin ? thisDate <= mD : thisDate < mD) return true;
       }
       // Khóa các ngày lớn hơn maxDate
       if (options.maxDate) {
-        const mD = new Date(options.maxDate.getFullYear(), options.maxDate.getMonth(), options.maxDate.getDate());
+        const mD = new Date(
+          options.maxDate.getFullYear(),
+          options.maxDate.getMonth(),
+          options.maxDate.getDate(),
+        );
         if (options.strictMax ? thisDate >= mD : thisDate > mD) return true;
       }
       return false;
@@ -510,27 +534,25 @@ export function AcademicYearDrawer() {
             onClick={handlePrevMonth}
             disabled={!canPrevMonth}
             className={cn(
-              "size-7 flex items-center justify-center rounded-none transition-colors",
+              'size-7 flex items-center justify-center rounded-none transition-colors',
               canPrevMonth
-                ? "hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
-                : "text-muted-foreground/30 cursor-not-allowed"
+                ? 'hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer'
+                : 'text-muted-foreground/30 cursor-not-allowed',
             )}
             title={canPrevMonth ? t('calendar.prevMonth', 'Tháng trước') : undefined}
           >
             <HugeiconsIcon icon={ArrowLeft01Icon} size={14} />
           </button>
-          <span className="text-[13px] font-medium text-foreground">
-            {monthLabel}
-          </span>
+          <span className="text-[13px] font-medium text-foreground">{monthLabel}</span>
           <button
             type="button"
             onClick={handleNextMonth}
             disabled={!canNextMonth}
             className={cn(
-              "size-7 flex items-center justify-center rounded-none transition-colors",
+              'size-7 flex items-center justify-center rounded-none transition-colors',
               canNextMonth
-                ? "hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
-                : "text-muted-foreground/30 cursor-not-allowed"
+                ? 'hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer'
+                : 'text-muted-foreground/30 cursor-not-allowed',
             )}
             title={canNextMonth ? t('calendar.nextMonth', 'Tháng sau') : undefined}
           >
@@ -562,7 +584,7 @@ export function AcademicYearDrawer() {
               activeDate &&
               activeDate.getDate() === dayNumber &&
               activeDate.getMonth() === month &&
-              activeDate.getFullYear() === year
+              activeDate.getFullYear() === year,
             );
 
             const disabled = isDayDisabled(dayNumber);
@@ -574,7 +596,10 @@ export function AcademicYearDrawer() {
                   type="button"
                   disabled
                   className="size-7 text-[12px] flex items-center justify-center rounded-none text-muted-foreground/30 cursor-not-allowed select-none"
-                  title={t('schoolYear.dateUnavailableInYear', 'Ngày không khả dụng trong năm học này')}
+                  title={t(
+                    'schoolYear.dateUnavailableInYear',
+                    'Ngày không khả dụng trong năm học này',
+                  )}
                 >
                   {dayNumber}
                 </button>
@@ -623,14 +648,10 @@ export function AcademicYearDrawer() {
         <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-border">
           <div className="flex flex-col gap-1">
             <h2 className="text-[18px] font-semibold text-foreground tracking-tight">
-              {drawerMode === 'edit'
-                ? t('schoolYear.editYear')
-                : t('schoolYear.addYear')}
+              {drawerMode === 'edit' ? t('schoolYear.editYear') : t('schoolYear.addYear')}
             </h2>
             <p className="text-[12px] text-muted-foreground font-normal">
-              {drawerMode === 'edit'
-                ? t('schoolYear.editYearSub')
-                : t('schoolYear.createYearSub')}
+              {drawerMode === 'edit' ? t('schoolYear.editYearSub') : t('schoolYear.createYearSub')}
             </p>
           </div>
 
@@ -657,8 +678,17 @@ export function AcademicYearDrawer() {
           className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-5"
         >
           {isCurrentYearEnded && (
-            <div className="p-3 bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-[13px] rounded-none">
-              {t('schoolYear.endedNotice', 'Năm học đã kết thúc. Bạn chỉ có thể xem thông tin.')}
+            <div className="px-3.5 py-2.5 bg-amber-500/[0.04] dark:bg-amber-500/[0.06] border border-amber-500/20 dark:border-amber-500/25 flex flex-wrap items-center justify-between gap-2.5 text-[12.5px] text-muted-foreground rounded-none">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-foreground">
+                  {t('classes.yearCompleted', 'Năm học đã kết thúc')}
+                </span>
+                <span className="text-amber-500/40 select-none">|</span>
+                <span>{t('schoolYear.endedNotice', 'Bạn chỉ có thể xem thông tin.')}</span>
+              </div>
+              <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 border border-amber-500/20 shrink-0 select-none">
+                {t('assessment.bghViewOnly', 'Chỉ xem')}
+              </span>
             </div>
           )}
 
@@ -715,7 +745,13 @@ export function AcademicYearDrawer() {
               {isCurrentYearInUse || isCurrentYearEnded ? (
                 <div className="h-8 w-full border border-border px-2.5 text-[14px] rounded-none bg-muted/40 text-muted-foreground flex items-center justify-between select-none cursor-not-allowed opacity-75">
                   <span>{startDate}</span>
-                  <svg className="size-4 text-muted-foreground/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <svg
+                    className="size-4 text-muted-foreground/50"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  >
                     <rect x="3" y="4" width="18" height="18" rx="0" />
                     <line x1="16" y1="2" x2="16" y2="6" />
                     <line x1="8" y1="2" x2="8" y2="6" />
@@ -723,16 +759,13 @@ export function AcademicYearDrawer() {
                   </svg>
                 </div>
               ) : (
-                <Popover
-                  open={startCalendarOpen}
-                  onOpenChange={handleOpenStartCalendar}
-                >
+                <Popover open={startCalendarOpen} onOpenChange={handleOpenStartCalendar}>
                   <PopoverTrigger asChild>
                     <button
                       type="button"
                       className="h-8 w-full border border-border px-2.5 text-[14px] rounded-none bg-background text-foreground flex items-center justify-between text-left hover:border-foreground/40 transition-colors cursor-pointer"
                     >
-                      <span className={cn(!startDate && "text-muted-foreground text-[13px]")}>
+                      <span className={cn(!startDate && 'text-muted-foreground text-[13px]')}>
                         {startDate || t('schoolYear.chooseStartDate', 'Chọn ngày bắt đầu HK1')}
                       </span>
                       <svg
@@ -760,7 +793,7 @@ export function AcademicYearDrawer() {
                         allowedYear: parsedYears.startYear,
                         minDate: previousOldEndDate || undefined,
                         maxDate: new Date(parsedYears.startYear, 11, 31),
-                      }
+                      },
                     )}
                   </PopoverContent>
                 </Popover>
@@ -771,8 +804,10 @@ export function AcademicYearDrawer() {
             <div className="flex flex-col gap-1.5">
               <label
                 className={cn(
-                  "text-[12px] font-medium",
-                  (isSemester1EndAllowed && !isCurrentYearEnded) ? "text-foreground" : "text-muted-foreground"
+                  'text-[12px] font-medium',
+                  isSemester1EndAllowed && !isCurrentYearEnded
+                    ? 'text-foreground'
+                    : 'text-muted-foreground',
                 )}
               >
                 {t('schoolYear.semester1End', 'Ngày kết thúc Học kỳ 1')}
@@ -781,10 +816,26 @@ export function AcademicYearDrawer() {
               {!isSemester1EndAllowed || isCurrentYearEnded ? (
                 <div
                   className="h-8 w-full border border-border px-2.5 text-[14px] rounded-none bg-muted/40 text-muted-foreground flex items-center justify-between select-none cursor-not-allowed opacity-75"
-                  title={isCurrentYearEnded ? t('schoolYear.endedNotice', 'Năm học đã kết thúc. Bạn chỉ có thể xem thông tin.') : t('schoolYear.chooseSemester1EndAfterStartEnd', 'Chọn ngày bắt đầu HK1 và kết thúc HK2 trước')}
+                  title={
+                    isCurrentYearEnded
+                      ? t(
+                          'schoolYear.endedNotice',
+                          'Năm học đã kết thúc. Bạn chỉ có thể xem thông tin.',
+                        )
+                      : t(
+                          'schoolYear.chooseSemester1EndAfterStartEnd',
+                          'Chọn ngày bắt đầu HK1 và kết thúc HK2 trước',
+                        )
+                  }
                 >
                   <span className="text-[13px] text-muted-foreground">
-                    {semester1EndDate || (isCurrentYearEnded ? '—' : t('schoolYear.chooseSemester1EndAfterStartEnd', 'Chọn ngày bắt đầu HK1 và kết thúc HK2 trước'))}
+                    {semester1EndDate ||
+                      (isCurrentYearEnded
+                        ? '—'
+                        : t(
+                            'schoolYear.chooseSemester1EndAfterStartEnd',
+                            'Chọn ngày bắt đầu HK1 và kết thúc HK2 trước',
+                          ))}
                   </span>
                   <svg
                     className="size-4 text-muted-foreground/50"
@@ -800,17 +851,17 @@ export function AcademicYearDrawer() {
                   </svg>
                 </div>
               ) : (
-                <Popover
-                  open={semester1EndCalendarOpen}
-                  onOpenChange={handleOpenSemester1End}
-                >
+                <Popover open={semester1EndCalendarOpen} onOpenChange={handleOpenSemester1End}>
                   <PopoverTrigger asChild>
                     <button
                       type="button"
                       className="h-8 w-full border border-border px-2.5 text-[14px] rounded-none bg-background text-foreground flex items-center justify-between text-left hover:border-foreground/40 transition-colors cursor-pointer"
                     >
-                      <span className={cn(!semester1EndDate && "text-muted-foreground text-[13px]")}>
-                        {semester1EndDate || t('schoolYear.chooseSemester1End', 'Chọn ngày kết thúc HK1')}
+                      <span
+                        className={cn(!semester1EndDate && 'text-muted-foreground text-[13px]')}
+                      >
+                        {semester1EndDate ||
+                          t('schoolYear.chooseSemester1End', 'Chọn ngày kết thúc HK1')}
                       </span>
                       <svg
                         className="size-4 text-muted-foreground"
@@ -838,7 +889,7 @@ export function AcademicYearDrawer() {
                         maxDate: parseDateString(endDate),
                         strictMin: true,
                         strictMax: true,
-                      }
+                      },
                     )}
                   </PopoverContent>
                 </Popover>
@@ -854,7 +905,13 @@ export function AcademicYearDrawer() {
               {isCurrentYearInUse || isCurrentYearEnded ? (
                 <div className="h-8 w-full border border-border px-2.5 text-[14px] rounded-none bg-muted/40 text-muted-foreground flex items-center justify-between select-none cursor-not-allowed opacity-75">
                   <span>{endDate}</span>
-                  <svg className="size-4 text-muted-foreground/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <svg
+                    className="size-4 text-muted-foreground/50"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  >
                     <rect x="3" y="4" width="18" height="18" rx="0" />
                     <line x1="16" y1="2" x2="16" y2="6" />
                     <line x1="8" y1="2" x2="8" y2="6" />
@@ -868,7 +925,7 @@ export function AcademicYearDrawer() {
                       type="button"
                       className="h-8 w-full border border-border px-2.5 text-[14px] rounded-none bg-background text-foreground flex items-center justify-between text-left hover:border-foreground/40 transition-colors cursor-pointer"
                     >
-                      <span className={cn(!endDate && "text-muted-foreground text-[13px]")}>
+                      <span className={cn(!endDate && 'text-muted-foreground text-[13px]')}>
                         {endDate || t('schoolYear.chooseEndDate', 'Chọn ngày kết thúc HK2')}
                       </span>
                       <svg
@@ -896,7 +953,7 @@ export function AcademicYearDrawer() {
                         allowedYear: parsedYears.endYear,
                         minDate: new Date(parsedYears.endYear, 0, 1),
                         maxDate: new Date(parsedYears.endYear, 11, 31),
-                      }
+                      },
                     )}
                   </PopoverContent>
                 </Popover>
@@ -906,12 +963,21 @@ export function AcademicYearDrawer() {
             {/* Semester breakdown preview pill */}
             <div className="mt-2 p-3 bg-muted/40 border border-border text-[12px] flex flex-col gap-1.5 rounded-none">
               <div className="flex items-center justify-between text-muted-foreground">
-                <span className="font-medium text-foreground">{t('schoolYear.semester1', 'Học kỳ 1')}:</span>
-                <span>{startDate || '—'} → {semester1EndDate || '—'}</span>
+                <span className="font-medium text-foreground">
+                  {t('schoolYear.semester1', 'Học kỳ 1')}:
+                </span>
+                <span>
+                  {startDate || '—'} → {semester1EndDate || '—'}
+                </span>
               </div>
               <div className="flex items-center justify-between text-muted-foreground">
-                <span className="font-medium text-foreground">{t('schoolYear.semester2', 'Học kỳ 2')}:</span>
-                <span>{semester1EndDate ? (getDayAfterDisplayDate(semester1EndDate) || '—') : '—'} → {endDate || '—'}</span>
+                <span className="font-medium text-foreground">
+                  {t('schoolYear.semester2', 'Học kỳ 2')}:
+                </span>
+                <span>
+                  {semester1EndDate ? getDayAfterDisplayDate(semester1EndDate) || '—' : '—'} →{' '}
+                  {endDate || '—'}
+                </span>
               </div>
             </div>
           </div>

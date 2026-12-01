@@ -18,10 +18,38 @@ import {
 import { cn } from '@/shared/lib/utils';
 
 export const GRADE_BLOCK_KEYS = [
-  { id: 'NHA_TRE', nameKey: 'classes.grades.nhatre', defaultName: 'Khối Nhà trẻ', name: 'Khối Nhà trẻ', age: '18 - 36 tháng', classes: 3 },
-  { id: 'MAM', nameKey: 'classes.grades.mam', defaultName: 'Khối Mầm', name: 'Khối Mầm', age: '3 - 4 tuổi', classes: 3 },
-  { id: 'CHOI', nameKey: 'classes.grades.choi', defaultName: 'Khối Chồi', name: 'Khối Chồi', age: '4 - 5 tuổi', classes: 3 },
-  { id: 'LA', nameKey: 'classes.grades.la', defaultName: 'Khối Lá', name: 'Khối Lá', age: '5 - 6 tuổi', classes: 3 },
+  {
+    id: 'NHA_TRE',
+    nameKey: 'classes.grades.nhatre',
+    defaultName: 'Khối Nhà trẻ',
+    name: 'Khối Nhà trẻ',
+    age: '12 - 36 tháng',
+    classes: 3,
+  },
+  {
+    id: 'MAM',
+    nameKey: 'classes.grades.mam',
+    defaultName: 'Khối Mầm',
+    name: 'Khối Mầm',
+    age: '3 - 4 tuổi',
+    classes: 3,
+  },
+  {
+    id: 'CHOI',
+    nameKey: 'classes.grades.choi',
+    defaultName: 'Khối Chồi',
+    name: 'Khối Chồi',
+    age: '4 - 5 tuổi',
+    classes: 3,
+  },
+  {
+    id: 'LA',
+    nameKey: 'classes.grades.la',
+    defaultName: 'Khối Lá',
+    name: 'Khối Lá',
+    age: '5 - 6 tuổi',
+    classes: 3,
+  },
 ];
 export const GRADE_BLOCKS = GRADE_BLOCK_KEYS;
 
@@ -84,10 +112,14 @@ export function HolidayEditDrawer({
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
-  const gradeBlocks = useMemo(() => GRADE_BLOCK_KEYS.map((b) => ({
-    ...b,
-    name: t(b.nameKey, b.defaultName),
-  })), [t]);
+  const gradeBlocks = useMemo(
+    () =>
+      GRADE_BLOCK_KEYS.map((b) => ({
+        ...b,
+        name: t(b.nameKey, b.defaultName),
+      })),
+    [t],
+  );
 
   const { todayIso, tomorrowIso, isSemesterStarted } = useMemo(() => {
     const now = new Date();
@@ -101,15 +133,21 @@ export function HolidayEditDrawer({
   }, [schoolYearStartDate]);
 
   const minAllowedDate = useMemo(() => {
+    if (isSemesterStarted && !isEditing) {
+      return schoolYearStartDate && schoolYearStartDate > tomorrowIso
+        ? schoolYearStartDate
+        : tomorrowIso;
+    }
     return schoolYearStartDate || undefined;
-  }, [schoolYearStartDate]);
+  }, [isSemesterStarted, isEditing, schoolYearStartDate, tomorrowIso]);
 
   useEffect(() => {
     if (holidayToEdit) {
       setName(holidayToEdit.name || '');
       setStartDate(holidayToEdit.startDate || '');
       setEndDate(holidayToEdit.endDate || holidayToEdit.startDate || '');
-      const isEvt = holidayToEdit.type === 'EVENT' || (holidayToEdit.description || '').includes('[SỰ KIỆN]');
+      const isEvt =
+        holidayToEdit.type === 'EVENT' || (holidayToEdit.description || '').includes('[SỰ KIỆN]');
       setIsHoliday(!isEvt);
       setBlockTeaching(!holidayToEdit.isTeachingAllowed);
 
@@ -124,10 +162,9 @@ export function HolidayEditDrawer({
           if (
             (b.name && existingDesc.includes(b.name)) ||
             (b.defaultName && existingDesc.includes(b.defaultName)) ||
-            (holidayToEdit.scope && (
-              (b.name && holidayToEdit.scope.includes(b.name)) ||
-              (b.defaultName && holidayToEdit.scope.includes(b.defaultName))
-            ))
+            (holidayToEdit.scope &&
+              ((b.name && holidayToEdit.scope.includes(b.name)) ||
+                (b.defaultName && holidayToEdit.scope.includes(b.defaultName))))
           ) {
             matchedGrades.push(b.id);
           }
@@ -159,9 +196,7 @@ export function HolidayEditDrawer({
       setIsDeleteModalOpen(false);
     } else if (selectedDate) {
       const dateStr =
-        selectedDate instanceof Date
-          ? selectedDate.toISOString().split('T')[0]
-          : selectedDate;
+        selectedDate instanceof Date ? selectedDate.toISOString().split('T')[0] : selectedDate;
       setStartDate(dateStr);
       setEndDate(dateStr);
       setName('');
@@ -177,7 +212,7 @@ export function HolidayEditDrawer({
   }, [holidayToEdit, selectedDate, isOpen, isSemesterStarted, tomorrowIso, gradeBlocks]);
 
   const isSingleDay = Boolean(startDate && endDate && startDate === endDate);
-  const canHaveMakeup = isSingleDay;
+  const canHaveMakeup = isSingleDay && blockTeaching;
   const { currentWeekSaturday, nextWeekSaturday } = getValidMakeupSaturdays(startDate);
 
   useEffect(() => {
@@ -186,7 +221,14 @@ export function HolidayEditDrawer({
         setMakeupDate(currentWeekSaturday);
       }
     }
-  }, [startDate, enableMakeupDay, canHaveMakeup, currentWeekSaturday, nextWeekSaturday, makeupDate]);
+  }, [
+    startDate,
+    enableMakeupDay,
+    canHaveMakeup,
+    currentWeekSaturday,
+    nextWeekSaturday,
+    makeupDate,
+  ]);
 
   if (!isOpen) return null;
 
@@ -202,23 +244,33 @@ export function HolidayEditDrawer({
   const handleSubmit = async (e) => {
     e?.preventDefault();
     if (!name.trim()) {
-      toast.error(t('holidayEdit.validationRequiredName', 'Vui lòng nhập tên ngày nghỉ hoặc sự kiện.'));
+      toast.error(
+        t('holidayEdit.validationRequiredName', 'Vui lòng nhập tên ngày nghỉ hoặc sự kiện.'),
+      );
       return;
     }
     if (!startDate || !endDate) {
-      toast.error(t('holidayEdit.validationRequiredDates', 'Vui lòng chọn ngày bắt đầu và kết thúc.'));
+      toast.error(
+        t('holidayEdit.validationRequiredDates', 'Vui lòng chọn ngày bắt đầu và kết thúc.'),
+      );
       return;
     }
     if (new Date(endDate) < new Date(startDate)) {
-      toast.error(t('holidayEdit.validationDateOrder', 'Ngày kết thúc không được trước ngày bắt đầu.'));
+      toast.error(
+        t('holidayEdit.validationDateOrder', 'Ngày kết thúc không được trước ngày bắt đầu.'),
+      );
       return;
     }
 
-    if (isHoliday && isSemesterStarted && !isEditing && startDate < tomorrowIso) {
+    if (isSemesterStarted && !isEditing && startDate < tomorrowIso) {
       toast.error(
-        t('holidayEdit.validationMinTomorrow', 'Năm học đã bắt đầu. Ban Giám Hiệu chỉ có thể tạo ngày nghỉ từ ngày mai ({{date}}) trở đi.', {
-          date: formatDateDMY(tomorrowIso),
-        }),
+        t(
+          'holidayEdit.validationMinTomorrow',
+          'Năm học đã bắt đầu. Chỉ có thể tạo ngày nghỉ hoặc sự kiện từ ngày mai ({{date}}) trở đi.',
+          {
+            date: formatDateDMY(tomorrowIso),
+          },
+        ),
       );
       return;
     }
@@ -231,11 +283,15 @@ export function HolidayEditDrawer({
           return `${d}/${m}/${y}`;
         };
         toast.error(
-          t('holidayEdit.validationWithinSchoolYear', 'Thời gian phải nằm trong khung thời gian của năm học {{name}} ({{start}} - {{end}}).', {
-            name: schoolYearName || '',
-            start: fmt(schoolYearStartDate),
-            end: fmt(schoolYearEndDate),
-          }),
+          t(
+            'holidayEdit.validationWithinSchoolYear',
+            'Thời gian phải nằm trong khung thời gian của năm học {{name}} ({{start}} - {{end}}).',
+            {
+              name: schoolYearName || '',
+              start: fmt(schoolYearStartDate),
+              end: fmt(schoolYearEndDate),
+            },
+          ),
         );
         return;
       }
@@ -260,9 +316,11 @@ export function HolidayEditDrawer({
       startDate,
       endDate,
       type: isHoliday ? 'HOLIDAY' : 'EVENT',
-      isTeachingAllowed: (canHaveMakeup && enableMakeupDay) ? false : !blockTeaching,
+      isTeachingAllowed: canHaveMakeup && enableMakeupDay ? false : !blockTeaching,
       targetGrades: isSpecificScope ? selectedGrades : [],
-      description: finalDesc || (isHoliday ? `Nghỉ ${scopeLabel.toLowerCase()}` : `Sự kiện ${scopeLabel.toLowerCase()}`),
+      description:
+        finalDesc ||
+        (isHoliday ? `Nghỉ ${scopeLabel.toLowerCase()}` : `Sự kiện ${scopeLabel.toLowerCase()}`),
       scope: scopeLabel,
       makeupDate: canHaveMakeup && enableMakeupDay && makeupDate ? makeupDate : null,
       copyActivities: Boolean(canHaveMakeup && enableMakeupDay),
@@ -275,14 +333,21 @@ export function HolidayEditDrawer({
         toast.success(t('holidayEdit.updateSuccess', 'Đã cập nhật lịch năm học thành công!'));
       } else {
         await academicYearsApi.createHoliday(schoolYearId, payload);
-        toast.success(t('holidayEdit.createSuccess', 'Đã thêm ngày nghỉ / sự kiện mới thành công!'));
+        toast.success(
+          t('holidayEdit.createSuccess', 'Đã thêm ngày nghỉ / sự kiện mới thành công!'),
+        );
       }
       onSuccess?.();
       onClose();
     } catch (err) {
-      toast.error(isEditing ? t('holidayEdit.updateFailed', 'Cập nhật thất bại') : t('holidayEdit.createFailed', 'Thêm mới thất bại'), {
-        description: err.response?.data?.message || err.message,
-      });
+      toast.error(
+        isEditing
+          ? t('holidayEdit.updateFailed', 'Cập nhật thất bại')
+          : t('holidayEdit.createFailed', 'Thêm mới thất bại'),
+        {
+          description: err.response?.data?.message || err.message,
+        },
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -327,7 +392,9 @@ export function HolidayEditDrawer({
           <div className="flex items-start justify-between px-6 pt-6 pb-5 border-b border-border shrink-0">
             <div className="flex flex-col gap-1.5">
               <h2 className="text-[18px] font-semibold text-foreground tracking-tight">
-                {isEditing ? t('holidayEdit.editTitle', 'Chỉnh sửa ngày nghỉ / sự kiện') : t('holidayEdit.addTitle', 'Thêm ngày nghỉ / sự kiện')}
+                {isEditing
+                  ? t('holidayEdit.editTitle', 'Chỉnh sửa ngày nghỉ / sự kiện')
+                  : t('holidayEdit.addTitle', 'Thêm ngày nghỉ / sự kiện')}
               </h2>
               <p className="text-[12.5px] text-muted-foreground font-normal">
                 {isEditing
@@ -346,11 +413,15 @@ export function HolidayEditDrawer({
           </div>
 
           {/* Clean Form Body: Airy spacing, generous padding */}
-          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-6 flex flex-col gap-6">
+          <form
+            onSubmit={handleSubmit}
+            className="flex-1 overflow-y-auto px-6 py-6 flex flex-col gap-6"
+          >
             {/* Field 1: Phân loại */}
             <div className="flex flex-col gap-2">
               <Label className="text-[13px] font-medium text-foreground">
-                {t('holidayEdit.classification', 'Phân loại')} <span className="text-destructive">*</span>
+                {t('holidayEdit.classification', 'Phân loại')}{' '}
+                <span className="text-destructive">*</span>
               </Label>
               <div className="grid grid-cols-2 gap-3">
                 <button
@@ -377,6 +448,8 @@ export function HolidayEditDrawer({
                   onClick={() => {
                     setIsHoliday(false);
                     setBlockTeaching(false);
+                    setEnableMakeupDay(false);
+                    setMakeupDate('');
                   }}
                   className={cn(
                     'h-10 px-4 text-[13.5px] font-medium border rounded-none transition-colors flex items-center justify-center cursor-pointer',
@@ -393,7 +466,9 @@ export function HolidayEditDrawer({
             {/* Field 2: Tên ngày nghỉ / sự kiện */}
             <div className="flex flex-col gap-2">
               <Label className="text-[13px] font-medium text-foreground">
-                {isHoliday ? t('holidayEdit.holidayNameLabel', 'Tên ngày nghỉ') : t('holidayEdit.eventNameLabel', 'Tên sự kiện')}{' '}
+                {isHoliday
+                  ? t('holidayEdit.holidayNameLabel', 'Tên ngày nghỉ')
+                  : t('holidayEdit.eventNameLabel', 'Tên sự kiện')}{' '}
                 <span className="text-destructive">*</span>
               </Label>
               <Input
@@ -403,8 +478,14 @@ export function HolidayEditDrawer({
                 onChange={(e) => setName(e.target.value)}
                 placeholder={
                   isHoliday
-                    ? t('holidayEdit.holidayNamePlaceholder', 'VD: Nghỉ Tết Nguyên Đán, Nghỉ Lễ 30/4...')
-                    : t('holidayEdit.eventNamePlaceholder', 'VD: Khai giảng năm học mới, Hội thao...')
+                    ? t(
+                        'holidayEdit.holidayNamePlaceholder',
+                        'VD: Nghỉ Tết Nguyên Đán, Nghỉ Lễ 30/4...',
+                      )
+                    : t(
+                        'holidayEdit.eventNamePlaceholder',
+                        'VD: Khai giảng năm học mới, Hội thao...',
+                      )
                 }
                 className="h-10 px-3.5 text-[13.5px] rounded-none border-border"
               />
@@ -415,7 +496,8 @@ export function HolidayEditDrawer({
               <div className="grid grid-cols-2 gap-3.5">
                 <div className="flex flex-col gap-2">
                   <Label className="text-[13px] font-medium text-foreground">
-                    {t('holidayEdit.fromDate', 'Từ ngày')} <span className="text-destructive">*</span>
+                    {t('holidayEdit.fromDate', 'Từ ngày')}{' '}
+                    <span className="text-destructive">*</span>
                   </Label>
                   <input
                     type="date"
@@ -435,7 +517,8 @@ export function HolidayEditDrawer({
                 </div>
                 <div className="flex flex-col gap-2">
                   <Label className="text-[13px] font-medium text-foreground">
-                    {t('holidayEdit.toDate', 'Đến ngày')} <span className="text-destructive">*</span>
+                    {t('holidayEdit.toDate', 'Đến ngày')}{' '}
+                    <span className="text-destructive">*</span>
                   </Label>
                   <input
                     type="date"
@@ -448,16 +531,12 @@ export function HolidayEditDrawer({
                   />
                 </div>
               </div>
-              {isHoliday && isSemesterStarted && !isEditing && (
-                <p className="text-[11.5px] text-amber-600 dark:text-amber-400 font-normal">
-                  {t('holidayEdit.minDateNotice', 'Lưu ý: Năm học đang diễn ra, chỉ có thể tạo ngày nghỉ từ ngày mai trở đi (từ {{date}}).', {
-                    date: formatDateDMY(minAllowedDate),
-                  })}
-                </p>
-              )}
               {startDate && endDate && (
                 <p className="text-[12px] text-muted-foreground pt-0.5">
-                  {t('holidayEdit.durationLabel', 'Thời lượng:')} <span className="font-semibold text-foreground">{t('holidayEdit.daysUnit', '{{count}} ngày', { count: totalDays })}</span>
+                  {t('holidayEdit.durationLabel', 'Thời lượng:')}{' '}
+                  <span className="font-semibold text-foreground">
+                    {t('holidayEdit.daysUnit', '{{count}} ngày', { count: totalDays })}
+                  </span>
                 </p>
               )}
             </div>
@@ -525,12 +604,15 @@ export function HolidayEditDrawer({
 
               <p className="text-[12px] text-muted-foreground pt-0.5">
                 {selectedGrades.length === 0
-                  ? t('holidayEdit.allGradesAppliedDesc', 'Áp dụng cho toàn thể các khối trong trường.')
+                  ? t(
+                      'holidayEdit.allGradesAppliedDesc',
+                      'Áp dụng cho toàn thể các khối trong trường.',
+                    )
                   : t('holidayEdit.selectedGradesDesc', 'Đã chọn: {{grades}}.', {
-                    grades: selectedGrades
-                      .map((id) => gradeBlocks.find((b) => b.id === id)?.name)
-                      .join(', '),
-                  })}
+                      grades: selectedGrades
+                        .map((id) => gradeBlocks.find((b) => b.id === id)?.name)
+                        .join(', '),
+                    })}
               </p>
             </div>
 
@@ -543,29 +625,36 @@ export function HolidayEditDrawer({
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder={t('holidayEdit.notesPlaceholder', 'VD: Nghỉ theo quy định chung của nhà trường...')}
+                placeholder={t(
+                  'holidayEdit.notesPlaceholder',
+                  'VD: Nghỉ theo quy định chung của nhà trường...',
+                )}
                 className="h-10 px-3.5 text-[13.5px] rounded-none border-border"
               />
             </div>
 
             {/* Tùy chọn xếp lịch & Dạy bù */}
             <div className="pt-3 border-t border-border/60 flex flex-col gap-4">
-              <label
-                className={cn(
-                  'flex items-center gap-2.5 text-[13px] select-none',
-                  enableMakeupDay
-                    ? 'opacity-80 cursor-not-allowed text-muted-foreground'
-                    : 'cursor-pointer text-muted-foreground hover:text-foreground',
-                )}
-              >
+              <label className="flex items-center gap-2.5 text-[13px] select-none cursor-pointer text-muted-foreground hover:text-foreground">
                 <input
                   type="checkbox"
-                  checked={blockTeaching || enableMakeupDay}
-                  disabled={enableMakeupDay}
-                  onChange={(e) => setBlockTeaching(e.target.checked)}
-                  className="rounded-none border-border text-primary size-4 cursor-pointer disabled:cursor-not-allowed"
+                  checked={blockTeaching}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setBlockTeaching(checked);
+                    if (!checked) {
+                      setEnableMakeupDay(false);
+                      setMakeupDate('');
+                    }
+                  }}
+                  className="rounded-none border-border text-primary size-4 cursor-pointer"
                 />
-                <span>{t('holidayEdit.lockTeachingCheckbox', 'Khóa / Chặn xếp lịch dạy vào các ngày này')}</span>
+                <span>
+                  {t(
+                    'holidayEdit.lockTeachingCheckbox',
+                    'Khóa / Chặn xếp lịch dạy vào các ngày này',
+                  )}
+                </span>
               </label>
 
               {canHaveMakeup && (
@@ -602,11 +691,13 @@ export function HolidayEditDrawer({
                             'h-14 px-4 border rounded-none text-left cursor-pointer transition-colors flex flex-col justify-center gap-1',
                             makeupDate === currentWeekSaturday
                               ? 'border-primary bg-primary/10 text-primary font-semibold'
-                              : 'border-border bg-background text-muted-foreground hover:text-foreground hover:border-foreground/30'
+                              : 'border-border bg-background text-muted-foreground hover:text-foreground hover:border-foreground/30',
                           )}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-[13px]">{t('holidayEdit.saturdayThisWeek', 'Thứ 7 tuần này')}</span>
+                            <span className="text-[13px]">
+                              {t('holidayEdit.saturdayThisWeek', 'Thứ 7 tuần này')}
+                            </span>
                             {makeupDate === currentWeekSaturday && (
                               <span className="text-[13px] font-bold text-primary">✓</span>
                             )}
@@ -623,11 +714,13 @@ export function HolidayEditDrawer({
                             'h-14 px-4 border rounded-none text-left cursor-pointer transition-colors flex flex-col justify-center gap-1',
                             makeupDate === nextWeekSaturday
                               ? 'border-primary bg-primary/10 text-primary font-semibold'
-                              : 'border-border bg-background text-muted-foreground hover:text-foreground hover:border-foreground/30'
+                              : 'border-border bg-background text-muted-foreground hover:text-foreground hover:border-foreground/30',
                           )}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-[13px]">{t('holidayEdit.saturdayNextWeek', 'Thứ 7 tuần sau')}</span>
+                            <span className="text-[13px]">
+                              {t('holidayEdit.saturdayNextWeek', 'Thứ 7 tuần sau')}
+                            </span>
                             {makeupDate === nextWeekSaturday && (
                               <span className="text-[13px] font-bold text-primary">✓</span>
                             )}
@@ -639,10 +732,16 @@ export function HolidayEditDrawer({
                       </div>
 
                       <p className="text-[12px] text-muted-foreground pt-1 leading-relaxed">
-                        {t('holidayEdit.makeupNotice', 'Lưu ý: Hệ thống sẽ tự động sao chép toàn bộ kế hoạch hoạt động giáo dục của {{type}} {{date}} sang ngày dạy bù này.', {
-                          type: isHoliday ? t('holidayEdit.holidayLower', 'ngày nghỉ') : t('holidayEdit.eventLower', 'ngày sự kiện'),
-                          date: formatDateDMY(startDate),
-                        })}
+                        {t(
+                          'holidayEdit.makeupNotice',
+                          'Lưu ý: Hệ thống sẽ tự động sao chép toàn bộ kế hoạch hoạt động giáo dục của {{type}} {{date}} sang ngày dạy bù này.',
+                          {
+                            type: isHoliday
+                              ? t('holidayEdit.holidayLower', 'ngày nghỉ')
+                              : t('holidayEdit.eventLower', 'ngày sự kiện'),
+                            date: formatDateDMY(startDate),
+                          },
+                        )}
                       </p>
                     </div>
                   )}
@@ -683,7 +782,11 @@ export function HolidayEditDrawer({
                 disabled={isSubmitting || isDeleting}
                 className="h-9 px-5 text-[13.5px] rounded-none bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer font-medium"
               >
-                {isSubmitting ? t('common.saving', 'Đang lưu...') : isEditing ? t('holidayEdit.saveChanges', 'Lưu thay đổi') : t('holidayEdit.addScheduleBtn', 'Thêm vào lịch')}
+                {isSubmitting
+                  ? t('common.saving', 'Đang lưu...')
+                  : isEditing
+                    ? t('holidayEdit.saveChanges', 'Lưu thay đổi')
+                    : t('holidayEdit.addScheduleBtn', 'Thêm vào lịch')}
               </Button>
             </div>
           </div>
@@ -701,9 +804,13 @@ export function HolidayEditDrawer({
               {t('holidayEdit.deleteConfirmTitle', 'Xác nhận xóa ngày nghỉ / sự kiện')}
             </DialogTitle>
             <DialogDescription className="text-[13px] text-muted-foreground leading-relaxed">
-              {t('holidayEdit.deleteConfirmDesc', 'Bạn có chắc chắn muốn xóa "{{name}}" khỏi lịch năm học? Các slot giảng dạy bị khóa trước đó sẽ được mở lại.', {
-                name,
-              })}
+              {t(
+                'holidayEdit.deleteConfirmDesc',
+                'Bạn có chắc chắn muốn xóa "{{name}}" khỏi lịch năm học? Các slot giảng dạy bị khóa trước đó sẽ được mở lại.',
+                {
+                  name,
+                },
+              )}
             </DialogDescription>
           </DialogHeader>
 
@@ -724,7 +831,9 @@ export function HolidayEditDrawer({
               onClick={handleDelete}
               className="h-8 px-3.5 rounded-none text-[13px] font-medium cursor-pointer"
             >
-              {isDeleting ? t('common.deleting', 'Đang xóa...') : t('holidayEdit.deletePermanent', 'Xóa vĩnh viễn')}
+              {isDeleting
+                ? t('common.deleting', 'Đang xóa...')
+                : t('holidayEdit.deletePermanent', 'Xóa vĩnh viễn')}
             </Button>
           </DialogFooter>
         </DialogContent>

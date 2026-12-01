@@ -2,15 +2,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  Cancel01Icon,
-} from '@hugeicons/core-free-icons';
+import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/shared/lib/utils';
 import { classesApi } from '../classes.api';
-import { useClassesStore } from '../classes.store';
+import { useClassesStore, getClassGradeLabel } from '../classes.store';
 import { getStudentAvatarUrl } from '../../students/students.store';
 
 export function CreateTransferDrawer({
@@ -22,7 +20,8 @@ export function CreateTransferDrawer({
   initialStudentId = '',
   onSuccess,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const globalClasses = useClassesStore((state) => state.classes) || [];
   const fetchGlobalClasses = useClassesStore((state) => state.fetchClasses);
   const hasLoadedClasses = useClassesStore((state) => state.hasLoaded);
@@ -32,9 +31,20 @@ export function CreateTransferDrawer({
   const [selectedStudentId, setSelectedStudentId] = useState(initialStudentId || '');
   const [toClassId, setToClassId] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('ALL');
-  const [transferDate, setTransferDate] = useState(() => {
-    return new Date().toISOString().split('T')[0];
-  });
+  const getNextWeekMonday = () => {
+    const now = new Date();
+    const day = now.getDay();
+    const diff = day === 0 ? 1 : 8 - day;
+    const nextMon = new Date(now);
+    nextMon.setDate(now.getDate() + diff);
+    const y = nextMon.getFullYear();
+    const m = String(nextMon.getMonth() + 1).padStart(2, '0');
+    const d = String(nextMon.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+  const nextWeekMonday = getNextWeekMonday();
+
+  const [transferDate, setTransferDate] = useState(nextWeekMonday);
   const [reason, setReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -74,17 +84,20 @@ export function CreateTransferDrawer({
 
   // Target classes fallback to all other classes
   const availableTargetClasses = useMemo(() => {
-    const list = targetClasses && targetClasses.length > 0
-      ? targetClasses
-      : globalClasses
-          .filter((c) => String(c.id) !== String(classId) && String(c.publicId) !== String(classId))
-          .map((c) => ({
-            id: c.publicId || c.id,
-            name: c.name,
-            grade: c.grade || (c.ageGroup ? c.ageGroup.toLowerCase().replace('_', '') : ''),
-            gradeLabel: c.gradeLabel || c.grade,
-            room: c.room || c.roomNumber || '',
-          }));
+    const list =
+      targetClasses && targetClasses.length > 0
+        ? targetClasses
+        : globalClasses
+            .filter(
+              (c) => String(c.id) !== String(classId) && String(c.publicId) !== String(classId),
+            )
+            .map((c) => ({
+              id: c.publicId || c.id,
+              name: c.name,
+              grade: c.grade || (c.ageGroup ? c.ageGroup.toLowerCase().replace('_', '') : ''),
+              gradeLabel: c.gradeLabel || c.grade,
+              room: c.room || c.roomNumber || '',
+            }));
 
     if (selectedGrade === 'ALL') return list;
     return list.filter((c) => {
@@ -129,9 +142,21 @@ export function CreateTransferDrawer({
       toast.error(t('classes.enterTransferReasonRequired', 'Vui lòng nhập lý do chuyển lớp.'));
       return;
     }
-    const todayStr = new Date().toISOString().split('T')[0];
-    if (transferDate < todayStr) {
-      toast.error(t('classes.transferDateFutureError', 'Ngày dự kiến chuyển phải từ hôm nay trở đi (nằm ở hiện tại hoặc tương lai)'));
+    if (transferDate < nextWeekMonday) {
+      toast.error(
+        isVi
+          ? 'Ngày hiệu lực chuyển lớp chỉ được chọn Thứ 2 từ tuần sau trở đi'
+          : 'Transfer effective date must be a Monday starting next week',
+      );
+      return;
+    }
+    const [ty, tm, td] = transferDate.split('-').map(Number);
+    if (new Date(ty, tm - 1, td).getDay() !== 1) {
+      toast.error(
+        isVi
+          ? 'Ngày hiệu lực chuyển lớp bắt buộc phải là Thứ 2 đầu tuần mới'
+          : 'Transfer effective date must be a Monday',
+      );
       return;
     }
 
@@ -153,7 +178,10 @@ export function CreateTransferDrawer({
       if (onSuccess) onSuccess();
       onClose();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Lỗi khi tạo yêu cầu chuyển lớp';
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        (isVi ? 'Lỗi khi tạo yêu cầu chuyển lớp' : 'Failed to create transfer request');
       toast.error(msg);
     } finally {
       setIsSubmitting(false);
@@ -220,7 +248,8 @@ export function CreateTransferDrawer({
             {/* Select Student */}
             <div className="space-y-1.5">
               <Label className="text-[12px] font-medium text-foreground">
-                {t('classes.selectStudentToTransfer', 'Học sinh cần chuyển')} <span className="text-destructive">*</span>
+                {t('classes.selectStudentToTransfer', 'Học sinh cần chuyển')}{' '}
+                <span className="text-destructive">*</span>
               </Label>
               <select
                 value={selectedStudentId}
@@ -235,7 +264,8 @@ export function CreateTransferDrawer({
                 </option>
                 {students.map((st) => (
                   <option key={st.id || st.studentId} value={st.id || st.studentId}>
-                    {st.studentCode} - {st.fullName} ({st.gender === 'FEMALE' ? t('common.female', 'Nữ') : t('common.male', 'Nam')})
+                    {st.studentCode} - {st.fullName} (
+                    {st.gender === 'FEMALE' ? t('common.female', 'Nữ') : t('common.male', 'Nam')})
                   </option>
                 ))}
               </select>
@@ -295,7 +325,8 @@ export function CreateTransferDrawer({
             {/* Select Destination Class */}
             <div className="space-y-1.5">
               <Label className="text-[12px] font-medium text-foreground">
-                {t('classes.selectDestinationClass', 'Chuyển đến lớp')} <span className="text-destructive">*</span>
+                {t('classes.selectDestinationClass', 'Chuyển đến lớp')}{' '}
+                <span className="text-destructive">*</span>
               </Label>
               <select
                 value={toClassId}
@@ -309,7 +340,14 @@ export function CreateTransferDrawer({
                 </option>
                 {availableTargetClasses.map((cls) => (
                   <option key={cls.id} value={cls.id}>
-                    {cls.name} - {cls.gradeLabel} {cls.room ? (cls.room.startsWith('Phòng') || cls.room.startsWith('Room') ? `(${cls.room})` : `(${t('classes.roomPrefix', 'Phòng')} ${cls.room})`) : ''} · {cls.studentCount || 0}/{cls.capacity || 40} {t('classes.studentsUnit', 'học sinh')}
+                    {cls.name} - {getClassGradeLabel(cls, t)}{' '}
+                    {cls.room
+                      ? cls.room.startsWith('Phòng') || cls.room.startsWith('Room')
+                        ? `(${cls.room})`
+                        : `(${t('classes.roomPrefix', 'Phòng')} ${cls.room})`
+                      : ''}{' '}
+                    · {cls.studentCount || 0}/{cls.capacity || 40}{' '}
+                    {t('classes.studentsUnit', 'học sinh')}
                   </option>
                 ))}
               </select>
@@ -318,15 +356,38 @@ export function CreateTransferDrawer({
             {/* Transfer Effective Date */}
             <div className="space-y-1.5">
               <Label className="text-[12px] font-medium text-foreground">
-                {t('classes.effectiveDate', 'Ngày có hiệu lực')} <span className="text-destructive">*</span>
+                {t('classes.effectiveDate', 'Ngày có hiệu lực')}{' '}
+                <span className="text-destructive">*</span>
               </Label>
               <Input
                 type="date"
-                min={new Date().toISOString().split('T')[0]}
+                min={nextWeekMonday}
+                step={7}
                 value={transferDate}
-                onChange={(e) => setTransferDate(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (!val) {
+                    setTransferDate(nextWeekMonday);
+                    return;
+                  }
+                  const [y, m, d] = val.split('-').map(Number);
+                  if (val < nextWeekMonday || new Date(y, m - 1, d).getDay() !== 1) {
+                    toast.error(
+                      isVi
+                        ? 'Chỉ được chọn ngày Thứ 2 từ tuần sau trở đi'
+                        : 'Please select a Monday starting next week',
+                    );
+                    return;
+                  }
+                  setTransferDate(val);
+                }}
                 className="h-9 text-[13px] font-mono rounded-none border-border"
               />
+              <p className="text-[11px] text-muted-foreground">
+                {isVi
+                  ? 'Chuyển lớp chỉ áp dụng vào Thứ Hai (từ tuần kế tiếp).'
+                  : 'Transfers only take effect on Mondays (starting next week).'}
+              </p>
             </div>
           </div>
 
@@ -337,7 +398,8 @@ export function CreateTransferDrawer({
           <div className="space-y-4">
             <div className="space-y-0.5">
               <h3 className="text-[13.5px] font-semibold text-foreground tracking-tight">
-                {t('classes.transferReasonLabel', 'Lý do chuyển lớp')} <span className="text-destructive">*</span>
+                {t('classes.transferReasonLabel', 'Lý do chuyển lớp')}{' '}
+                <span className="text-destructive">*</span>
               </h3>
               <p className="text-[12px] text-muted-foreground font-normal">
                 {t('classes.transferReasonSub', 'Căn cứ đề xuất để Ban Giám Hiệu xét duyệt')}

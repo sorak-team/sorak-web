@@ -50,9 +50,7 @@ export function ClassroomsPage() {
   const viewMode = useClassesStore((state) => state.viewMode);
   const setViewMode = useClassesStore((state) => state.setViewMode);
   const collapsedGrades = useClassesStore((state) => state.collapsedGrades);
-  const toggleGradeCollapse = useClassesStore(
-    (state) => state.toggleGradeCollapse,
-  );
+  const toggleGradeCollapse = useClassesStore((state) => state.toggleGradeCollapse);
   const attachClass = useClassesStore((state) => state.attachClass);
   const openAddModal = useClassesStore((state) => state.openAddModal);
   const fetchClasses = useClassesStore((state) => state.fetchClasses);
@@ -85,7 +83,9 @@ export function ClassroomsPage() {
       });
       const filename = `Danh_Sach_Lop_Hoc_${new Date().toISOString().slice(0, 10)}.xlsx`;
       downloadBlob(blob, filename);
-      toast.success(t('classes.exportSuccess', 'Đã xuất danh sách lớp học ra file Excel thành công.'));
+      toast.success(
+        t('classes.exportSuccess', 'Đã xuất danh sách lớp học ra file Excel thành công.'),
+      );
     } catch (err) {
       toast.error(t('classes.exportError', 'Không thể xuất file Excel. Vui lòng thử lại sau.'));
     } finally {
@@ -101,10 +101,17 @@ export function ClassroomsPage() {
       });
       const filename = `Bao_Cao_Thong_Ke_Tong_Ket_Toan_Truong_${new Date().toISOString().slice(0, 10)}.xlsx`;
       downloadBlob(blob, filename);
-      toast.success(t('classes.exportStatsSuccess', 'Đã xuất báo cáo thống kê toàn trường ra file Excel thành công.'));
+      toast.success(
+        t(
+          'classes.exportStatsSuccess',
+          'Đã xuất báo cáo thống kê toàn trường ra file Excel thành công.',
+        ),
+      );
     } catch (err) {
       console.error('Failed to export statistics:', err);
-      toast.error(t('classes.exportStatsError', 'Không thể xuất báo cáo thống kê. Vui lòng thử lại sau.'));
+      toast.error(
+        t('classes.exportStatsError', 'Không thể xuất báo cáo thống kê. Vui lòng thử lại sau.'),
+      );
     } finally {
       setIsExporting(false);
     }
@@ -139,8 +146,7 @@ export function ClassroomsPage() {
       {};
 
     const activeYearObj =
-      academicYears.find((y) => y.active || y.status === 'ACTIVE') ||
-      academicYears[0];
+      academicYears.find((y) => y.active || y.status === 'ACTIVE') || academicYears[0];
 
     const isCurrentActive =
       currentYearObj?.id &&
@@ -192,7 +198,6 @@ export function ClassroomsPage() {
     );
   }
 
-
   // Group definitions in fixed pedagogical order
   const gradeGroups = useMemo(
     () => [
@@ -239,10 +244,7 @@ export function ClassroomsPage() {
             {t('classes.title', 'Lớp học')}
           </h1>
           <p className="text-[12px] text-muted-foreground font-normal">
-            {t(
-              'classes.subtitle',
-              'Quản lý danh sách lớp học và phân công giáo viên',
-            )}
+            {t('classes.subtitle', 'Quản lý danh sách lớp học và phân công giáo viên')}
           </p>
         </div>
 
@@ -321,7 +323,7 @@ export function ClassroomsPage() {
             </Button>
           ) : (
             <div className="h-8 px-2.5 text-[12px] font-medium bg-muted text-muted-foreground border border-border flex items-center gap-1.5">
-              <span>{t('classes.yearCompletedReadOnly', 'Năm học đã kết thúc (Chỉ xem)')}</span>
+              <span>{t('classes.yearCompleted', 'Năm học đã kết thúc')}</span>
             </div>
           )}
         </div>
@@ -346,115 +348,113 @@ export function ClassroomsPage() {
         <ClassTable classes={filteredClasses} isYearCompleted={isYearCompleted} />
       ) : (
         /* Grade Groups Container (Figma FE-05 Grid View) */
-      <div className="flex flex-col gap-6">
-        {gradeGroups.map((group) => {
-          const groupClasses = filteredClasses.filter(
-            (c) => c.grade === group.key,
-          );
-          const isCollapsed = !!collapsedGrades[group.key];
+        <div className="flex flex-col gap-6">
+          {gradeGroups.map((group) => {
+            const groupClasses = filteredClasses.filter((c) => c.grade === group.key);
+            const isCollapsed = !!collapsedGrades[group.key];
 
-          // If searching and this group has 0 matches, hide it
-          if (searchQuery.trim() && groupClasses.length === 0) {
-            return null;
-          }
+            // If searching and this group has 0 matches, hide it
+            if (searchQuery.trim() && groupClasses.length === 0) {
+              return null;
+            }
 
-          return (
-            <div
-              key={group.key}
-              className="flex flex-col gap-3"
-              data-node-id={`group-${group.key}`}
-              data-name={`Group · ${group.label}`}
-            >
-              {/* Collapsible Header */}
-              <button
-                type="button"
-                onClick={() => toggleGradeCollapse(group.key)}
-                className="flex items-center justify-between py-1 px-1 -mx-1 hover:bg-muted/40 transition-colors text-left cursor-pointer rounded-none group/hdr"
-                data-name={`Collapsible Header · ${group.label}`}
+            return (
+              <div
+                key={group.key}
+                className="flex flex-col gap-3"
+                data-node-id={`group-${group.key}`}
+                data-name={`Group · ${group.label}`}
               >
-                <div className="flex items-center gap-2">
-                  <HugeiconsIcon
-                    icon={FolderOpenIcon}
-                    size={16}
-                    className="text-muted-foreground group-hover/hdr:text-foreground transition-colors"
-                  />
-                  <span className="text-[14px] font-medium text-foreground">
-                    {group.label}
-                  </span>
-                  <span className="text-[13px] text-muted-foreground font-normal">
-                    · {groupClasses.length} {t('classes.classesSuffix', 'lớp')}
-                  </span>
-                </div>
-
-                <div className="text-muted-foreground group-hover/hdr:text-foreground transition-colors pr-1">
-                  <HugeiconsIcon
-                    icon={isCollapsed ? ArrowDown01Icon : ArrowUp01Icon}
-                    size={15}
-                  />
-                </div>
-              </button>
-
-              {/* Class Cards Grid */}
-              {!isCollapsed && (
-                <div
-                  className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"
-                  data-name={`Class Grid · ${group.label}`}
+                {/* Collapsible Header */}
+                <button
+                  type="button"
+                  onClick={() => toggleGradeCollapse(group.key)}
+                  className="flex items-center justify-between py-1 px-1 -mx-1 hover:bg-muted/40 transition-colors text-left cursor-pointer rounded-none group/hdr"
+                  data-name={`Collapsible Header · ${group.label}`}
                 >
-                  {groupClasses.map((cls) => (
-                    <div
-                      key={cls.id}
-                      onClick={() => handleCardClick(cls)}
-                      className="border border-border bg-card hover:border-primary/50 transition-all cursor-pointer rounded-none overflow-hidden group shadow-2xs flex flex-col justify-between"
-                      data-node-id={`card-${cls.id}`}
-                      data-name={`Card · ${cls.name}`}
-                    >
-                      {/* Card Header: Name + Teacher */}
-                      <div className="h-[46px] px-4 border-b border-border/60 flex flex-col justify-center">
-                        <span className="text-[14px] font-medium text-foreground group-hover:text-primary transition-colors truncate">
-                          {cls.name}
-                        </span>
-                        <span className="text-[12px] text-muted-foreground truncate">
-                          {cls.teacher === 'Chưa phân công' || !cls.teacher
-                            ? t('classes.unassigned', 'Chưa phân công')
-                            : cls.teacher}
-                        </span>
-                      </div>
+                  <div className="flex items-center gap-2">
+                    <HugeiconsIcon
+                      icon={FolderOpenIcon}
+                      size={16}
+                      className="text-muted-foreground group-hover/hdr:text-foreground transition-colors"
+                    />
+                    <span className="text-[14px] font-medium text-foreground">{group.label}</span>
+                    <span className="text-[13px] text-muted-foreground font-normal">
+                      · {groupClasses.length} {t('classes.classesSuffix', 'lớp')}
+                    </span>
+                  </div>
 
-                      {/* Card Content: Planet Visual + Meta */}
-                      <div className="h-[76px] px-4 flex items-center gap-3.5">
-                        <ClassVisual
-                          color={cls.color}
-                          grade={cls.grade || cls.ageGroup}
-                          src={cls.avatarUrl}
-                          size={48}
-                          className="border border-border/80 group-hover:scale-105 transition-transform"
-                          alt={cls.name}
-                        />
-                        <div className="flex flex-col min-w-0 leading-tight">
-                          <span className="text-[13px] text-foreground font-normal">
-                            {cls.studentCount} {t('classes.studentsSuffix', 'học sinh')}
+                  <div className="text-muted-foreground group-hover/hdr:text-foreground transition-colors pr-1">
+                    <HugeiconsIcon icon={isCollapsed ? ArrowDown01Icon : ArrowUp01Icon} size={15} />
+                  </div>
+                </button>
+
+                {/* Class Cards Grid */}
+                {!isCollapsed && (
+                  <div
+                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"
+                    data-name={`Class Grid · ${group.label}`}
+                  >
+                    {groupClasses.map((cls) => (
+                      <div
+                        key={cls.id}
+                        onClick={() => handleCardClick(cls)}
+                        className="border border-border bg-card hover:border-primary/50 transition-all cursor-pointer rounded-none overflow-hidden group shadow-2xs flex flex-col justify-between"
+                        data-node-id={`card-${cls.id}`}
+                        data-name={`Card · ${cls.name}`}
+                      >
+                        {/* Card Header: Name + Teacher */}
+                        <div className="h-[46px] px-4 border-b border-border/60 flex flex-col justify-center">
+                          <span className="text-[14px] font-medium text-foreground group-hover:text-primary transition-colors truncate">
+                            {cls.name}
                           </span>
-                          <span className="text-[12px] text-muted-foreground mt-0.5">
-                            {cls.room ? cls.room.replace(/^Phòng /i, t('classes.roomPrefix', 'Room') + ' ') : ''}
+                          <span className="text-[12px] text-muted-foreground truncate">
+                            {cls.teacher === 'Chưa phân công' || !cls.teacher
+                              ? t('classes.unassigned', 'Chưa phân công')
+                              : cls.teacher}
                           </span>
                         </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })}
 
-        {filteredClasses.length === 0 && (
-          <div className="p-12 text-center text-muted-foreground border border-border bg-card rounded-none">
-            <p className="text-[14px]">
-              {t('classes.noClassMatch', 'Không tìm thấy lớp học nào phù hợp với từ khóa.')}
-            </p>
-          </div>
-        )}
-      </div>
+                        {/* Card Content: Planet Visual + Meta */}
+                        <div className="h-[76px] px-4 flex items-center gap-3.5">
+                          <ClassVisual
+                            color={cls.color}
+                            grade={cls.grade || cls.ageGroup}
+                            src={cls.avatarUrl}
+                            size={48}
+                            className="border border-border/80 group-hover:scale-105 transition-transform"
+                            alt={cls.name}
+                          />
+                          <div className="flex flex-col min-w-0 leading-tight">
+                            <span className="text-[13px] text-foreground font-normal">
+                              {cls.studentCount} {t('classes.studentsSuffix', 'học sinh')}
+                            </span>
+                            <span className="text-[12px] text-muted-foreground mt-0.5">
+                              {cls.room
+                                ? cls.room.replace(
+                                    /^Phòng /i,
+                                    t('classes.roomPrefix', 'Room') + ' ',
+                                  )
+                                : ''}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {filteredClasses.length === 0 && (
+            <div className="p-12 text-center text-muted-foreground border border-border bg-card rounded-none">
+              <p className="text-[14px]">
+                {t('classes.noClassMatch', 'Không tìm thấy lớp học nào phù hợp với từ khóa.')}
+              </p>
+            </div>
+          )}
+        </div>
       )}
 
       {/* Drawers & Modals */}

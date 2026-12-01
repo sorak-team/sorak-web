@@ -14,7 +14,8 @@ import { Button } from '@/components/ui/button';
 import { useClassesStore } from '../classes.store';
 
 export function DeleteClassModal() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const navigate = useNavigate();
 
   const isDeleteModalOpen = useClassesStore((state) => state.isDeleteModalOpen);
@@ -27,13 +28,14 @@ export function DeleteClassModal() {
   const handleDelete = async () => {
     try {
       await deleteClass(classToDelete.id);
-      toast.success(
-        t('classes.deleteSuccess', `Đã xóa lớp ${classToDelete.name} thành công.`),
-      );
+      toast.success(t('classes.deleteSuccess', `Đã xóa lớp ${classToDelete.name} thành công.`));
       navigate('/classes');
     } catch (err) {
       console.error('Delete class failed:', err);
-      const msg = err.response?.data?.message || err.message || 'Xóa lớp học không thành công';
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        (isVi ? 'Xóa lớp học không thành công' : 'Failed to delete class');
       toast.error(msg);
     }
   };

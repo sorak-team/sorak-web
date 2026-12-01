@@ -15,8 +15,9 @@ import {
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { triggerConfetti, Confetti } from '@/components/magicui/confetti';
+import { triggerConfetti } from '@/components/magicui/confetti';
 import { academicYearsApi } from '../academic-years.api';
+import { useAcademicYearStore } from '../academic-years.store';
 import { cn } from '@/shared/lib/utils';
 
 const AGE_GROUP_ORDER = {
@@ -31,7 +32,9 @@ const AGE_GROUP_ORDER = {
 };
 
 const getAgeGroupRank = (ageGroup, name = '') => {
-  const norm = String(ageGroup || '').toUpperCase().trim();
+  const norm = String(ageGroup || '')
+    .toUpperCase()
+    .trim();
   if (AGE_GROUP_ORDER[norm]) return AGE_GROUP_ORDER[norm];
 
   const lowerName = String(name || '').toLowerCase();
@@ -43,7 +46,8 @@ const getAgeGroupRank = (ageGroup, name = '') => {
 };
 
 export function AcademicYearTransitionView({ currentYear, onSuccess }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
   const [unlockedStep, setUnlockedStep] = useState(1); // Strict linear gating
@@ -76,15 +80,17 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
     }
   }, [currentYear?.id]);
 
-  const targetYearName = readinessData?.targetYearName || t('schoolYear.defaultTargetName', 'Năm học 2027–2028');
-  const studentStatusData = readinessData?.step1 || readinessData?.step3 || {
-    totalStudents: 26,
-    enrolledCount: 0,
-    completedCount: 26,
-    isEligible: true,
-    pendingClasses: [],
-    classesList: [],
-  };
+  const targetYearName =
+    readinessData?.targetYearName || t('schoolYear.defaultTargetName', 'Năm học 2027–2028');
+  const studentStatusData = readinessData?.step1 ||
+    readinessData?.step3 || {
+      totalStudents: 26,
+      enrolledCount: 0,
+      completedCount: 26,
+      isEligible: true,
+      pendingClasses: [],
+      classesList: [],
+    };
   const enrolledCount = studentStatusData.enrolledCount ?? 0;
   const isStudentStatusEligible = enrolledCount === 0;
   const classesList = studentStatusData.classesList || [];
@@ -98,32 +104,48 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
   // Strict step progression: must finish step 1 (0 students ENROLLED) to unlock step 2
   const handleProceedFromStep1 = () => {
     if (!isStudentStatusEligible) {
-      toast.error(t('schoolYearTransition.step1ProceedError', 'Bắt buộc tất cả các lớp phải được chốt năm học (0 học sinh đang học) mới có thể tiếp tục.'));
+      toast.error(
+        t(
+          'schoolYearTransition.step1ProceedError',
+          'Tất cả các lớp cần hoàn thành tổng kết năm học trước khi tiếp tục.',
+        ),
+      );
       return;
     }
     setUnlockedStep((prev) => Math.max(prev, 2));
     setCurrentStep(2);
-    toast.success(t('schoolYearTransition.step1CompleteToast', 'Đã hoàn tất Bước 1: Trạng thái học sinh.'));
+    toast.success(
+      t('schoolYearTransition.step1CompleteToast', 'Đã hoàn tất Bước 1: Trạng thái học sinh.'),
+    );
   };
 
   // Strict step progression: must finish step 2 to unlock step 3
   const handleProceedFromStep2 = () => {
     setUnlockedStep((prev) => Math.max(prev, 3));
     setCurrentStep(3);
-    toast.success(t('schoolYearTransition.step2CompleteToast', 'Đã hoàn tất Bước 2: Khung chủ đề.'));
+    toast.success(
+      t('schoolYearTransition.step2CompleteToast', 'Đã hoàn tất Bước 2: Khung chủ đề.'),
+    );
   };
 
   // Strict step progression: must finish step 3 to unlock step 4
   const handleProceedFromStep3 = () => {
     setUnlockedStep((prev) => Math.max(prev, 4));
     setCurrentStep(4);
-    toast.success(t('schoolYearTransition.step3CompleteToast', 'Đã hoàn tất Bước 3: Khung mục tiêu.'));
+    toast.success(
+      t('schoolYearTransition.step3CompleteToast', 'Đã hoàn tất Bước 3: Khung mục tiêu.'),
+    );
   };
 
   // Step 4 Final Execution
   const handleExecuteTransition = async () => {
     if (!isConfirmed) {
-      toast.error(t('schoolYearTransition.mustConfirmPromotionCheckbox', 'Vui lòng tích chọn xác nhận danh sách lên khối trước khi hoàn tất.'));
+      toast.error(
+        t(
+          'schoolYearTransition.mustConfirmPromotionCheckbox',
+          'Vui lòng tích chọn xác nhận danh sách lên khối trước khi hoàn tất.',
+        ),
+      );
       return;
     }
 
@@ -135,9 +157,15 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
         confirmPromotion: isConfirmed,
       });
       setIsComplete(true);
-      triggerConfetti();
-      toast.success(t('schoolYearTransition.transitionSuccessToast', 'Chuyển giao năm học mới thành công!'));
-      onSuccess?.();
+      toast.success(
+        t('schoolYearTransition.transitionSuccessToast', 'Chuyển giao năm học mới thành công!'),
+      );
+      requestAnimationFrame(() => {
+        triggerConfetti();
+      });
+      setTimeout(() => {
+        onSuccess?.();
+      }, 800);
     } catch (err) {
       toast.error(t('schoolYearTransition.transitionFailedToast', 'Chuyển giao thất bại'), {
         description: err.response?.data?.message || err.message,
@@ -151,7 +179,7 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
     {
       num: 1,
       title: t('schoolYearTransition.step1Title', 'Trạng thái học sinh'),
-      sub: t('schoolYearTransition.step1Sub', 'Đánh giá & chốt năm học'),
+      sub: t('schoolYearTransition.step1Sub', 'Tổng kết năm học'),
       icon: UserGroupIcon,
     },
     {
@@ -186,7 +214,7 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:flex lg:flex-col gap-1.5 sm:gap-2">
             {stepsMeta.map((s) => {
               const isActive = currentStep === s.num && !isComplete;
-              const isPassed = isComplete || (unlockedStep > s.num);
+              const isPassed = isComplete || unlockedStep > s.num;
               const isLocked = s.num > unlockedStep && !isComplete;
 
               return (
@@ -195,7 +223,13 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                   onClick={() => {
                     if (isComplete) return;
                     if (isLocked) {
-                      toast.info(t('schoolYearTransition.mustFinishPreviousSteps', 'Bắt buộc phải hoàn thành các bước trước mới có thể xem Bước {{step}}.', { step: s.num }));
+                      toast.info(
+                        t(
+                          'schoolYearTransition.mustFinishPreviousSteps',
+                          'Bắt buộc phải hoàn thành các bước trước mới có thể xem Bước {{step}}.',
+                          { step: s.num },
+                        ),
+                      );
                       return;
                     }
                     setCurrentStep(s.num);
@@ -205,30 +239,29 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                     isLocked
                       ? 'opacity-40 cursor-not-allowed bg-transparent'
                       : 'cursor-pointer hover:bg-muted/40',
-                    isActive && 'bg-muted/60 text-foreground font-medium border-l-2 border-foreground shadow-2xs',
+                    isActive &&
+                      'bg-blue-50/70 dark:bg-blue-950/30 text-foreground font-medium border-l-2 border-[#1447e6] shadow-2xs',
                   )}
                 >
                   <div
                     className={cn(
                       'size-6 rounded-none flex items-center justify-center shrink-0 text-[11px] font-mono mt-0.5',
                       isPassed
-                        ? 'bg-foreground text-background font-medium'
+                        ? 'bg-[#1447e6]/15 text-[#1447e6] font-medium'
                         : isActive
-                          ? 'bg-foreground text-background font-medium'
+                          ? 'bg-[#1447e6] text-white font-medium'
                           : 'bg-muted text-muted-foreground border border-border/80 font-normal',
                     )}
                   >
-                    {isPassed ? (
-                      <HugeiconsIcon icon={CheckmarkCircle02Icon} size={13} />
-                    ) : (
-                      s.num
-                    )}
+                    {isPassed ? <HugeiconsIcon icon={CheckmarkCircle02Icon} size={13} /> : s.num}
                   </div>
                   <div className="min-w-0 flex-1">
                     <span
                       className={cn(
                         'text-[12px] sm:text-[13px] leading-tight truncate block',
-                        isActive ? 'text-foreground font-semibold' : 'text-foreground/90 font-medium',
+                        isActive
+                          ? 'text-foreground font-semibold'
+                          : 'text-foreground/90 font-medium',
                       )}
                     >
                       {s.title}
@@ -248,25 +281,34 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
       <div className="flex-1 min-w-0 p-3.5 sm:p-5 flex flex-col justify-between min-h-[520px]">
         {isLoading ? (
           <div className="py-24 text-center text-[13px] text-muted-foreground animate-pulse">
-            {t('schoolYearTransition.checkingConditions', 'Đang tải dữ liệu kiểm tra điều kiện chuyển giao năm học...')}
+            {t(
+              'schoolYearTransition.checkingConditions',
+              'Đang tải dữ liệu kiểm tra điều kiện chuyển giao năm học...',
+            )}
           </div>
         ) : isComplete ? (
           /* COMPLETION SCREEN */
           <div className="relative space-y-6 animate-in fade-in duration-200">
-            <Confetti className="absolute inset-0 pointer-events-none z-50 w-full h-full" manualstart={false} />
             <div className="flex items-center gap-4">
               <div className="size-12 rounded-none bg-foreground text-background flex items-center justify-center font-black text-2xl shadow-xs shrink-0">
                 <HugeiconsIcon icon={CheckmarkCircle02Icon} size={24} />
               </div>
               <div>
                 <h3 className="text-[19px] font-semibold text-foreground tracking-tight">
-                  {t('schoolYearTransition.transitionSuccessToast', 'Chuyển giao năm học thành công')}
+                  {t(
+                    'schoolYearTransition.transitionSuccessToast',
+                    'Chuyển giao năm học thành công',
+                  )}
                 </h3>
                 <p className="text-[12.5px] text-muted-foreground mt-0.5">
-                  {t('schoolYearTransition.transitionSuccessSub', 'Hệ thống đã lưu trữ {{currentYear}} và kích hoạt {{targetYear}}.', {
-                    currentYear: currentYear?.name,
-                    targetYear: targetYearName,
-                  })}
+                  {t(
+                    'schoolYearTransition.transitionSuccessSub',
+                    'Hệ thống đã lưu trữ {{currentYear}} và kích hoạt {{targetYear}}.',
+                    {
+                      currentYear: currentYear?.name,
+                      targetYear: targetYearName,
+                    },
+                  )}
                 </p>
               </div>
             </div>
@@ -274,10 +316,21 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
             <div className="rounded-none border border-border bg-card divide-y divide-border text-[13px]">
               <div className="p-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} className="text-foreground" />
+                  <HugeiconsIcon
+                    icon={CheckmarkCircle02Icon}
+                    size={16}
+                    className="text-foreground"
+                  />
                   <div>
-                    <span className="font-medium text-foreground">{currentYear?.name || 'Năm học 2026–2027'}</span>
-                    <div className="text-[11.5px] text-muted-foreground">{t('schoolYearTransition.oldYearArchivedDesc', 'Đã chốt kết quả và lưu trữ hoàn tất')}</div>
+                    <span className="font-medium text-foreground">
+                      {currentYear?.name || 'Năm học 2026–2027'}
+                    </span>
+                    <div className="text-[11.5px] text-muted-foreground">
+                      {t(
+                        'schoolYearTransition.oldYearArchivedDesc',
+                        'Đã tổng kết và lưu trữ hoàn tất',
+                      )}
+                    </div>
                   </div>
                 </div>
                 <span className="px-2 py-0.5 rounded-none text-[11px] font-medium bg-muted border border-border text-muted-foreground">
@@ -287,12 +340,21 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
 
               <div className="p-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} className="text-foreground" />
+                  <HugeiconsIcon
+                    icon={CheckmarkCircle02Icon}
+                    size={16}
+                    className="text-foreground"
+                  />
                   <div>
                     <span className="font-medium text-foreground">{targetYearName}</span>
                     <div className="text-[11.5px] text-muted-foreground">
-                      {copyThemes ? t('schoolYearTransition.themesCopied', 'Đã sao chép khung chủ đề') : t('schoolYearTransition.themesCreatedNew', 'Khung chủ đề tạo mới')} ·{' '}
-                      {copyGoals ? t('schoolYearTransition.goalsCopied', 'Đã kế thừa ngân hàng mục tiêu') : t('schoolYearTransition.goalsCreatedNew', 'Mục tiêu tạo mới')}
+                      {copyThemes
+                        ? t('schoolYearTransition.themesCopied', 'Đã sao chép khung chủ đề')
+                        : t('schoolYearTransition.themesCreatedNew', 'Khung chủ đề tạo mới')}{' '}
+                      ·{' '}
+                      {copyGoals
+                        ? t('schoolYearTransition.goalsCopied', 'Đã kế thừa ngân hàng mục tiêu')
+                        : t('schoolYearTransition.goalsCreatedNew', 'Mục tiêu tạo mới')}
                     </div>
                   </div>
                 </div>
@@ -303,10 +365,26 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
 
               <div className="p-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} className="text-foreground" />
+                  <HugeiconsIcon
+                    icon={CheckmarkCircle02Icon}
+                    size={16}
+                    className="text-foreground"
+                  />
                   <div>
-                    <span className="font-medium text-foreground">{t('schoolYearTransition.promotedStudentsSummary', '{{count}} học sinh các khối Nhà trẻ, Mầm, Chồi', { count: 216 })}</span>
-                    <div className="text-[11.5px] text-muted-foreground">{t('schoolYearTransition.promotedStudentsSub', 'Đã chuyển sang khối mới trong niên khóa {{targetYear}}', { targetYear: targetYearName })}</div>
+                    <span className="font-medium text-foreground">
+                      {t(
+                        'schoolYearTransition.promotedStudentsSummary',
+                        '{{count}} học sinh các khối Nhà trẻ, Mầm, Chồi',
+                        { count: 216 },
+                      )}
+                    </span>
+                    <div className="text-[11.5px] text-muted-foreground">
+                      {t(
+                        'schoolYearTransition.promotedStudentsSub',
+                        'Đã chuyển sang khối mới trong niên khóa {{targetYear}}',
+                        { targetYear: targetYearName },
+                      )}
+                    </div>
                   </div>
                 </div>
                 <span className="px-2 py-0.5 rounded-none text-[11px] font-medium bg-muted border border-border text-muted-foreground">
@@ -316,10 +394,25 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
 
               <div className="p-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} className="text-foreground" />
+                  <HugeiconsIcon
+                    icon={CheckmarkCircle02Icon}
+                    size={16}
+                    className="text-foreground"
+                  />
                   <div>
-                    <span className="font-medium text-foreground">{t('schoolYearTransition.graduatedStudentsSummary', '{{count}} học sinh khối Lá', { count: 70 })}</span>
-                    <div className="text-[11.5px] text-muted-foreground">{t('schoolYearTransition.graduatedStudentsSub', 'Hoàn thành chương trình mầm non (Tốt nghiệp)')}</div>
+                    <span className="font-medium text-foreground">
+                      {t(
+                        'schoolYearTransition.graduatedStudentsSummary',
+                        '{{count}} học sinh khối Lá',
+                        { count: 70 },
+                      )}
+                    </span>
+                    <div className="text-[11.5px] text-muted-foreground">
+                      {t(
+                        'schoolYearTransition.graduatedStudentsSub',
+                        'Hoàn thành chương trình mầm non (Tốt nghiệp)',
+                      )}
+                    </div>
                   </div>
                 </div>
                 <span className="px-2 py-0.5 rounded-none text-[11px] font-medium bg-muted border border-border text-muted-foreground">
@@ -340,10 +433,21 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
               <Button
                 type="button"
                 variant="default"
-                onClick={() => window.location.reload()}
+                onClick={async () => {
+                  const store = useAcademicYearStore.getState();
+                  await store.fetchAcademicYears();
+                  const latestYears = useAcademicYearStore.getState().academicYears || [];
+                  const activeYear = latestYears.find((y) => y.status === 'ACTIVE' || y.active);
+                  if (activeYear?.id) {
+                    store.setSelectedYearId(String(activeYear.id));
+                    navigate(`/school-years/${activeYear.id}`);
+                  } else {
+                    window.location.reload();
+                  }
+                }}
                 className="w-full sm:w-auto h-8 px-4 inline-flex items-center justify-center text-[12.5px] font-medium rounded-none shadow-none cursor-pointer"
               >
-                {t('schoolYearTransition.reloadNewAcademicYear', 'Tải lại trang năm học mới')}
+                {t('schoolYearTransition.reloadNewAcademicYear', 'Đi đến năm học mới')}
               </Button>
             </div>
           </div>
@@ -355,10 +459,16 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                 {t('schoolYearTransition.step01Title', 'BƯỚC 01 / 04')}
               </span>
               <h3 className="text-[17px] font-semibold text-foreground tracking-tight mt-0.5">
-                {t('schoolYearTransition.checkStatusHeading', 'Kiểm tra trạng thái học sinh năm cũ')}
+                {t(
+                  'schoolYearTransition.checkStatusHeading',
+                  'Kiểm tra trạng thái học sinh năm cũ',
+                )}
               </h3>
               <p className="text-[12.5px] text-muted-foreground mt-0.5">
-                {t('schoolYearTransition.checkStatusConditionDescExtended', 'Điều kiện bắt buộc: Không còn học sinh nào trong danh sách lớp năm cũ đang ở trạng thái "Đang học". Giáo viên từng lớp cần hoàn tất đánh giá cho toàn bộ học sinh trong lớp.')}
+                {t(
+                  'schoolYearTransition.checkStatusConditionDescExtended',
+                  'Điều kiện: Toàn bộ học sinh trong năm học hiện tại đã hoàn thành chương trình (không còn trạng thái "Đang học").',
+                )}
               </p>
             </div>
 
@@ -368,27 +478,36 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
               data-name="Academic Year Class Status Table"
             >
               {/* Table Top Toolbar */}
-              <div className="min-h-10 px-3.5 py-2.5 border-b border-border bg-muted/20 flex items-center justify-between">
+              <div className="min-h-10 px-3.5 py-2.5 border-b border-border bg-muted/20 flex items-center justify-between gap-2">
                 <span className="text-[13px] font-semibold text-foreground truncate">
-                  {t('schoolYearTransition.progressByClass', 'Tiến độ hoàn thành chương trình theo lớp')}
+                  {t('schoolYearTransition.progressByClass', 'Tiến độ hoàn thành theo lớp')}
                 </span>
                 <span className="text-[11.5px] text-muted-foreground font-mono whitespace-nowrap">
-                  {t('schoolYearTransition.classesCountWithStudents', '({{classes}} lớp · {{students}} học sinh)', {
-                    classes: classesList.length,
-                    students: studentStatusData.totalStudents ?? 0,
-                  })}
+                  {t(
+                    'schoolYearTransition.classesCountWithStudents',
+                    '({{classes}} lớp · {{students}} học sinh)',
+                    {
+                      classes: classesList.length,
+                      students: studentStatusData.totalStudents ?? 0,
+                    },
+                  )}
                 </span>
               </div>
 
-              {/* Fluid Responsive Table - no horizontal scroll needed */}
-              <div className="w-full overflow-x-auto">
+              {/* Clean 3-column table - zero horizontal scroll */}
+              <div className="w-full">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="h-9 border-b border-border bg-muted/30 text-[12px] font-medium text-muted-foreground">
-                      <th className="px-3.5 py-2 whitespace-nowrap min-w-[140px]">{t('schoolYearTransition.colClassAndGrade', 'Lớp học & Khối')}</th>
-                      <th className="px-3 py-2 whitespace-nowrap min-w-[150px]">{t('schoolYearTransition.colTeacherInCharge', 'Giáo viên phụ trách')}</th>
-                      <th className="px-3 py-2 text-center whitespace-nowrap min-w-[170px]">{t('schoolYearTransition.colProgramCompletion', 'Hoàn thành chương trình')}</th>
-                      <th className="px-3.5 py-2 text-right whitespace-nowrap min-w-[150px]">{t('schoolYearTransition.colStatus', 'Trạng thái')}</th>
+                      <th className="px-3.5 py-2">
+                        {t('schoolYearTransition.colClassAndGrade', 'Lớp học')}
+                      </th>
+                      <th className="px-2.5 py-2">
+                        {t('schoolYearTransition.colTeacherInCharge', 'Giáo viên phụ trách')}
+                      </th>
+                      <th className="px-3.5 py-2 text-right whitespace-nowrap">
+                        {t('schoolYearTransition.colStatus', 'Tiến độ hoàn thành')}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/60 text-[12.5px]">
@@ -409,11 +528,13 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                                 {item.className}
                               </span>
                               <span className="text-[11px] text-muted-foreground block leading-tight mt-0.5">
-                                {item.ageGroupLabel || item.ageGroup || t('classes.preschoolGrade', 'Khối mầm non')}
+                                {item.ageGroupLabel ||
+                                  item.ageGroup ||
+                                  t('classes.preschoolGrade', 'Khối mầm non')}
                               </span>
                             </td>
 
-                            <td className="px-3 py-2.5">
+                            <td className="px-2.5 py-2.5">
                               {item.teacherName &&
                               item.teacherName !== 'Chưa phân công' &&
                               item.teacherName !== 'Chưa phân công giáo viên' &&
@@ -434,20 +555,7 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                                 </div>
                               ) : (
                                 <span className="text-[12px] text-muted-foreground/60">
-                                  {t('schoolOverview.teacherUnassigned', 'Chưa phân công giáo viên')}
-                                </span>
-                              )}
-                            </td>
-
-                            <td className="px-3 py-2.5 text-center">
-                              {isClassEmpty ? (
-                                <span className="font-mono text-muted-foreground/60 text-[12px]">—</span>
-                              ) : (
-                                <span className="font-mono font-medium text-foreground text-[12.5px] whitespace-nowrap">
-                                  {t('schoolYearTransition.childrenUnit', '{{completed}} / {{total}} trẻ', {
-                                    completed: item.completedCount,
-                                    total: item.totalStudents,
-                                  })}
+                                  {t('schoolOverview.teacherUnassigned', 'Chưa phân công')}
                                 </span>
                               )}
                             </td>
@@ -457,17 +565,29 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                                 <span className="text-[12px] text-muted-foreground/60 font-normal">
                                   {t('schoolYearTransition.noStudentsInClass', 'Chưa có học sinh')}
                                 </span>
-                              ) : isClassPending ? (
-                                <span className="text-[12px] text-amber-700 dark:text-amber-400 font-medium">
-                                  {t('schoolYearTransition.evaluationIncomplete', 'Chưa hoàn tất đánh giá')}
-                                </span>
                               ) : (
-                                <span className="text-[12px] text-muted-foreground font-normal">
-                                  {t('schoolYearTransition.evaluationComplete', 'Đã hoàn tất ({{completed}}/{{total}})', {
-                                    completed: item.completedCount,
-                                    total: item.totalStudents,
-                                  })}
-                                </span>
+                                <div className="flex flex-col items-end leading-tight">
+                                  <span className="font-mono font-medium text-foreground text-[12.5px]">
+                                    {item.completedCount}/{item.totalStudents}{' '}
+                                    {isVi ? 'trẻ' : 'students'}
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      'text-[11px] mt-0.5',
+                                      isClassPending
+                                        ? 'text-amber-700 dark:text-amber-400 font-medium'
+                                        : 'text-emerald-700 dark:text-emerald-400 font-medium',
+                                    )}
+                                  >
+                                    {isClassPending
+                                      ? isVi
+                                        ? 'Chưa hoàn thành'
+                                        : 'Incomplete'
+                                      : isVi
+                                        ? 'Hoàn thành'
+                                        : 'Completed'}
+                                  </span>
+                                </div>
                               )}
                             </td>
                           </tr>
@@ -475,8 +595,14 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                       })
                     ) : (
                       <tr>
-                        <td colSpan={4} className="py-12 text-center text-muted-foreground text-[13px]">
-                          {t('schoolYearTransition.noClassDataInYear', 'Không có dữ liệu lớp học trong năm học này.')}
+                        <td
+                          colSpan={3}
+                          className="py-12 text-center text-muted-foreground text-[13px]"
+                        >
+                          {t(
+                            'schoolYearTransition.noClassDataInYear',
+                            'Không có dữ liệu lớp học trong năm học này.',
+                          )}
                         </td>
                       </tr>
                     )}
@@ -493,7 +619,11 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                 className="w-full sm:w-auto h-8 px-3 inline-flex items-center justify-center gap-1.5 text-[12px] font-normal rounded-none border-border hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shadow-none"
               >
                 <span>{t('schoolYearTransition.openClassManagement', 'Mở quản lý lớp học')}</span>
-                <HugeiconsIcon icon={ArrowUpRight01Icon} size={13} className="text-muted-foreground" />
+                <HugeiconsIcon
+                  icon={ArrowUpRight01Icon}
+                  size={13}
+                  className="text-muted-foreground"
+                />
               </Button>
 
               {/* Clean Gated Next Button: ONLY enabled if enrolledCount === 0 */}
@@ -504,9 +634,17 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                 disabled={!isStudentStatusEligible}
                 className={cn(
                   'w-full sm:w-auto h-8 px-4 inline-flex items-center justify-center gap-1.5 text-[12.5px] font-medium rounded-none shadow-none transition-colors cursor-pointer',
-                  !isStudentStatusEligible && 'opacity-50 cursor-not-allowed bg-muted text-muted-foreground border-border',
+                  !isStudentStatusEligible &&
+                    'opacity-50 cursor-not-allowed bg-muted text-muted-foreground border-border',
                 )}
-                title={!isStudentStatusEligible ? t('schoolYearTransition.continueTooltipRequireFinalize', 'Bắt buộc toàn bộ học sinh năm cũ phải được chốt mới có thể tiếp tục') : ''}
+                title={
+                  !isStudentStatusEligible
+                    ? t(
+                        'schoolYearTransition.continueTooltipRequireFinalize',
+                        'Vui lòng hoàn thành đánh giá cho toàn bộ học sinh trước khi tiếp tục',
+                      )
+                    : ''
+                }
               >
                 <span>{t('common.continue', 'Tiếp tục')}</span>
                 <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
@@ -524,21 +662,34 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                 {t('schoolYearTransition.themeFrameworkTitle', 'Hoàn thành khung chủ đề')}
               </h3>
               <p className="text-[12.5px] text-muted-foreground mt-0.5">
-                {t('schoolYearTransition.themeFrameworkDesc', 'Kiểm tra tiến độ hoàn thiện khung chủ đề năm học hiện tại và quyết định có đem sang năm mới hay không.')}
+                {t(
+                  'schoolYearTransition.themeFrameworkDesc',
+                  'Kiểm tra tiến độ hoàn thiện khung chủ đề năm học hiện tại và quyết định có đem sang năm mới hay không.',
+                )}
               </p>
             </div>
 
             {/* Progress bar card */}
             <div className="p-4 rounded-none border border-border bg-card space-y-2">
               <div className="flex items-center justify-between text-[13px]">
-                <span className="font-medium text-foreground">{t('schoolYearTransition.themeProgressLabel', 'Tiến độ khung chủ đề năm học hiện tại')}</span>
-                <span className="font-mono font-medium text-foreground">{t('schoolYearTransition.themeCountLabel', '11 / 11 chủ đề')} (100%)</span>
+                <span className="font-medium text-foreground">
+                  {t(
+                    'schoolYearTransition.themeProgressLabel',
+                    'Tiến độ khung chủ đề năm học hiện tại',
+                  )}
+                </span>
+                <span className="font-mono font-medium text-foreground">
+                  {t('schoolYearTransition.themeCountLabel', '11 / 11 chủ đề')} (100%)
+                </span>
               </div>
               <div className="h-1.5 w-full bg-muted/70 rounded-none overflow-hidden">
                 <div className="h-full bg-foreground/80 transition-all" style={{ width: '100%' }} />
               </div>
               <span className="text-[11.5px] text-muted-foreground block">
-                {t('schoolYearTransition.themeFullStandardDesc', 'Đã hoàn thiện đầy đủ 11 chủ đề giáo dục chính cùng các chủ đề nhánh theo quy chuẩn.')}
+                {t(
+                  'schoolYearTransition.themeFullStandardDesc',
+                  'Đã hoàn thiện đầy đủ 11 chủ đề giáo dục chính cùng các chủ đề nhánh theo quy chuẩn.',
+                )}
               </span>
             </div>
 
@@ -546,10 +697,21 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
             <div className="rounded-none border border-border bg-card divide-y divide-border text-[13px]">
               <div className="p-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} className="text-foreground" />
+                  <HugeiconsIcon
+                    icon={CheckmarkCircle02Icon}
+                    size={16}
+                    className="text-foreground"
+                  />
                   <div>
-                    <div className="font-medium text-foreground">{t('schoolYearTransition.mainThemesCardTitle', 'Bộ chủ đề chính')}</div>
-                    <div className="text-[11.5px] text-muted-foreground">{t('schoolYearTransition.mainThemesCardDesc', '11/11 chủ đề đã hoàn thiện nội dung và mục tiêu')}</div>
+                    <div className="font-medium text-foreground">
+                      {t('schoolYearTransition.mainThemesCardTitle', 'Bộ chủ đề chính')}
+                    </div>
+                    <div className="text-[11.5px] text-muted-foreground">
+                      {t(
+                        'schoolYearTransition.mainThemesCardDesc',
+                        '11/11 chủ đề đã hoàn thiện nội dung và mục tiêu',
+                      )}
+                    </div>
                   </div>
                 </div>
                 <span className="text-[11.5px] font-medium text-muted-foreground">
@@ -559,10 +721,21 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
 
               <div className="p-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} className="text-foreground" />
+                  <HugeiconsIcon
+                    icon={CheckmarkCircle02Icon}
+                    size={16}
+                    className="text-foreground"
+                  />
                   <div>
-                    <div className="font-medium text-foreground">{t('schoolYearTransition.subThemesCardTitle', 'Chủ đề nhánh & Hoạt động')}</div>
-                    <div className="text-[11.5px] text-muted-foreground">{t('schoolYearTransition.subThemesCardDesc', 'Các hoạt động theo chủ đề nhánh đã được cấu hình')}</div>
+                    <div className="font-medium text-foreground">
+                      {t('schoolYearTransition.subThemesCardTitle', 'Chủ đề nhánh & Hoạt động')}
+                    </div>
+                    <div className="text-[11.5px] text-muted-foreground">
+                      {t(
+                        'schoolYearTransition.subThemesCardDesc',
+                        'Các hoạt động theo chủ đề nhánh đã được cấu hình',
+                      )}
+                    </div>
                   </div>
                 </div>
                 <span className="text-[11.5px] font-medium text-muted-foreground">
@@ -572,10 +745,24 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
 
               <div className="p-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} className="text-foreground" />
+                  <HugeiconsIcon
+                    icon={CheckmarkCircle02Icon}
+                    size={16}
+                    className="text-foreground"
+                  />
                   <div>
-                    <div className="font-medium text-foreground">{t('schoolYearTransition.scheduleWeeksCardTitle', 'Thời gian áp dụng tuần học')}</div>
-                    <div className="text-[11.5px] text-muted-foreground">{t('schoolYearTransition.scheduleWeeksCardDesc', '11/11 chủ đề đã phân bổ tuần học cụ thể')}</div>
+                    <div className="font-medium text-foreground">
+                      {t(
+                        'schoolYearTransition.scheduleWeeksCardTitle',
+                        'Thời gian áp dụng tuần học',
+                      )}
+                    </div>
+                    <div className="text-[11.5px] text-muted-foreground">
+                      {t(
+                        'schoolYearTransition.scheduleWeeksCardDesc',
+                        '11/11 chủ đề đã phân bổ tuần học cụ thể',
+                      )}
+                    </div>
                   </div>
                 </div>
                 <span className="text-[11.5px] font-medium text-muted-foreground">
@@ -595,23 +782,36 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                 />
                 <div className="flex-1">
                   <div className="text-[13px] font-semibold text-foreground flex items-center gap-2">
-                    <span>{t('schoolYearTransition.copyThemesCheckbox', 'Đem khung chủ đề cũ qua năm học mới')}</span>
+                    <span>
+                      {t(
+                        'schoolYearTransition.copyThemesCheckbox',
+                        'Đem khung chủ đề cũ qua năm học mới',
+                      )}
+                    </span>
                     <span className="text-[11px] font-normal px-2 py-0.5 bg-muted text-foreground border border-border">
                       {t('schoolYearTransition.recommendedBadge', 'Khuyên dùng')}
                     </span>
                   </div>
                   <p className="text-[12px] text-muted-foreground mt-1 leading-relaxed">
-                    {t('schoolYearTransition.copyThemesExpl', 'Hệ thống sẽ sao chép toàn bộ bộ chủ đề và chủ đề nhánh sang {{targetYear}}, đồng thời tự động tịnh tiến các mốc thời gian phù hợp với tuần học niên khóa mới.', {
-                      targetYear: targetYearName,
-                    })}
+                    {t(
+                      'schoolYearTransition.copyThemesExpl',
+                      'Hệ thống sẽ sao chép toàn bộ bộ chủ đề và chủ đề nhánh sang {{targetYear}}, đồng thời tự động tịnh tiến các mốc thời gian phù hợp với tuần học niên khóa mới.',
+                      {
+                        targetYear: targetYearName,
+                      },
+                    )}
                   </p>
                 </div>
               </label>
               {!copyThemes && (
                 <div className="text-[11.5px] text-muted-foreground bg-muted/40 p-2.5 border border-border mt-2">
-                  {t('schoolYearTransition.copyThemesNotice', 'Lưu ý: Nếu không đem qua năm mới, Ban giám hiệu sẽ cần tạo mới toàn bộ khung chủ đề cho {{targetYear}}.', {
-                    targetYear: targetYearName,
-                  })}
+                  {t(
+                    'schoolYearTransition.copyThemesNotice',
+                    'Lưu ý: Nếu không đem qua năm mới, Ban giám hiệu sẽ cần tạo mới toàn bộ khung chủ đề cho {{targetYear}}.',
+                    {
+                      targetYear: targetYearName,
+                    },
+                  )}
                 </div>
               )}
             </div>
@@ -650,21 +850,31 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                 {t('schoolYearTransition.goalFrameworkTitle', 'Hoàn tất khung mục tiêu')}
               </h3>
               <p className="text-[12.5px] text-muted-foreground mt-0.5">
-                {t('schoolYearTransition.goalFrameworkDesc', 'Kiểm tra ngân hàng mục tiêu giáo dục theo 4 khối lớp và lựa chọn có đem khung mục tiêu cũ qua năm mới không.')}
+                {t(
+                  'schoolYearTransition.goalFrameworkDesc',
+                  'Kiểm tra ngân hàng mục tiêu giáo dục theo 4 khối lớp và lựa chọn có đem khung mục tiêu cũ qua năm mới không.',
+                )}
               </p>
             </div>
 
             {/* Progress bar card */}
             <div className="p-4 rounded-none border border-border bg-card space-y-2">
               <div className="flex items-center justify-between text-[13px]">
-                <span className="font-medium text-foreground">{t('schoolYearTransition.goalBankLabel', 'Ngân hàng mục tiêu năm học hiện tại')}</span>
-                <span className="font-mono font-medium text-foreground">{t('schoolYearTransition.goalBankCount', '120 / 120 mục tiêu')} (100%)</span>
+                <span className="font-medium text-foreground">
+                  {t('schoolYearTransition.goalBankLabel', 'Ngân hàng mục tiêu năm học hiện tại')}
+                </span>
+                <span className="font-mono font-medium text-foreground">
+                  {t('schoolYearTransition.goalBankCount', '120 / 120 mục tiêu')} (100%)
+                </span>
               </div>
               <div className="h-1.5 w-full bg-muted/70 rounded-none overflow-hidden">
                 <div className="h-full bg-foreground/80 transition-all" style={{ width: '100%' }} />
               </div>
               <span className="text-[11.5px] text-muted-foreground block">
-                {t('schoolYearTransition.goalBankPublishedDesc', 'Đã công bố · 5 lĩnh vực phát triển · Đầy đủ cho 4 khối học')}
+                {t(
+                  'schoolYearTransition.goalBankPublishedDesc',
+                  'Đã công bố · 5 lĩnh vực phát triển · Đầy đủ cho 4 khối học',
+                )}
               </span>
             </div>
 
@@ -678,10 +888,21 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
               ].map((grade) => (
                 <div key={grade.id} className="p-3.5 flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} className="text-foreground" />
+                    <HugeiconsIcon
+                      icon={CheckmarkCircle02Icon}
+                      size={16}
+                      className="text-foreground"
+                    />
                     <div>
-                      <div className="font-medium text-foreground">{t(grade.nameKey, grade.defaultName)}</div>
-                      <div className="text-[11.5px] text-muted-foreground">{t('schoolYearTransition.gradeGoalsPublishedDesc', '30 mục tiêu và nội dung hoạt động đã sẵn sàng')}</div>
+                      <div className="font-medium text-foreground">
+                        {t(grade.nameKey, grade.defaultName)}
+                      </div>
+                      <div className="text-[11.5px] text-muted-foreground">
+                        {t(
+                          'schoolYearTransition.gradeGoalsPublishedDesc',
+                          '30 mục tiêu và nội dung hoạt động đã sẵn sàng',
+                        )}
+                      </div>
                     </div>
                   </div>
                   <span className="text-[11.5px] font-medium text-muted-foreground">
@@ -702,23 +923,36 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                 />
                 <div className="flex-1">
                   <div className="text-[13px] font-semibold text-foreground flex items-center gap-2">
-                    <span>{t('schoolYearTransition.copyGoalsCheckbox', 'Đem khung mục tiêu năm cũ qua năm mới')}</span>
+                    <span>
+                      {t(
+                        'schoolYearTransition.copyGoalsCheckbox',
+                        'Đem khung mục tiêu năm cũ qua năm mới',
+                      )}
+                    </span>
                     <span className="text-[11px] font-normal px-2 py-0.5 bg-muted text-foreground border border-border">
                       {t('schoolYearTransition.recommendedBadge', 'Khuyên dùng')}
                     </span>
                   </div>
                   <p className="text-[12px] text-muted-foreground mt-1 leading-relaxed">
-                    {t('schoolYearTransition.copyGoalsExpl', 'Kế thừa toàn bộ 120 mục tiêu giáo dục chuẩn cùng hệ thống hoạt động học sang {{targetYear}} để giáo viên có thể lập thời khóa biểu ngay khi nhận lớp.', {
-                      targetYear: targetYearName,
-                    })}
+                    {t(
+                      'schoolYearTransition.copyGoalsExpl',
+                      'Kế thừa toàn bộ 120 mục tiêu giáo dục chuẩn cùng hệ thống hoạt động học sang {{targetYear}} để giáo viên có thể lập thời khóa biểu ngay khi nhận lớp.',
+                      {
+                        targetYear: targetYearName,
+                      },
+                    )}
                   </p>
                 </div>
               </label>
               {!copyGoals && (
                 <div className="text-[11.5px] text-muted-foreground bg-muted/40 p-2.5 border border-border mt-2">
-                  {t('schoolYearTransition.copyGoalsNotice', 'Lưu ý: Nếu không đem qua năm mới, năm học {{targetYear}} sẽ khởi tạo ngân hàng mục tiêu trống.', {
-                    targetYear: targetYearName,
-                  })}
+                  {t(
+                    'schoolYearTransition.copyGoalsNotice',
+                    'Lưu ý: Nếu không đem qua năm mới, năm học {{targetYear}} sẽ khởi tạo ngân hàng mục tiêu trống.',
+                    {
+                      targetYear: targetYearName,
+                    },
+                  )}
                 </div>
               )}
             </div>
@@ -757,32 +991,50 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                 {t('schoolYearTransition.confirmPromotionHeading', 'Lên khối xác nhận')}
               </h3>
               <p className="text-[12.5px] text-muted-foreground mt-0.5">
-                {t('schoolYearTransition.confirmPromotionDesc', 'Kiểm tra tổng thể cấu hình chuyển giao và xác nhận danh sách lên khối cho năm học tiếp theo.')}
+                {t(
+                  'schoolYearTransition.confirmPromotionDesc',
+                  'Kiểm tra tổng thể cấu hình chuyển giao và xác nhận danh sách lên khối cho năm học tiếp theo.',
+                )}
               </p>
             </div>
 
             {/* Transition Summary Configuration */}
             <div className="p-4 rounded-none bg-muted/20 border border-border text-[12.5px] space-y-2">
               <span className="font-semibold text-foreground block text-[13px]">
-                {t('schoolYearTransition.transitionConfigSelected', 'Tổng hợp cấu hình chuyển giao:')}
+                {t(
+                  'schoolYearTransition.transitionConfigSelected',
+                  'Tổng hợp cấu hình chuyển giao:',
+                )}
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-[12px]">
                 <div className="p-3 bg-card border border-border">
-                  <div className="text-muted-foreground">{t('schoolYearTransition.studentStatusConfig', '1. Trạng thái học sinh:')}</div>
+                  <div className="text-muted-foreground">
+                    {t('schoolYearTransition.studentStatusConfig', '1. Trạng thái học sinh:')}
+                  </div>
                   <div className="font-semibold text-foreground mt-1 text-[12.5px]">
-                    {isStudentStatusEligible ? t('schoolYearTransition.statusFinalized', 'Đã hoàn tất đánh giá') : t('schoolYearTransition.statusNeedFinalize', 'Chưa hoàn tất đánh giá')}
+                    {isStudentStatusEligible
+                      ? t('schoolYearTransition.statusFinalized', 'Đã hoàn tất đánh giá')
+                      : t('schoolYearTransition.statusNeedFinalize', 'Chưa hoàn tất đánh giá')}
                   </div>
                 </div>
                 <div className="p-3 bg-card border border-border">
-                  <div className="text-muted-foreground">{t('schoolYearTransition.themeFrameworkConfig', '2. Khung chủ đề:')}</div>
+                  <div className="text-muted-foreground">
+                    {t('schoolYearTransition.themeFrameworkConfig', '2. Khung chủ đề:')}
+                  </div>
                   <div className="font-semibold text-foreground mt-1 text-[12.5px]">
-                    {copyThemes ? t('schoolYearTransition.inheritedToNewYear', 'Kế thừa sang năm mới') : t('schoolYearTransition.initializeNew', 'Khởi tạo mới')}
+                    {copyThemes
+                      ? t('schoolYearTransition.inheritedToNewYear', 'Kế thừa sang năm mới')
+                      : t('schoolYearTransition.initializeNew', 'Khởi tạo mới')}
                   </div>
                 </div>
                 <div className="p-3 bg-card border border-border">
-                  <div className="text-muted-foreground">{t('schoolYearTransition.goalFrameworkConfig', '3. Khung mục tiêu:')}</div>
+                  <div className="text-muted-foreground">
+                    {t('schoolYearTransition.goalFrameworkConfig', '3. Khung mục tiêu:')}
+                  </div>
                   <div className="font-semibold text-foreground mt-1 text-[12.5px]">
-                    {copyGoals ? t('schoolYearTransition.inheritedToNewYear', 'Kế thừa sang năm mới') : t('schoolYearTransition.initializeNew', 'Khởi tạo mới')}
+                    {copyGoals
+                      ? t('schoolYearTransition.inheritedToNewYear', 'Kế thừa sang năm mới')
+                      : t('schoolYearTransition.initializeNew', 'Khởi tạo mới')}
                   </div>
                 </div>
               </div>
@@ -793,19 +1045,48 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
               <table className="w-full text-left border-collapse min-w-[600px]">
                 <thead>
                   <tr className="h-9 border-b border-border bg-muted/30 text-[12px] font-medium text-muted-foreground">
-                    <th className="px-3 min-w-[180px] font-medium">{t('schoolYearTransition.colCurrentGrade', 'Khối hiện tại')}</th>
+                    <th className="px-3 min-w-[180px] font-medium">
+                      {t('schoolYearTransition.colCurrentGrade', 'Khối hiện tại')}
+                    </th>
                     <th className="px-2 w-8 text-center"></th>
-                    <th className="px-3 min-w-[220px] font-medium">{t('schoolYearTransition.colNewYearGrade', 'Khối năm mới ({{targetYear}})', { targetYear: targetYearName })}</th>
-                    <th className="px-3 min-w-[120px] text-right font-medium">{t('schoolYearTransition.colStudentCount', 'Số học sinh')}</th>
+                    <th className="px-3 min-w-[220px] font-medium">
+                      {t('schoolYearTransition.colNewYearGrade', 'Khối năm mới ({{targetYear}})', {
+                        targetYear: targetYearName,
+                      })}
+                    </th>
+                    <th className="px-3 min-w-[120px] text-right font-medium">
+                      {t('schoolYearTransition.colStudentCount', 'Số học sinh')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
-                  {(readinessData?.step4?.promotionMatrix || [
-                    { currentGrade: t('classes.grades.nhatre', 'Khối Nhà trẻ'), nextGrade: t('classes.grades.mam', 'Khối Mầm'), count: 0 },
-                    { currentGrade: t('classes.grades.mam', 'Khối Mầm'), nextGrade: t('classes.grades.choi', 'Khối Chồi'), count: 26 },
-                    { currentGrade: t('classes.grades.choi', 'Khối Chồi'), nextGrade: t('classes.grades.la', 'Khối Lá'), count: 0 },
-                    { currentGrade: t('classes.grades.la', 'Khối Lá'), nextGrade: t('schoolYearTransition.graduatedKindergartenDesc', 'Hoàn thành chương trình (Tốt nghiệp)'), count: 0 },
-                  ]).map((item, idx) => (
+                  {(
+                    readinessData?.step4?.promotionMatrix || [
+                      {
+                        currentGrade: t('classes.grades.nhatre', 'Khối Nhà trẻ'),
+                        nextGrade: t('classes.grades.mam', 'Khối Mầm'),
+                        count: 0,
+                      },
+                      {
+                        currentGrade: t('classes.grades.mam', 'Khối Mầm'),
+                        nextGrade: t('classes.grades.choi', 'Khối Chồi'),
+                        count: 26,
+                      },
+                      {
+                        currentGrade: t('classes.grades.choi', 'Khối Chồi'),
+                        nextGrade: t('classes.grades.la', 'Khối Lá'),
+                        count: 0,
+                      },
+                      {
+                        currentGrade: t('classes.grades.la', 'Khối Lá'),
+                        nextGrade: t(
+                          'schoolYearTransition.graduatedKindergartenDesc',
+                          'Hoàn thành chương trình (Tốt nghiệp)',
+                        ),
+                        count: 0,
+                      },
+                    ]
+                  ).map((item, idx) => (
                     <tr
                       key={idx}
                       className={cn(
@@ -838,9 +1119,13 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                 className="mt-0.5 rounded-none border-border accent-foreground size-4 cursor-pointer"
               />
               <span className="font-medium text-foreground leading-snug">
-                {t('schoolYearTransition.confirmTransitionAgreementText', 'Tôi đã kiểm tra kỹ lưỡng các thông tin, xác nhận danh sách lên khối và đồng ý hoàn tất chuyển giao sang {{targetYear}}.', {
-                  targetYear: targetYearName,
-                })}
+                {t(
+                  'schoolYearTransition.confirmTransitionAgreementText',
+                  'Tôi đã kiểm tra kỹ lưỡng các thông tin, xác nhận danh sách lên khối và đồng ý hoàn tất chuyển giao sang {{targetYear}}.',
+                  {
+                    targetYear: targetYearName,
+                  },
+                )}
               </span>
             </label>
 
@@ -870,7 +1155,9 @@ export function AcademicYearTransitionView({ currentYear, onSuccess }) {
                 ) : (
                   <>
                     <HugeiconsIcon icon={SparklesIcon} size={15} />
-                    <span>{t('schoolYearTransition.confirmTransitionBtn', 'Xác nhận chuyển giao')}</span>
+                    <span>
+                      {t('schoolYearTransition.confirmTransitionBtn', 'Xác nhận chuyển giao')}
+                    </span>
                   </>
                 )}
               </Button>

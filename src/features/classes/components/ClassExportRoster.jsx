@@ -15,7 +15,8 @@ import { attendanceApi } from '@/features/attendance/attendance.api';
 import { healthApi } from '@/features/health/health.api';
 
 export function ClassExportRoster({ currentClass }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isExportingRoster, setIsExportingRoster] = useState(false);
@@ -30,11 +31,11 @@ export function ClassExportRoster({ currentClass }) {
       setData(res);
     } catch (err) {
       console.error('Error fetching class export data:', err);
-      toast.error('Không thể tải dữ liệu lớp học.');
+      toast.error(isVi ? 'Không thể tải dữ liệu lớp học.' : 'Could not load class data.');
     } finally {
       setIsLoading(false);
     }
-  }, [currentClass?.id]);
+  }, [currentClass?.id, isVi]);
 
   useEffect(() => {
     loadData();
@@ -45,16 +46,23 @@ export function ClassExportRoster({ currentClass }) {
     if (!currentClass?.id) return;
     try {
       setIsExportingRoster(true);
-      const cleanClassName = (data?.classInfo?.name || currentClass.name || 'Class').replace(/\s+/g, '_');
+      const cleanClassName = (data?.classInfo?.name || currentClass.name || 'Class').replace(
+        /\s+/g,
+        '_',
+      );
       const cleanYear = (data?.classInfo?.academicYear || '2026-2027').replace(/[\s–—]/g, '-');
       const fileName = `Danh_Sach_Lop_${cleanClassName}_${cleanYear}.xlsx`;
 
       const blob = await classesApi.exportClassRosterExcel(currentClass.id);
       downloadBlob(blob, fileName);
-      toast.success(`Đã xuất danh sách lớp ${currentClass.name} thành công.`);
+      toast.success(
+        isVi
+          ? `Đã xuất danh sách lớp ${currentClass.name} thành công.`
+          : `Exported class ${currentClass.name} roster successfully.`,
+      );
     } catch (err) {
       console.error('Export roster failed:', err);
-      toast.error('Có lỗi xảy ra khi xuất danh sách lớp.');
+      toast.error(isVi ? 'Có lỗi xảy ra khi xuất danh sách lớp.' : 'Failed to export class roster.');
     } finally {
       setIsExportingRoster(false);
     }
@@ -72,10 +80,18 @@ export function ClassExportRoster({ currentClass }) {
       const safeName = className.replace(/\s+/g, '_');
       const cleanYear = (data?.classInfo?.academicYear || '2026-2027').replace(/[\s–—]/g, '-');
       downloadBlob(blob, `So_Theo_Doi_Chuyen_Can_Ca_Nam_${safeName}_${cleanYear}.xlsx`);
-      toast.success('Đã xuất sổ theo dõi chuyên cần trọn năm học thành công.');
+      toast.success(
+        isVi
+          ? 'Đã xuất sổ theo dõi chuyên cần trọn năm học thành công.'
+          : 'Exported full-year attendance logbook successfully.',
+      );
     } catch (err) {
       console.error('Export attendance failed:', err);
-      toast.error('Không thể xuất sổ điểm danh. Vui lòng thử lại sau.');
+      toast.error(
+        isVi
+          ? 'Không thể xuất sổ điểm danh. Vui lòng thử lại sau.'
+          : 'Could not export attendance logbook. Please try again later.',
+      );
     } finally {
       setIsExportingAttendance(false);
     }
@@ -90,10 +106,16 @@ export function ClassExportRoster({ currentClass }) {
       const className = currentClass?.name || `Lop_${currentClass.id}`;
       const safeName = className.replace(/\s+/g, '_');
       downloadBlob(blob, `So_Theo_Doi_Suc_Khoe_${safeName}.xlsx`);
-      toast.success('Đã xuất sổ theo dõi sức khỏe thành công.');
+      toast.success(
+        isVi ? 'Đã xuất sổ theo dõi sức khỏe thành công.' : 'Exported health logbook successfully.',
+      );
     } catch (err) {
       console.error('Export health failed:', err);
-      toast.error('Không thể xuất sổ theo dõi sức khỏe. Vui lòng thử lại sau.');
+      toast.error(
+        isVi
+          ? 'Không thể xuất sổ theo dõi sức khỏe. Vui lòng thử lại sau.'
+          : 'Could not export health logbook. Please try again later.',
+      );
     } finally {
       setIsExportingHealth(false);
     }
@@ -110,7 +132,10 @@ export function ClassExportRoster({ currentClass }) {
           {t('classes.exportTitle', 'Xuất danh sách')}
         </h1>
         <p className="text-[12.5px] text-muted-foreground font-normal">
-          {t('classes.exportSubtitleUnified', 'Tải xuống các sổ bộ chính thức của lớp: Danh sách học sinh, Sổ điểm danh chuyên cần và Sổ theo dõi sức khỏe')}
+          {t(
+            'classes.exportSubtitleUnified',
+            'Tải xuống các sổ bộ chính thức của lớp: Danh sách học sinh, Sổ điểm danh chuyên cần và Sổ theo dõi sức khỏe',
+          )}
         </p>
       </div>
 
@@ -128,11 +153,18 @@ export function ClassExportRoster({ currentClass }) {
                   {t('classes.rosterTitle', 'Danh sách học sinh')}
                 </span>
                 <span className="text-[11.5px] text-muted-foreground">
-                  {t('classes.rosterCounts', '({{studentCount}} học sinh · {{teacherCount}} giáo viên)', { studentCount, teacherCount })}
+                  {t(
+                    'classes.rosterCounts',
+                    '({{studentCount}} học sinh · {{teacherCount}} giáo viên)',
+                    { studentCount, teacherCount },
+                  )}
                 </span>
               </div>
               <p className="text-[12px] text-muted-foreground mt-0.5">
-                {t('classes.rosterDesc', 'Hồ sơ học sinh đầy đủ kèm thông tin 2 phụ huynh, liên lạc khẩn cấp, địa chỉ và lưu ý sức khỏe (chuẩn Bộ GD&ĐT).')}
+                {t(
+                  'classes.rosterDesc',
+                  'Hồ sơ học sinh đầy đủ kèm thông tin 2 phụ huynh, liên lạc khẩn cấp, địa chỉ và lưu ý sức khỏe (chuẩn Bộ GD&ĐT).',
+                )}
               </p>
             </div>
           </div>
@@ -146,7 +178,11 @@ export function ClassExportRoster({ currentClass }) {
               className="h-8 px-3 rounded-none border-border bg-background hover:bg-muted/60 text-foreground text-[12px] font-normal cursor-pointer shadow-none flex items-center gap-1.5"
             >
               <HugeiconsIcon icon={Download01Icon} size={14} className="text-muted-foreground" />
-              <span>{isExportingRoster ? t('classes.exportingFile', 'Đang xuất tệp...') : t('classes.exportExcelBtn', 'Xuất tệp Excel')}</span>
+              <span>
+                {isExportingRoster
+                  ? t('classes.exportingFile', 'Đang xuất tệp...')
+                  : t('classes.exportExcelBtn', 'Xuất tệp Excel')}
+              </span>
             </Button>
           </div>
         </div>
@@ -162,7 +198,10 @@ export function ClassExportRoster({ currentClass }) {
                 {t('classes.attendanceBookTitle', 'Sổ điểm danh chuyên cần')}
               </span>
               <p className="text-[12px] text-muted-foreground mt-0.5">
-                {t('classes.attendanceBookDesc', 'Sổ theo dõi chuyên cần trọn năm học (Tháng 9–Tháng 5), mỗi tháng một trang bảng tính chi tiết kèm bảng tổng hợp cả năm.')}
+                {t(
+                  'classes.attendanceBookDesc',
+                  'Sổ theo dõi chuyên cần trọn năm học (Tháng 9–Tháng 5), mỗi tháng một trang bảng tính chi tiết kèm bảng tổng hợp cả năm.',
+                )}
               </p>
             </div>
           </div>
@@ -176,7 +215,11 @@ export function ClassExportRoster({ currentClass }) {
               className="h-8 px-3 rounded-none border-border bg-background hover:bg-muted/60 text-foreground text-[12px] font-normal cursor-pointer shadow-none flex items-center gap-1.5"
             >
               <HugeiconsIcon icon={Download01Icon} size={14} className="text-muted-foreground" />
-              <span>{isExportingAttendance ? t('classes.exportingFile', 'Đang xuất tệp...') : t('classes.exportExcelBtn', 'Xuất tệp Excel')}</span>
+              <span>
+                {isExportingAttendance
+                  ? t('classes.exportingFile', 'Đang xuất tệp...')
+                  : t('classes.exportExcelBtn', 'Xuất tệp Excel')}
+              </span>
             </Button>
           </div>
         </div>
@@ -192,7 +235,10 @@ export function ClassExportRoster({ currentClass }) {
                 {t('classes.healthBookTitle', 'Sổ theo dõi sức khỏe')}
               </span>
               <p className="text-[12px] text-muted-foreground mt-0.5">
-                {t('classes.healthBookDesc', 'Kết quả cân đo thể lực định kỳ (Chiều cao, Cân nặng, BMI), tình trạng dị ứng và phân loại chuẩn tăng trưởng WHO.')}
+                {t(
+                  'classes.healthBookDesc',
+                  'Kết quả cân đo thể lực định kỳ (Chiều cao, Cân nặng, BMI), tình trạng dị ứng và phân loại chuẩn tăng trưởng WHO.',
+                )}
               </p>
             </div>
           </div>
@@ -206,7 +252,11 @@ export function ClassExportRoster({ currentClass }) {
               className="h-8 px-3 rounded-none border-border bg-background hover:bg-muted/60 text-foreground text-[12px] font-normal cursor-pointer shadow-none flex items-center gap-1.5"
             >
               <HugeiconsIcon icon={Download01Icon} size={14} className="text-muted-foreground" />
-              <span>{isExportingHealth ? t('classes.exportingFile', 'Đang xuất tệp...') : t('classes.exportExcelBtn', 'Xuất tệp Excel')}</span>
+              <span>
+                {isExportingHealth
+                  ? t('classes.exportingFile', 'Đang xuất tệp...')
+                  : t('classes.exportExcelBtn', 'Xuất tệp Excel')}
+              </span>
             </Button>
           </div>
         </div>

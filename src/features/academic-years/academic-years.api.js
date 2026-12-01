@@ -190,4 +190,3 @@ export const academicYearsApi = {
     return response.data;
   },
 };
-

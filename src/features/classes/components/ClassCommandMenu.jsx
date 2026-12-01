@@ -9,7 +9,12 @@ import {
   Tick02Icon,
   Settings01Icon,
 } from '@hugeicons/core-free-icons';
-import { useClassesStore, sortClassesByGrade, findTeacherClassesForYear } from '../classes.store';
+import {
+  useClassesStore,
+  sortClassesByGrade,
+  findTeacherClassesForYear,
+  getClassGradeLabel,
+} from '../classes.store';
 import { useAuthStore } from '@/features/auth';
 import { useAcademicYearStore } from '@/features/academic-years';
 import { ClassVisual } from './ClassVisual';
@@ -30,9 +35,7 @@ export function ClassCommandMenu() {
   const classes = useClassesStore((state) => state.classes) || [];
   const attachedClassId = useClassesStore((state) => state.attachedClassId);
   const isCommandMenuOpen = useClassesStore((state) => state.isCommandMenuOpen);
-  const setCommandMenuOpen = useClassesStore(
-    (state) => state.setCommandMenuOpen,
-  );
+  const setCommandMenuOpen = useClassesStore((state) => state.setCommandMenuOpen);
   const attachClass = useClassesStore((state) => state.attachClass);
   const detachClass = useClassesStore((state) => state.detachClass);
 
@@ -44,7 +47,9 @@ export function ClassCommandMenu() {
   const activeClassId = routeClassId || attachedClassId;
 
   // Teachers are strictly restricted to their own classes
-  const teacherClasses = isTeacher ? findTeacherClassesForYear(user, classes, selectedYearId) : classes;
+  const teacherClasses = isTeacher
+    ? findTeacherClassesForYear(user, classes, selectedYearId)
+    : classes;
   const poolClasses = isTeacher && teacherClasses.length > 0 ? teacherClasses : classes;
 
   const currentClass =
@@ -63,6 +68,7 @@ export function ClassCommandMenu() {
     poolClasses.filter(
       (c) =>
         c.name.toLowerCase().includes(search.toLowerCase()) ||
+        getClassGradeLabel(c, t).toLowerCase().includes(search.toLowerCase()) ||
         c.gradeLabel.toLowerCase().includes(search.toLowerCase()),
     ),
   );
@@ -147,13 +153,11 @@ export function ClassCommandMenu() {
           data-node-id="4631:8165"
           data-name="Class Switcher Trigger"
         >
-          <span className="font-medium">{currentClass?.name || t('classes.chooseClass', 'Chọn lớp')}</span>
+          <span className="font-medium">
+            {currentClass?.name || t('classes.chooseClass', 'Chọn lớp')}
+          </span>
           {(!isTeacher || teacherClasses.length > 1) && (
-            <HugeiconsIcon
-              icon={UnfoldMoreIcon}
-              size={14}
-              className="text-muted-foreground"
-            />
+            <HugeiconsIcon icon={UnfoldMoreIcon} size={14} className="text-muted-foreground" />
           )}
         </button>
 
@@ -233,7 +237,9 @@ export function ClassCommandMenu() {
                     <div className="flex flex-col min-w-0 flex-1 leading-tight">
                       <span className="truncate">{cls.name}</span>
                       <span className="text-[11px] text-muted-foreground truncate">
-                        {cls.gradeLabel}{cls.room ? ` · ${cls.room}` : ''} · {cls.studentCount ?? 0} {t('classes.studentsUnit', 'học sinh')}
+                        {getClassGradeLabel(cls, t)}
+                        {cls.room ? ` · ${cls.room}` : ''} · {cls.studentCount ?? 0}{' '}
+                        {t('classes.studentsUnit', 'học sinh')}
                       </span>
                     </div>
                     {isSelected && (

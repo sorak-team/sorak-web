@@ -9,11 +9,7 @@ export {
   getSchoolYearInfo,
   getDayAfterDisplayDate,
 } from './academic-years.store';
-export {
-  AcademicYearGlassEmblem,
-  THEME_STYLES,
-} from './components/AcademicYearGlassEmblem';
+export { AcademicYearGlassEmblem, THEME_STYLES } from './components/AcademicYearGlassEmblem';
 export { AcademicYearCard } from './components/AcademicYearCard';
 export { AcademicYearDrawer } from './components/AcademicYearDrawer';
 export { AcademicYearFilterDropdown } from './components/AcademicYearFilterDropdown';
-

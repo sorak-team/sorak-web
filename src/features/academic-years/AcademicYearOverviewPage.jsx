@@ -27,7 +27,8 @@ import { cn } from '@/shared/lib/utils';
 export function AcademicYearOverviewPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const [searchParams, setSearchParams] = useSearchParams();
 
   const validTabs = ['OVERVIEW', 'STATISTICS', 'CALENDAR', 'TRANSITION'];
@@ -62,29 +63,36 @@ export function AcademicYearOverviewPage() {
   });
   const [upcomingHolidays, setUpcomingHolidays] = useState([]);
   const [yearDetail, setYearDetail] = useState(null);
+  const [hasCompletedTransition, setHasCompletedTransition] = useState(false);
 
   // Find target year with exact id match prioritized
   const year =
     academicYears.find((y) => String(y.id) === String(id)) ||
     academicYears.find((y) => y.range === id || y.name === id) ||
     academicYears.find((y) => id && id.length >= 4 && y.name?.includes(id)) ||
-    (id === '2026-2027' && academicYears.find((y) => String(y.id) === '1' || y.name?.includes('2026'))) ||
+    (id === '2026-2027' &&
+      academicYears.find((y) => String(y.id) === '1' || y.name?.includes('2026'))) ||
     (academicYears.length > 0 && !id ? academicYears[0] : null);
 
   // Transition is only allowed for the active academic year; completed/old years are disabled
-  const isTransitionDisabled = year?.status === 'COMPLETED' || (!year?.active && year?.status !== 'ACTIVE');
+  const isTransitionDisabled =
+    year?.status === 'COMPLETED' || (!year?.active && year?.status !== 'ACTIVE');
 
   useEffect(() => {
-    if (year?.id && String(selectedYearId) !== String(year.id)) {
+    if (year?.id) {
       setSelectedYearId(String(year.id));
     }
-  }, [year?.id, selectedYearId, setSelectedYearId]);
+  }, [year?.id, setSelectedYearId]);
 
   useEffect(() => {
-    if (isTransitionDisabled && activeTab === 'TRANSITION') {
+    setHasCompletedTransition(false);
+  }, [id]);
+
+  useEffect(() => {
+    if (isTransitionDisabled && activeTab === 'TRANSITION' && !hasCompletedTransition) {
       setActiveTab('OVERVIEW');
     }
-  }, [isTransitionDisabled, activeTab]);
+  }, [isTransitionDisabled, activeTab, hasCompletedTransition]);
 
   useEffect(() => {
     const targetId = year?.id || id;
@@ -136,45 +144,59 @@ export function AcademicYearOverviewPage() {
   // Operational staffing & student assignment metrics (merged with real yearDetail)
   const currentYear = { ...year, ...(yearDetail || {}) };
 
-  const totalClassesCount = currentYear.totalClasses !== undefined && currentYear.totalClasses !== null
-    ? Number(currentYear.totalClasses)
-    : (currentYear.classes?.length || 0);
+  const totalClassesCount =
+    currentYear.totalClasses !== undefined && currentYear.totalClasses !== null
+      ? Number(currentYear.totalClasses)
+      : currentYear.classes?.length || 0;
 
-  const classesWithTeacher = currentYear.classesWithTeacher !== undefined && currentYear.classesWithTeacher !== null
-    ? Number(currentYear.classesWithTeacher)
-    : 0;
+  const classesWithTeacher =
+    currentYear.classesWithTeacher !== undefined && currentYear.classesWithTeacher !== null
+      ? Number(currentYear.classesWithTeacher)
+      : 0;
 
-  const classesWithoutTeacher = currentYear.classesWithoutTeacher !== undefined && currentYear.classesWithoutTeacher !== null
-    ? Number(currentYear.classesWithoutTeacher)
-    : Math.max(0, totalClassesCount - classesWithTeacher);
+  const classesWithoutTeacher =
+    currentYear.classesWithoutTeacher !== undefined && currentYear.classesWithoutTeacher !== null
+      ? Number(currentYear.classesWithoutTeacher)
+      : Math.max(0, totalClassesCount - classesWithTeacher);
 
-  const totalStudentsCount = currentYear.totalStudents !== undefined && currentYear.totalStudents !== null
-    ? Number(currentYear.totalStudents)
-    : 0;
+  const totalStudentsCount =
+    currentYear.totalStudents !== undefined && currentYear.totalStudents !== null
+      ? Number(currentYear.totalStudents)
+      : 0;
 
-  const studentsAssigned = currentYear.studentsAssigned !== undefined && currentYear.studentsAssigned !== null
-    ? Number(currentYear.studentsAssigned)
-    : totalStudentsCount;
+  const studentsAssigned =
+    currentYear.studentsAssigned !== undefined && currentYear.studentsAssigned !== null
+      ? Number(currentYear.studentsAssigned)
+      : totalStudentsCount;
 
-  const studentsUnassigned = currentYear.studentsUnassigned !== undefined && currentYear.studentsUnassigned !== null
-    ? Number(currentYear.studentsUnassigned)
-    : Math.max(0, totalStudentsCount - studentsAssigned);
+  const studentsUnassigned =
+    currentYear.studentsUnassigned !== undefined && currentYear.studentsUnassigned !== null
+      ? Number(currentYear.studentsUnassigned)
+      : Math.max(0, totalStudentsCount - studentsAssigned);
 
-  const totalTeachersCount = currentYear.totalTeachers !== undefined && currentYear.totalTeachers !== null
-    ? Number(currentYear.totalTeachers)
-    : (currentYear.teachers !== undefined ? Number(currentYear.teachers) : 0);
+  const totalTeachersCount =
+    currentYear.totalTeachers !== undefined && currentYear.totalTeachers !== null
+      ? Number(currentYear.totalTeachers)
+      : currentYear.teachers !== undefined
+        ? Number(currentYear.teachers)
+        : 0;
 
-  const teachersAssigned = currentYear.teachersAssigned !== undefined && currentYear.teachersAssigned !== null
-    ? Number(currentYear.teachersAssigned)
-    : 0;
+  const teachersAssigned =
+    currentYear.teachersAssigned !== undefined && currentYear.teachersAssigned !== null
+      ? Number(currentYear.teachersAssigned)
+      : 0;
 
-  const teachersUnassigned = currentYear.teachersUnassigned !== undefined && currentYear.teachersUnassigned !== null
-    ? Number(currentYear.teachersUnassigned)
-    : Math.max(0, totalTeachersCount - teachersAssigned);
+  const teachersUnassigned =
+    currentYear.teachersUnassigned !== undefined && currentYear.teachersUnassigned !== null
+      ? Number(currentYear.teachersUnassigned)
+      : Math.max(0, totalTeachersCount - teachersAssigned);
 
-  const studentsPct = totalStudentsCount > 0 ? Math.round((studentsAssigned / totalStudentsCount) * 100) : 0;
-  const teachersPct = totalTeachersCount > 0 ? Math.round((teachersAssigned / totalTeachersCount) * 100) : 0;
-  const classesPct = totalClassesCount > 0 ? Math.round((classesWithTeacher / totalClassesCount) * 100) : 0;
+  const studentsPct =
+    totalStudentsCount > 0 ? Math.round((studentsAssigned / totalStudentsCount) * 100) : 0;
+  const teachersPct =
+    totalTeachersCount > 0 ? Math.round((teachersAssigned / totalTeachersCount) * 100) : 0;
+  const classesPct =
+    totalClassesCount > 0 ? Math.round((classesWithTeacher / totalClassesCount) * 100) : 0;
 
   return (
     <div
@@ -210,13 +232,16 @@ export function AcademicYearOverviewPage() {
                     : 'text-muted-foreground bg-muted border-border',
                 )}
               >
-                {year.active ? t('schoolYear.active', 'Đang hoạt động') : t('schoolYear.ended', 'Đã kết thúc')}
+                {year.active
+                  ? t('schoolYear.active', 'Đang hoạt động')
+                  : t('schoolYear.ended', 'Đã kết thúc')}
               </span>
             </div>
 
             <p className="text-[12.5px] text-muted-foreground font-normal truncate">
               {currentYear.startDate} – {currentYear.endDate} · {totalClassesCount}{' '}
-              {t('schoolYear.classesSuffix', 'lớp')} · {totalStudentsCount} {t('schoolYear.studentsSuffix', 'học sinh')}
+              {t('schoolYear.classesSuffix', 'lớp')} · {totalStudentsCount}{' '}
+              {t('schoolYear.studentsSuffix', 'học sinh')}
             </p>
           </div>
         </div>
@@ -311,7 +336,14 @@ export function AcademicYearOverviewPage() {
                 type="button"
                 disabled={isTransitionDisabled}
                 onClick={() => !isTransitionDisabled && setActiveTab('TRANSITION')}
-                title={isTransitionDisabled ? t('schoolYear.transitionDisabledTooltip', 'Năm học cũ / đã kết thúc không hỗ trợ chuyển giao') : ''}
+                title={
+                  isTransitionDisabled
+                    ? t(
+                        'schoolYear.transitionDisabledTooltip',
+                        'Năm học cũ / đã kết thúc không hỗ trợ chuyển giao',
+                      )
+                    : ''
+                }
                 className={cn(
                   'w-full h-8.5 sm:h-9 px-2 sm:px-3 flex items-center justify-center lg:justify-start text-[12px] sm:text-[13px] font-medium text-center lg:text-left transition-colors rounded-none',
                   isTransitionDisabled
@@ -321,7 +353,9 @@ export function AcademicYearOverviewPage() {
                       : 'text-foreground hover:bg-muted/60 cursor-pointer',
                 )}
               >
-                <span className="truncate">{t('schoolYear.tabTransition', 'Chuyển giao năm học')}</span>
+                <span className="truncate">
+                  {t('schoolYear.tabTransition', 'Chuyển giao năm học')}
+                </span>
               </button>
             </nav>
 
@@ -334,19 +368,25 @@ export function AcademicYearOverviewPage() {
                   </span>
                   <div className="grid grid-cols-3 lg:flex lg:flex-col gap-1.5 lg:gap-1">
                     <div className="flex flex-col lg:flex-row items-center lg:justify-between p-2 lg:px-3 lg:py-1.5 bg-background lg:bg-transparent border border-border lg:border-0 text-[12px] sm:text-[13px] text-muted-foreground text-center lg:text-left">
-                      <span className="text-[11px] lg:text-[13px]">{t('schoolYear.totalItems', 'Tổng số mục')}</span>
+                      <span className="text-[11px] lg:text-[13px]">
+                        {t('schoolYear.totalItems', 'Tổng số mục')}
+                      </span>
                       <span className="font-mono text-foreground font-semibold mt-0.5 lg:mt-0">
                         {String(calendarCounters.totalEvents).padStart(2, '0')}
                       </span>
                     </div>
                     <div className="flex flex-col lg:flex-row items-center lg:justify-between p-2 lg:px-3 lg:py-1.5 bg-background lg:bg-transparent border border-border lg:border-0 text-[12px] sm:text-[13px] text-muted-foreground text-center lg:text-left">
-                      <span className="text-[11px] lg:text-[13px]">{t('schoolYear.holidaysCount', 'Ngày nghỉ')}</span>
+                      <span className="text-[11px] lg:text-[13px]">
+                        {t('schoolYear.holidaysCount', 'Ngày nghỉ')}
+                      </span>
                       <span className="font-mono text-foreground font-semibold mt-0.5 lg:mt-0">
                         {String(calendarCounters.holidaysCount).padStart(2, '0')}
                       </span>
                     </div>
                     <div className="flex flex-col lg:flex-row items-center lg:justify-between p-2 lg:px-3 lg:py-1.5 bg-background lg:bg-transparent border border-border lg:border-0 text-[12px] sm:text-[13px] text-muted-foreground text-center lg:text-left">
-                      <span className="text-[11px] lg:text-[13px]">{t('schoolYear.eventsCount', 'Sự kiện')}</span>
+                      <span className="text-[11px] lg:text-[13px]">
+                        {t('schoolYear.eventsCount', 'Sự kiện')}
+                      </span>
                       <span className="font-mono text-foreground font-semibold mt-0.5 lg:mt-0">
                         {String(calendarCounters.generalActivitiesCount).padStart(2, '0')}
                       </span>
@@ -365,66 +405,86 @@ export function AcademicYearOverviewPage() {
             <div className="flex flex-col gap-5">
               {/* Overview Header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
-                <div>
-                  <h2 className="text-[17px] font-semibold text-foreground tracking-tight">
-                    {t('schoolYear.overviewHeading', 'Tổng quan & Chỉ số hoạt động')}
-                  </h2>
-                  <p className="text-[12px] text-muted-foreground mt-0.5">
-                    {t('schoolYear.overviewSubheading', 'Tổng hợp quy mô đào tạo, nhân sự và kế hoạch hoạt động năm học')}
-                  </p>
-                </div>
+                <h2 className="text-[17px] font-semibold text-foreground tracking-tight">
+                  {t('schoolYear.overviewTitle', 'Tổng quan năm học')}
+                </h2>
 
                 <Button
                   type="button"
-                  variant="outline"
                   size="sm"
                   onClick={() => setActiveTab('STATISTICS')}
-                  className="h-8 px-3 rounded-none border-border bg-background hover:bg-muted/60 text-foreground text-[12px] font-normal cursor-pointer shadow-none flex items-center gap-1.5 shrink-0 self-start sm:self-center"
+                  className="h-8 px-3 rounded-none bg-[#1447e6] hover:bg-[#123ec4] text-white text-[12px] font-medium cursor-pointer shadow-none flex items-center gap-1.5 shrink-0 self-start sm:self-center transition-colors"
                   title={t('schoolYear.viewSchoolStats', 'Xem thống kê trường')}
                 >
                   <span>{t('schoolYear.viewSchoolStats', 'Xem thống kê trường')}</span>
-                  <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="text-muted-foreground" />
+                  <HugeiconsIcon
+                    icon={ArrowRight01Icon}
+                    size={14}
+                    className="text-white/90"
+                  />
                 </Button>
               </div>
 
               {/* 4 Stats Cards */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {/* Lớp học */}
-                <div className="border border-border bg-card p-3.5 rounded-none flex flex-col justify-between h-[88px] shadow-2xs">
-                  <span className="text-[12px] text-muted-foreground font-medium">{t('schoolYear.classScale', 'Quy mô lớp')}</span>
+                <div className="border border-border bg-card p-3.5 rounded-none flex flex-col justify-between h-[84px] shadow-2xs">
+                  <span className="text-[12px] text-muted-foreground font-medium">
+                    {t('nav.classes', 'Lớp học')}
+                  </span>
                   <span className="text-[22px] font-semibold text-foreground tracking-tight leading-none font-mono">
                     {totalClassesCount}
                   </span>
-                  <span className="text-[11.5px] text-muted-foreground">{t('schoolYear.fourGrades', '4 khối đào tạo')}</span>
+                  <span className="text-[11.5px] text-muted-foreground">
+                    {isVi ? '4 khối' : '4 grades'}
+                  </span>
                 </div>
 
                 {/* Học sinh */}
-                <div className="border border-border bg-card p-3.5 rounded-none flex flex-col justify-between h-[88px] shadow-2xs">
-                  <span className="text-[12px] text-muted-foreground font-medium">{t('schoolYear.totalStudents', 'Tổng học sinh')}</span>
+                <div className="border border-border bg-card p-3.5 rounded-none flex flex-col justify-between h-[84px] shadow-2xs">
+                  <span className="text-[12px] text-muted-foreground font-medium">
+                    {t('nav.students', 'Học sinh')}
+                  </span>
                   <span className="text-[22px] font-semibold text-foreground tracking-tight leading-none font-mono">
                     {totalStudentsCount}
                   </span>
-                  <span className="text-[11.5px] text-muted-foreground">{t('schoolYear.enrolledStudents', 'Đã nhập học')}</span>
+                  <span className="text-[11.5px] text-muted-foreground">
+                    {t('schoolYear.enrolledStudents', 'Đã nhập học')}
+                  </span>
                 </div>
 
                 {/* Giáo viên */}
-                <div className="border border-border bg-card p-3.5 rounded-none flex flex-col justify-between h-[88px] shadow-2xs">
-                  <span className="text-[12px] text-muted-foreground font-medium">{t('schoolYear.teachingStaff', 'Đội ngũ giáo viên')}</span>
+                <div className="border border-border bg-card p-3.5 rounded-none flex flex-col justify-between h-[84px] shadow-2xs">
+                  <span className="text-[12px] text-muted-foreground font-medium">
+                    {isVi ? 'Giáo viên' : 'Teachers'}
+                  </span>
                   <span className="text-[22px] font-semibold text-foreground tracking-tight leading-none font-mono">
                     {totalTeachersCount}
                   </span>
-                  <span className="text-[11.5px] text-muted-foreground">{t('schoolYear.workingStaff', 'Đang công tác')}</span>
+                  <span className="text-[11.5px] text-muted-foreground">
+                    {t('schoolYear.workingStaff', 'Đang công tác')}
+                  </span>
                 </div>
 
                 {/* Lớp đã có GV */}
-                <div className="border border-border bg-card p-3.5 rounded-none flex flex-col justify-between h-[88px] shadow-2xs">
-                  <span className="text-[12px] text-muted-foreground font-medium">{t('schoolYear.classesWithTeacher', 'Lớp đã có GV')}</span>
+                <div className="border border-border bg-card p-3.5 rounded-none flex flex-col justify-between h-[84px] shadow-2xs">
+                  <span className="text-[12px] text-muted-foreground font-medium">
+                    {isVi ? 'Phân công GV' : 'Teacher Allocation'}
+                  </span>
                   <span className="text-[22px] font-semibold text-foreground tracking-tight leading-none font-mono">
                     {classesWithTeacher}{' '}
-                    <span className="text-[13px] text-muted-foreground font-normal">/ {totalClassesCount}</span>
+                    <span className="text-[13px] text-muted-foreground font-normal">
+                      / {totalClassesCount}
+                    </span>
                   </span>
                   <span className="text-[11.5px] text-muted-foreground">
-                    {classesWithoutTeacher > 0 ? t('schoolYear.classesNeedTeacher', '{{count}} lớp cần phân công', { count: classesWithoutTeacher }) : t('schoolYear.enoughTeachers', 'Đã đủ giáo viên')}
+                    {classesWithoutTeacher > 0
+                      ? isVi
+                        ? `Thiếu ${classesWithoutTeacher} lớp`
+                        : `${classesWithoutTeacher} unassigned`
+                      : isVi
+                        ? 'Đã đủ GV'
+                        : 'All assigned'}
                   </span>
                 </div>
               </div>
@@ -432,146 +492,130 @@ export function AcademicYearOverviewPage() {
               {/* 2 Summary Panels */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Panel 1: Tiến độ phân lớp & Nhân sự */}
-                <div className="border border-border bg-card p-4 sm:p-5 rounded-none flex flex-col justify-between gap-4 shadow-2xs">
-                  <div className="flex items-center justify-between pb-1 border-b border-border/60">
-                    <div>
-                      <h3 className="text-[14.5px] font-semibold text-foreground tracking-tight">
-                        {t('schoolYear.assignmentProgressTitle', 'Tiến độ phân lớp & Nhân sự')}
-                      </h3>
-                      <p className="text-[12px] text-muted-foreground mt-0.5">
-                        {t('schoolYear.assignmentProgressSubtitle', 'Tình trạng xếp lớp học sinh và phân công giảng dạy')}
-                      </p>
-                    </div>
-                    <Link
-                      to="/classes"
-                      title={t('schoolYear.manageClasses', 'Quản lý lớp')}
-                      aria-label={t('schoolYear.manageClasses', 'Quản lý lớp')}
-                      className="h-7 w-7 flex items-center justify-center border border-border/70 bg-muted/20 hover:bg-muted text-muted-foreground hover:text-foreground transition-all rounded-none shrink-0 group"
-                    >
-                      <HugeiconsIcon
-                        icon={ArrowUpRight01Icon}
-                        size={14}
-                        className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      />
-                    </Link>
+                <div className="border border-border bg-card p-4 sm:p-5 rounded-none flex flex-col justify-start gap-4 shadow-2xs">
+                  <div className="flex items-center justify-between pb-2 border-b border-border/60">
+                    <h3 className="text-[14.5px] font-semibold text-foreground tracking-tight">
+                      {t('schoolYear.assignmentProgressTitle', 'Tiến độ phân lớp & Nhân sự')}
+                    </h3>
                   </div>
 
-                  {/* Clean Horizontal Rows */}
+                  {/* Clean Stacked Progress Rows */}
                   <div className="flex flex-col divide-y divide-border/60">
                     {/* Row 1: Học sinh */}
-                    <div className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
-                      <div className="flex items-center justify-between sm:justify-start gap-2 min-w-[90px]">
-                        <span className="text-[13px] font-medium text-foreground">{t('schoolYear.students', 'Học sinh')}</span>
-                        <span className="text-[11.5px] text-muted-foreground font-mono">
-                          {studentsAssigned}/{totalStudentsCount} {t('schoolYear.studentUnit', 'em')}
-                        </span>
-                      </div>
-
-                      <div className="flex-1 w-full sm:max-w-[220px] flex items-center gap-2.5">
-                        <div className="h-1.5 w-full bg-muted/70 overflow-hidden rounded-none">
-                          <div
-                            className="h-full bg-foreground/80 dark:bg-foreground/70"
-                            style={{ width: `${studentsPct}%` }}
-                          />
+                    <div className="py-2.5 first:pt-0 last:pb-0 flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-baseline gap-2 min-w-0">
+                          <span className="text-[13px] font-medium text-foreground">
+                            {t('schoolYear.students', 'Học sinh')}
+                          </span>
+                          <span className="text-[11.5px] text-muted-foreground font-mono">
+                            {studentsAssigned}/{totalStudentsCount}{' '}
+                            {t('schoolYear.studentUnit', 'em')}
+                          </span>
                         </div>
-                        <span className="text-[11.5px] font-mono font-medium text-foreground w-8 text-right">
-                          {studentsPct}%
-                        </span>
+                        <div className="flex items-baseline gap-2 shrink-0">
+                          <span className="text-[11.5px] text-muted-foreground">
+                            {studentsUnassigned > 0
+                              ? isVi
+                                ? `${studentsUnassigned} chưa xếp`
+                                : `${studentsUnassigned} unassigned`
+                              : isVi
+                                ? 'Hoàn tất'
+                                : 'Completed'}
+                          </span>
+                          <span className="text-[12px] font-mono font-semibold text-foreground tabular-nums">
+                            {studentsPct}%
+                          </span>
+                        </div>
                       </div>
-
-                      <div className="text-left sm:text-right shrink-0">
-                        <span className="text-[12px] text-muted-foreground">
-                          {studentsUnassigned > 0 ? t('schoolYear.studentsUnassignedCount', '{{count}} chưa xếp lớp', { count: studentsUnassigned }) : t('schoolYear.studentsAssignedFull', 'Đã phân lớp 100%')}
-                        </span>
+                      <div className="h-1.5 w-full bg-muted/70 overflow-hidden rounded-none">
+                        <div
+                          className="h-full bg-[#1447e6] transition-all"
+                          style={{ width: `${studentsPct}%` }}
+                        />
                       </div>
                     </div>
 
                     {/* Row 2: Giáo viên */}
-                    <div className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
-                      <div className="flex items-center justify-between sm:justify-start gap-2 min-w-[90px]">
-                        <span className="text-[13px] font-medium text-foreground">{t('schoolYear.teachers', 'Giáo viên')}</span>
-                        <span className="text-[11.5px] text-muted-foreground font-mono">
-                          {teachersAssigned}/{totalTeachersCount} {t('schoolYear.teacherUnit', 'GV')}
-                        </span>
-                      </div>
-
-                      <div className="flex-1 w-full sm:max-w-[220px] flex items-center gap-2.5">
-                        <div className="h-1.5 w-full bg-muted/70 overflow-hidden rounded-none">
-                          <div
-                            className="h-full bg-foreground/80 dark:bg-foreground/70"
-                            style={{ width: `${teachersPct}%` }}
-                          />
+                    <div className="py-2.5 first:pt-0 last:pb-0 flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-baseline gap-2 min-w-0">
+                          <span className="text-[13px] font-medium text-foreground">
+                            {t('schoolYear.teachers', 'Giáo viên')}
+                          </span>
+                          <span className="text-[11.5px] text-muted-foreground font-mono">
+                            {teachersAssigned}/{totalTeachersCount}{' '}
+                            {t('schoolYear.teacherUnit', 'GV')}
+                          </span>
                         </div>
-                        <span className="text-[11.5px] font-mono font-medium text-foreground w-8 text-right">
-                          {teachersPct}%
-                        </span>
+                        <div className="flex items-baseline gap-2 shrink-0">
+                          <span className="text-[11.5px] text-muted-foreground">
+                            {totalTeachersCount === 0
+                              ? t('schoolYear.noTeacherData', 'Chưa có dữ liệu giáo viên')
+                              : teachersUnassigned > 0
+                                ? t(
+                                    'schoolYear.teachersUnassignedCount',
+                                    '{{count}} GV chưa nhận lớp',
+                                    { count: teachersUnassigned },
+                                  )
+                                : t('schoolYear.teachersAssignedFull', 'Đã nhận lớp 100%')}
+                          </span>
+                          <span className="text-[12px] font-mono font-semibold text-foreground tabular-nums">
+                            {teachersPct}%
+                          </span>
+                        </div>
                       </div>
-
-                      <div className="text-left sm:text-right shrink-0">
-                        <span className="text-[12px] text-muted-foreground">
-                          {totalTeachersCount === 0
-                            ? t('schoolYear.noTeacherData', 'Chưa có dữ liệu giáo viên')
-                            : teachersUnassigned > 0
-                            ? t('schoolYear.teachersUnassignedCount', '{{count}} GV chưa nhận lớp', { count: teachersUnassigned })
-                            : t('schoolYear.teachersAssignedFull', 'Đã nhận lớp 100%')}
-                        </span>
+                      <div className="h-1.5 w-full bg-muted/70 overflow-hidden rounded-none">
+                        <div
+                          className="h-full bg-[#1447e6] transition-all"
+                          style={{ width: `${teachersPct}%` }}
+                        />
                       </div>
                     </div>
 
                     {/* Row 3: Lớp học */}
-                    <div className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
-                      <div className="flex items-center justify-between sm:justify-start gap-2 min-w-[90px]">
-                        <span className="text-[13px] font-medium text-foreground">{t('schoolYear.classes', 'Lớp học')}</span>
-                        <span className="text-[11.5px] text-muted-foreground font-mono">
-                          {classesWithTeacher}/{totalClassesCount} {t('schoolYear.classUnit', 'lớp')}
-                        </span>
-                      </div>
-
-                      <div className="flex-1 w-full sm:max-w-[220px] flex items-center gap-2.5">
-                        <div className="h-1.5 w-full bg-muted/70 overflow-hidden rounded-none">
-                          <div
-                            className="h-full bg-foreground/80 dark:bg-foreground/70"
-                            style={{ width: `${classesPct}%` }}
-                          />
+                    <div className="py-2.5 first:pt-0 last:pb-0 flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-baseline gap-2 min-w-0">
+                          <span className="text-[13px] font-medium text-foreground">
+                            {t('schoolYear.classes', 'Lớp học')}
+                          </span>
+                          <span className="text-[11.5px] text-muted-foreground font-mono">
+                            {classesWithTeacher}/{totalClassesCount}{' '}
+                            {t('schoolYear.classUnit', 'lớp')}
+                          </span>
                         </div>
-                        <span className="text-[11.5px] font-mono font-medium text-foreground w-8 text-right">
-                          {classesPct}%
-                        </span>
+                        <div className="flex items-baseline gap-2 shrink-0">
+                          <span className="text-[11.5px] text-muted-foreground">
+                            {classesWithoutTeacher > 0
+                              ? t(
+                                  'schoolYear.classesWithoutTeacherCount',
+                                  '{{count}} lớp chưa có GV',
+                                  { count: classesWithoutTeacher },
+                                )
+                              : t('schoolYear.classesEnoughTeacher', 'Đủ giáo viên')}
+                          </span>
+                          <span className="text-[12px] font-mono font-semibold text-foreground tabular-nums">
+                            {classesPct}%
+                          </span>
+                        </div>
                       </div>
-
-                      <div className="text-left sm:text-right shrink-0">
-                        <span className="text-[12px] text-muted-foreground">
-                          {classesWithoutTeacher > 0 ? t('schoolYear.classesWithoutTeacherCount', '{{count}} lớp chưa có GV', { count: classesWithoutTeacher }) : t('schoolYear.classesEnoughTeacher', 'Đủ giáo viên')}
-                        </span>
+                      <div className="h-1.5 w-full bg-muted/70 overflow-hidden rounded-none">
+                        <div
+                          className="h-full bg-[#1447e6] transition-all"
+                          style={{ width: `${classesPct}%` }}
+                        />
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Panel 2: Lịch & Sự kiện sắp tới */}
-                <div className="border border-border bg-card p-4 sm:p-5 rounded-none flex flex-col justify-between gap-4 shadow-2xs">
-                  <div className="flex items-center justify-between pb-1 border-b border-border/60">
-                    <div>
-                      <h3 className="text-[14.5px] font-semibold text-foreground tracking-tight">
-                        {t('schoolYear.upcomingEventsTitle', 'Lịch & Sự kiện sắp tới')}
-                      </h3>
-                      <p className="text-[12px] text-muted-foreground mt-0.5">
-                        {t('schoolYear.upcomingEventsSubtitle', 'Các mốc thời gian kế tiếp trong năm học')}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('CALENDAR')}
-                      title={t('schoolYear.viewCalendar', 'Xem lịch năm học')}
-                      aria-label={t('schoolYear.viewCalendar', 'Xem lịch năm học')}
-                      className="h-7 w-7 flex items-center justify-center border border-border/70 bg-muted/20 hover:bg-muted text-muted-foreground hover:text-foreground transition-all rounded-none shrink-0 group cursor-pointer"
-                    >
-                      <HugeiconsIcon
-                        icon={ArrowUpRight01Icon}
-                        size={14}
-                        className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      />
-                    </button>
+                <div className="border border-border bg-card p-4 sm:p-5 rounded-none flex flex-col justify-start gap-4 shadow-2xs">
+                  <div className="flex items-center justify-between pb-2 border-b border-border/60">
+                    <h3 className="text-[14.5px] font-semibold text-foreground tracking-tight">
+                      {t('schoolYear.upcomingEventsTitle', 'Lịch & Sự kiện sắp tới')}
+                    </h3>
                   </div>
 
                   {/* Upcoming items from real school_holidays */}
@@ -579,12 +623,18 @@ export function AcademicYearOverviewPage() {
                     {(() => {
                       const todayStr = new Date().toISOString().slice(0, 10);
                       const futureItems = upcomingHolidays.filter((h) => h.endDate >= todayStr);
-                      const listToRender = futureItems.length > 0 ? futureItems.slice(0, 3) : upcomingHolidays.slice(0, 3);
+                      const listToRender =
+                        futureItems.length > 0
+                          ? futureItems.slice(0, 3)
+                          : upcomingHolidays.slice(0, 3);
 
                       if (listToRender.length === 0) {
                         return (
                           <div className="py-6 text-center text-[12.5px] text-muted-foreground">
-                            {t('schoolYear.noUpcomingEvents', 'Chưa có lịch nghỉ hoặc sự kiện nào.')}
+                            {t(
+                              'schoolYear.noUpcomingEvents',
+                              'Chưa có lịch nghỉ hoặc sự kiện nào.',
+                            )}
                           </div>
                         );
                       }
@@ -595,14 +645,19 @@ export function AcademicYearOverviewPage() {
                         const monthNumber = parseInt(item.startDate.slice(5, 7), 10);
 
                         return (
-                          <div key={item.id} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                          <div
+                            key={item.id}
+                            className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                          >
                             <div className="flex items-center gap-3 min-w-0">
                               <div className="w-10 h-10 shrink-0 bg-muted/30 border border-border/80 flex flex-col items-center justify-center rounded-none select-none">
                                 <span className="text-[13.5px] font-semibold font-mono text-foreground leading-none">
                                   {dayNumber}
                                 </span>
                                 <span className="text-[9.5px] font-medium text-muted-foreground leading-none mt-1">
-                                  {t('schoolYear.monthShort', 'Th{{month}}', { month: monthNumber })}
+                                  {t('schoolYear.monthShort', 'Th{{month}}', {
+                                    month: monthNumber,
+                                  })}
                                 </span>
                               </div>
                               <div className="flex flex-col min-w-0">
@@ -610,13 +665,13 @@ export function AcademicYearOverviewPage() {
                                   {item.name}
                                 </span>
                                 <span className="text-[11.5px] text-muted-foreground truncate">
-                                  {item.description || (isHoliday ? t('schoolYear.schoolWideHoliday', 'Nghỉ toàn trường') : t('schoolYear.schoolWideEvent', 'Sự kiện toàn trường'))}
+                                  {item.description ||
+                                    (isHoliday
+                                      ? t('schoolYear.schoolWideHoliday', 'Nghỉ toàn trường')
+                                      : t('schoolYear.schoolWideEvent', 'Sự kiện toàn trường'))}
                                 </span>
                               </div>
                             </div>
-                            <span className="shrink-0 text-[11.5px] text-muted-foreground font-normal">
-                              {isHoliday ? t('schoolYear.holidayBadge', 'Nghỉ học') : t('schoolYear.eventBadge', 'Sự kiện')}
-                            </span>
                           </div>
                         );
                       });
@@ -629,13 +684,10 @@ export function AcademicYearOverviewPage() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Khung thời gian */}
                 <div className="border border-border bg-card p-4 sm:p-5 rounded-none shadow-2xs flex flex-col justify-between gap-3">
-                  <div className="pb-1 border-b border-border/60">
+                  <div className="pb-2 border-b border-border/60">
                     <h3 className="text-[14px] font-semibold text-foreground tracking-tight">
                       {t('schoolYear.trainingTimeframeTitle', 'Khung thời gian đào tạo')}
                     </h3>
-                    <p className="text-[11.5px] text-muted-foreground mt-0.5">
-                      {t('schoolYear.trainingTimeframeSubtitle', 'Thời gian thực hiện chương trình 2 học kỳ chính thức')}
-                    </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
@@ -646,7 +698,9 @@ export function AcademicYearOverviewPage() {
                       <span className="font-mono text-[12.5px] font-semibold text-foreground">
                         {year.startDate} – {year.semester1EndDate || '15/01/2027'}
                       </span>
-                      <span className="text-[11px] text-muted-foreground">{t('schoolYear.semester1Weeks', '19 tuần học')}</span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {t('schoolYear.semester1Weeks', '19 tuần học')}
+                      </span>
                     </div>
 
                     <div className="border border-border/70 bg-muted/20 p-2.5 rounded-none flex flex-col gap-1">
@@ -654,9 +708,12 @@ export function AcademicYearOverviewPage() {
                         {t('schoolYear.semester2Label', 'Học kỳ 2')}
                       </span>
                       <span className="font-mono text-[12.5px] font-semibold text-foreground">
-                        {getDayAfterDisplayDate(year.semester1EndDate) || '16/01/2027'} – {year.endDate}
+                        {getDayAfterDisplayDate(year.semester1EndDate) || '16/01/2027'} –{' '}
+                        {year.endDate}
                       </span>
-                      <span className="text-[11px] text-muted-foreground">{t('schoolYear.semester2Weeks', '16 tuần học')}</span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {t('schoolYear.semester2Weeks', '16 tuần học')}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -669,20 +726,81 @@ export function AcademicYearOverviewPage() {
                         {t('schoolYear.gradeStructureTitle', 'Cơ cấu các khối đào tạo')}
                       </h3>
                       <p className="text-[11.5px] text-muted-foreground mt-0.5">
-                        {t('schoolYear.gradeStructureSubtitle', 'Quy mô lớp học phân bổ theo 4 lứa tuổi mầm non')}
+                        {t(
+                          'schoolYear.gradeStructureSubtitle',
+                          'Quy mô lớp học phân bổ theo 4 lứa tuổi mầm non',
+                        )}
                       </p>
                     </div>
                     <span className="text-[11px] font-mono text-muted-foreground">
-                      {t('schoolYear.classesTotal', '{{count}} lớp tổng', { count: totalClassesCount })}
+                      {t('schoolYear.classesTotal', '{{count}} lớp tổng', {
+                        count: totalClassesCount,
+                      })}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5">
                     {[
-                      { name: t('classes.grades.nhaTre', 'Nhà trẻ'), count: t('schoolYear.classCount', '{{count}} lớp', { count: currentYear.ageGroupsBreakdown?.NHA_TRE ?? (currentYear.classes?.filter(c => c.ageGroup === 'NHA_TRE' || (c.name || '').toLowerCase().includes('nhà trẻ') || (c.name || '').toLowerCase().includes('nha tre')).length || 0) }), age: t('schoolYear.ageToddler', '18–36 th') },
-                      { name: t('classes.grades.mam', 'Mầm'), count: t('schoolYear.classCount', '{{count}} lớp', { count: currentYear.ageGroupsBreakdown?.MAM ?? (currentYear.classes?.filter(c => c.ageGroup === 'MAM' || (c.name || '').toLowerCase().includes('mầm') || (c.name || '').toLowerCase().includes('mam')).length || 0) }), age: t('schoolYear.age34', '3–4 tuổi') },
-                      { name: t('classes.grades.choi', 'Chồi'), count: t('schoolYear.classCount', '{{count}} lớp', { count: currentYear.ageGroupsBreakdown?.CHOI ?? (currentYear.classes?.filter(c => c.ageGroup === 'CHOI' || (c.name || '').toLowerCase().includes('chồi') || (c.name || '').toLowerCase().includes('choi')).length || 0) }), age: t('schoolYear.age45', '4–5 tuổi') },
-                      { name: t('classes.grades.la', 'Lá'), count: t('schoolYear.classCount', '{{count}} lớp', { count: currentYear.ageGroupsBreakdown?.LA ?? (currentYear.classes?.filter(c => c.ageGroup === 'LA' || (c.name || '').toLowerCase().includes('lá') || (c.name || '').toLowerCase().includes('la')).length || 0) }), age: t('schoolYear.age56', '5–6 tuổi') },
+                      {
+                        name: t('classes.grades.nhaTre', 'Nhà trẻ'),
+                        count: t('schoolYear.classCount', '{{count}} lớp', {
+                          count:
+                            currentYear.ageGroupsBreakdown?.NHA_TRE ??
+                            (currentYear.classes?.filter(
+                              (c) =>
+                                c.ageGroup === 'NHA_TRE' ||
+                                (c.name || '').toLowerCase().includes('nhà trẻ') ||
+                                (c.name || '').toLowerCase().includes('nha tre'),
+                            ).length ||
+                              0),
+                        }),
+                        age: t('schoolYear.ageToddler', '12–36 th'),
+                      },
+                      {
+                        name: t('classes.grades.mam', 'Mầm'),
+                        count: t('schoolYear.classCount', '{{count}} lớp', {
+                          count:
+                            currentYear.ageGroupsBreakdown?.MAM ??
+                            (currentYear.classes?.filter(
+                              (c) =>
+                                c.ageGroup === 'MAM' ||
+                                (c.name || '').toLowerCase().includes('mầm') ||
+                                (c.name || '').toLowerCase().includes('mam'),
+                            ).length ||
+                              0),
+                        }),
+                        age: t('schoolYear.age34', '3–4 tuổi'),
+                      },
+                      {
+                        name: t('classes.grades.choi', 'Chồi'),
+                        count: t('schoolYear.classCount', '{{count}} lớp', {
+                          count:
+                            currentYear.ageGroupsBreakdown?.CHOI ??
+                            (currentYear.classes?.filter(
+                              (c) =>
+                                c.ageGroup === 'CHOI' ||
+                                (c.name || '').toLowerCase().includes('chồi') ||
+                                (c.name || '').toLowerCase().includes('choi'),
+                            ).length ||
+                              0),
+                        }),
+                        age: t('schoolYear.age45', '4–5 tuổi'),
+                      },
+                      {
+                        name: t('classes.grades.la', 'Lá'),
+                        count: t('schoolYear.classCount', '{{count}} lớp', {
+                          count:
+                            currentYear.ageGroupsBreakdown?.LA ??
+                            (currentYear.classes?.filter(
+                              (c) =>
+                                c.ageGroup === 'LA' ||
+                                (c.name || '').toLowerCase().includes('lá') ||
+                                (c.name || '').toLowerCase().includes('la'),
+                            ).length ||
+                              0),
+                        }),
+                        age: t('schoolYear.age56', '5–6 tuổi'),
+                      },
                     ].map((g) => (
                       <div
                         key={g.name}
@@ -702,9 +820,7 @@ export function AcademicYearOverviewPage() {
           )}
 
           {/* Subtab 2: Thống kê trường & Sĩ số 9 tháng (Module School-wide Statistics theo BA) */}
-          {activeTab === 'STATISTICS' && (
-            <SchoolOverviewDashboard year={year} yearId={id} />
-          )}
+          {activeTab === 'STATISTICS' && <SchoolOverviewDashboard year={year} yearId={id} />}
 
           {/* Subtab 2: Lịch năm học (Figma 5232:24798) */}
           {activeTab === 'CALENDAR' && (
@@ -722,7 +838,10 @@ export function AcademicYearOverviewPage() {
           {activeTab === 'TRANSITION' && (
             <AcademicYearTransitionView
               currentYear={year}
-              onSuccess={fetchAcademicYears}
+              onSuccess={() => {
+                setHasCompletedTransition(true);
+                fetchAcademicYears();
+              }}
             />
           )}
         </div>
@@ -733,4 +852,3 @@ export function AcademicYearOverviewPage() {
     </div>
   );
 }
-

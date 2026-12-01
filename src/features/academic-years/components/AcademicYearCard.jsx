@@ -36,17 +36,17 @@ export function AcademicYearCard({ year }) {
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           <h3 className="text-[16px] font-semibold text-foreground tracking-tight">
-            {year.name?.replace(/^(Năm học|Niên khóa|School Year)\s*/i, `${t('schoolYear.title', 'School Year')} `)}
+            {year.name?.replace(
+              /^(Năm học|Niên khóa|School Year)\s*/i,
+              `${t('schoolYear.title', 'School Year')} `,
+            )}
           </h3>
           <p className="text-[14px] text-muted-foreground font-normal">
             {t('schoolYear.clickToOverview')}
           </p>
         </div>
 
-        <div
-          className="flex items-center gap-1.5 shrink-0"
-          onClick={(e) => e.stopPropagation()}
-        >
+        <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
           <QuickColorPopover year={year} />
           {year.status !== 'COMPLETED' && (
             <button

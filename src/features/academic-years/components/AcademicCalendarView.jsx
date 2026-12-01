@@ -106,7 +106,7 @@ export function AcademicCalendarView({
   // 1. Calculate school year boundaries
   const schoolYearBounds = useMemo(() => {
     const s = parseDate(startDate) || new Date(2026, 8, 5); // default: 05/09/2026
-    const e = parseDate(endDate) || new Date(2027, 4, 31);   // default: 31/05/2027
+    const e = parseDate(endDate) || new Date(2027, 4, 31); // default: 31/05/2027
 
     // Build array of valid months strictly between start date and end date
     const months = [];
@@ -117,7 +117,9 @@ export function AcademicCalendarView({
       months.push({
         year: cur.getFullYear(),
         month: cur.getMonth(),
-        label: `Tháng ${cur.getMonth() + 1}/${cur.getFullYear()}`,
+        label: isVi
+          ? `Tháng ${cur.getMonth() + 1}/${cur.getFullYear()}`
+          : `Month ${cur.getMonth() + 1}/${cur.getFullYear()}`,
         value: `${cur.getFullYear()}-${cur.getMonth()}`,
       });
       cur.setMonth(cur.getMonth() + 1);
@@ -255,14 +257,21 @@ export function AcademicCalendarView({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [viewMode, canPrevMonth, canNextMonth, isEditDrawerOpen, isImportDrawerOpen, currentYear, currentMonth, schoolYearBounds]);
+  }, [
+    viewMode,
+    canPrevMonth,
+    canNextMonth,
+    isEditDrawerOpen,
+    isImportDrawerOpen,
+    currentYear,
+    currentMonth,
+    schoolYearBounds,
+  ]);
 
   const handleOpenAdd = (dateStr = null) => {
     if (isReadOnly) return;
     setHolidayToEdit(null);
-    setSelectedDate(
-      dateStr || `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-15`,
-    );
+    setSelectedDate(dateStr || `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-15`);
     setIsEditDrawerOpen(true);
   };
 
@@ -289,7 +298,7 @@ export function AcademicCalendarView({
         toast.success(
           t('academicCalendar.deleteHolidaySuccess', 'Đã xóa "{{name}}"!', {
             name: holiday.name,
-          })
+          }),
         );
         fetchHolidays();
       } catch (err) {
@@ -324,8 +333,7 @@ export function AcademicCalendarView({
       const d = new Date(currentYear, currentMonth, i);
       const dateString = formatYMD(d);
       const isOutside =
-        dateString < schoolYearBounds.startDateStr ||
-        dateString > schoolYearBounds.endDateStr;
+        dateString < schoolYearBounds.startDateStr || dateString > schoolYearBounds.endDateStr;
 
       cells.push({
         day: i,
@@ -393,9 +401,7 @@ export function AcademicCalendarView({
 
   const getEventsForDate = (dateString) => {
     if (!dateString) return [];
-    return filteredItems.filter(
-      (h) => dateString >= h.startDate && dateString <= h.endDate,
-    );
+    return filteredItems.filter((h) => dateString >= h.startDate && dateString <= h.endDate);
   };
 
   return (
@@ -407,7 +413,9 @@ export function AcademicCalendarView({
           {viewMode === 'GRID' ? (
             <div className="flex items-center gap-2.5">
               <h2 className="text-[17px] font-semibold text-foreground tracking-tight min-w-[125px]">
-                {isVi ? `Tháng ${currentMonth + 1}/${currentYear}` : `${currentMonth + 1}/${currentYear}`}
+                {isVi
+                  ? `Tháng ${currentMonth + 1}/${currentYear}`
+                  : `${currentMonth + 1}/${currentYear}`}
               </h2>
 
               {/* Prev / Next buttons bounded to school year */}
@@ -435,7 +443,10 @@ export function AcademicCalendarView({
           ) : (
             <div>
               <h2 className="text-[16px] font-semibold text-foreground tracking-tight">
-                {t('academicCalendar.calendarAndEventsList', 'Danh sách ngày nghỉ & sự kiện năm học')}
+                {t(
+                  'academicCalendar.calendarAndEventsList',
+                  'Danh sách ngày nghỉ & sự kiện năm học',
+                )}
               </h2>
             </div>
           )}
@@ -443,54 +454,88 @@ export function AcademicCalendarView({
 
         {/* Right: Filters & Actions - strictly uniform h-8 */}
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Filter Segmented Control */}
-          <div className="flex items-center border border-border bg-card rounded-none overflow-hidden h-8 text-[12.5px]">
-            <button
-              type="button"
-              onClick={() => {
-                setFilterType('ALL');
-                setCurrentPage(1);
-              }}
-              className={cn(
-                'h-full px-3 font-medium transition-colors cursor-pointer border-r border-border',
-                filterType === 'ALL'
-                  ? 'bg-muted text-foreground font-semibold'
-                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
-              )}
-            >
-              {t('common.all', 'Tất cả')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFilterType('HOLIDAY');
-                setCurrentPage(1);
-              }}
-              className={cn(
-                'h-full px-3 font-medium transition-colors cursor-pointer border-r border-border',
-                filterType === 'HOLIDAY'
-                  ? 'bg-muted text-[#1447e6] font-semibold'
-                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
-              )}
-            >
-              {t('academicCalendar.holidays', 'Ngày nghỉ')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFilterType('EVENT');
-                setCurrentPage(1);
-              }}
-              className={cn(
-                'h-full px-3 font-medium transition-colors cursor-pointer',
-                filterType === 'EVENT'
-                  ? 'bg-muted text-foreground font-semibold'
-                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
-              )}
-            >
-              {t('academicCalendar.events', 'Sự kiện')}
-            </button>
-          </div>
+          {/* In Grid view, provide the same unified Filter button */}
+          {viewMode === 'GRID' && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    'size-8 bg-background border border-border text-foreground hover:bg-muted/50 rounded-none flex items-center justify-center transition-colors cursor-pointer select-none',
+                    (filterType !== 'ALL' || scopeFilter !== 'ALL') &&
+                      'border-primary text-primary bg-primary/5',
+                  )}
+                  title={t('academicCalendar.filterTooltip', 'Lọc lịch năm học')}
+                >
+                  <HugeiconsIcon icon={FilterHorizontalIcon} size={16} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="w-56 p-1.5 rounded-none border border-border bg-card shadow-xl z-50 text-foreground"
+              >
+                <DropdownMenuLabel className="px-2 py-1 text-[12px] font-medium text-muted-foreground">
+                  {t('academicCalendar.colType', 'Phân loại')}
+                </DropdownMenuLabel>
+                {[
+                  { key: 'ALL', label: t('common.all', 'Tất cả') },
+                  { key: 'HOLIDAY', label: t('academicCalendar.holidays', 'Ngày nghỉ') },
+                  { key: 'EVENT', label: t('academicCalendar.events', 'Sự kiện') },
+                ].map((item) => (
+                  <DropdownMenuItem
+                    key={item.key}
+                    onClick={() => {
+                      setFilterType(item.key);
+                      setCurrentPage(1);
+                    }}
+                    className="flex items-center justify-between h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
+                  >
+                    <span>{item.label}</span>
+                    {filterType === item.key && (
+                      <HugeiconsIcon
+                        icon={CheckmarkSquare02Icon}
+                        size={14}
+                        className="text-primary shrink-0"
+                      />
+                    )}
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator className="my-1 border-t border-border" />
+                <DropdownMenuLabel className="px-2 py-1 text-[12px] font-medium text-muted-foreground">
+                  {t('academicCalendar.scopeFilterHeading', 'Lọc theo phạm vi áp dụng')}
+                </DropdownMenuLabel>
+                {[
+                  { key: 'ALL', label: t('academicCalendar.allScopes', 'Tất cả phạm vi') },
+                  {
+                    key: 'TOAN_TRUONG',
+                    label: t('academicCalendar.allSchoolScope', 'Toàn trường'),
+                  },
+                  { key: 'NHA_TRE', label: t('classes.grades.nhatre', 'Khối Nhà trẻ') },
+                  { key: 'MAM', label: t('classes.grades.mam', 'Khối Mầm') },
+                  { key: 'CHOI', label: t('classes.grades.choi', 'Khối Chồi') },
+                  { key: 'LA', label: t('classes.grades.la', 'Khối Lá') },
+                ].map((item) => (
+                  <DropdownMenuItem
+                    key={item.key}
+                    onClick={() => {
+                      setScopeFilter(item.key);
+                      setCurrentPage(1);
+                    }}
+                    className="flex items-center justify-between h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
+                  >
+                    <span>{item.label}</span>
+                    {scopeFilter === item.key && (
+                      <HugeiconsIcon
+                        icon={CheckmarkSquare02Icon}
+                        size={14}
+                        className="text-primary shrink-0"
+                      />
+                    )}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
 
           {/* View Toggle (Grid vs List) - strictly h-8 matching StudentsPage */}
           <div className="flex items-center border border-border bg-card rounded-none overflow-hidden h-8">
@@ -536,7 +581,14 @@ export function AcademicCalendarView({
             type="button"
             disabled={isReadOnly}
             onClick={() => !isReadOnly && handleOpenAdd()}
-            title={isReadOnly ? t('academicCalendar.cantAddEndedYear', 'Năm học cũ / đã kết thúc không hỗ trợ thêm mới') : undefined}
+            title={
+              isReadOnly
+                ? t(
+                    'academicCalendar.cantAddEndedYear',
+                    'Năm học cũ / đã kết thúc không hỗ trợ thêm mới',
+                  )
+                : undefined
+            }
             className={cn(
               'h-8 px-3.5 inline-flex items-center gap-1.5 text-[13px] font-medium rounded-none shadow-none',
               isReadOnly
@@ -567,139 +619,136 @@ export function AcademicCalendarView({
 
             {/* 7-column Calendar Cells */}
             <div className="grid grid-cols-7 divide-x divide-y divide-border">
-            {calendarCells.map((cell, idx) => {
-              // Blank padding cells before 1st and after last day of month (no blurred numbers)
-              if (!cell.isCurrentMonth) {
+              {calendarCells.map((cell, idx) => {
+                // Blank padding cells before 1st and after last day of month (no blurred numbers)
+                if (!cell.isCurrentMonth) {
+                  return (
+                    <div
+                      key={idx}
+                      className="h-[108px] min-h-[108px] p-2 bg-muted/5 select-none"
+                      aria-hidden="true"
+                    />
+                  );
+                }
+
+                const cellEvents = getEventsForDate(cell.dateString);
+                const isSelectedDay = cell.dateString === selectedDate;
+                const isOutside = cell.isOutsideSchoolYear;
+
                 return (
                   <div
                     key={idx}
-                    className="h-[108px] min-h-[108px] p-2 bg-muted/5 select-none"
-                    aria-hidden="true"
-                  />
-                );
-              }
-
-              const cellEvents = getEventsForDate(cell.dateString);
-              const isSelectedDay = cell.dateString === selectedDate;
-              const isOutside = cell.isOutsideSchoolYear;
-
-              return (
-                <div
-                  key={idx}
-                  onClick={() => {
-                    if (isOutside) return;
-                    setSelectedDate(cell.dateString);
-                    if (cellEvents.length === 0) {
-                      handleOpenAdd(cell.dateString);
-                    }
-                  }}
-                  className={cn(
-                    'h-[108px] min-h-[108px] p-1.5 sm:p-2 transition-colors relative flex flex-col justify-between rounded-none overflow-hidden',
-                    isOutside
-                      ? 'bg-muted/10 cursor-not-allowed select-none'
-                      : isSelectedDay
-                        ? 'bg-blue-50/40 dark:bg-blue-950/20 cursor-pointer'
-                        : 'bg-card hover:bg-muted/15 cursor-pointer group',
-                  )}
-                >
-                  {/* Cell Top Header: Date number */}
-                  <div className="flex items-center justify-between mb-1">
-                    {isSelectedDay && !isOutside ? (
-                      <span className="size-5 bg-[#1447e6] text-white flex items-center justify-center text-[11px] font-semibold font-mono rounded-none">
-                        {cell.day}
-                      </span>
-                    ) : (
-                      <span
-                        className={cn(
-                          'text-[12px] font-mono',
-                          isOutside
-                            ? 'text-muted-foreground/30'
-                            : 'font-medium text-foreground',
-                        )}
-                      >
-                        {cell.day}
-                      </span>
+                    onClick={() => {
+                      if (isOutside) return;
+                      setSelectedDate(cell.dateString);
+                      if (cellEvents.length === 0) {
+                        handleOpenAdd(cell.dateString);
+                      }
+                    }}
+                    className={cn(
+                      'h-[108px] min-h-[108px] p-1.5 sm:p-2 transition-colors relative flex flex-col justify-between rounded-none overflow-hidden',
+                      isOutside
+                        ? 'bg-muted/10 cursor-not-allowed select-none'
+                        : isSelectedDay
+                          ? 'bg-blue-50/40 dark:bg-blue-950/20 cursor-pointer'
+                          : 'bg-card hover:bg-muted/15 cursor-pointer group',
                     )}
-
-                    {/* Quick Add on cell hover */}
-                    {!isOutside && !isReadOnly && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleOpenAdd(cell.dateString);
-                        }}
-                        className="opacity-0 group-hover:opacity-100 size-4.5 inline-flex items-center justify-center text-muted-foreground hover:text-[#1447e6] transition-opacity cursor-pointer"
-                        title={t('academicCalendar.addScheduleOnDate', 'Thêm lịch vào ngày này')}
-                      >
-                        <HugeiconsIcon icon={PlusSignIcon} size={11} />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Event Text wrapping to next lines (Text rớt xuống dòng) */}
-                  <div className="flex-1 space-y-1 overflow-y-auto scrollbar-none">
-                    {cellEvents.map((evt, eIdx) => {
-                      const isHoliday = evt.type === 'HOLIDAY' || (!evt.isTeachingAllowed && evt.type !== 'EVENT');
-                      const isTeachingLocked = !evt.isTeachingAllowed;
-
-                      return (
-                        <div
-                          key={evt.id || eIdx}
-                          onClick={isReadOnly ? undefined : (e) => {
-                            e.stopPropagation();
-                            handleOpenEdit(evt);
-                          }}
+                  >
+                    {/* Cell Top Header: Date number */}
+                    <div className="flex items-center justify-between mb-1">
+                      {isSelectedDay && !isOutside ? (
+                        <span className="size-5 bg-[#1447e6] text-white flex items-center justify-center text-[11px] font-semibold font-mono rounded-none">
+                          {cell.day}
+                        </span>
+                      ) : (
+                        <span
                           className={cn(
-                            'w-full text-left px-2 py-1 text-[11px] font-medium leading-snug rounded-none border-l-2 transition-all whitespace-normal break-words select-none shadow-2xs',
-                            isReadOnly ? 'cursor-default' : 'cursor-pointer hover:opacity-90',
-                            isHoliday
-                              ? 'bg-blue-50/90 text-[#1447e6] border-l-[#1447e6] border-y border-r border-blue-200/60 dark:bg-blue-950/40 dark:text-blue-300'
-                              : 'bg-muted/60 text-foreground border-l-slate-400 border-y border-r border-border hover:bg-muted',
+                            'text-[12px] font-mono',
+                            isOutside ? 'text-muted-foreground/30' : 'font-medium text-foreground',
                           )}
-                          title={`${evt.name} (${evt.typeLabel || (isHoliday ? t('academicCalendar.holidays', 'Ngày nghỉ') : t('academicCalendar.events', 'Sự kiện'))}${isTeachingLocked ? ` · ${t('academicCalendar.lockedTeachingSchedule', 'Khóa lịch dạy')}` : ''})`}
                         >
-                          <div className="flex items-start gap-1">
-                            {isTeachingLocked && (
-                              <span className="text-[10px] text-destructive/90 shrink-0 select-none" title={t('academicCalendar.lockTeachingSlotsTooltip', 'Khóa xếp lịch dạy giáo viên')}>🔒</span>
+                          {cell.day}
+                        </span>
+                      )}
+
+                      {/* Quick Add on cell hover */}
+                      {!isOutside && !isReadOnly && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenAdd(cell.dateString);
+                          }}
+                          className="opacity-0 group-hover:opacity-100 size-4.5 inline-flex items-center justify-center text-muted-foreground hover:text-[#1447e6] transition-opacity cursor-pointer"
+                          title={t('academicCalendar.addScheduleOnDate', 'Thêm lịch vào ngày này')}
+                        >
+                          <HugeiconsIcon icon={PlusSignIcon} size={11} />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Event Text wrapping to next lines (Text rớt xuống dòng) */}
+                    <div className="flex-1 space-y-1 overflow-y-auto scrollbar-none">
+                      {cellEvents.map((evt, eIdx) => {
+                        const isHoliday =
+                          evt.type === 'HOLIDAY' ||
+                          (!evt.isTeachingAllowed && evt.type !== 'EVENT');
+                        const isTeachingLocked = !evt.isTeachingAllowed;
+
+                        return (
+                          <div
+                            key={evt.id || eIdx}
+                            onClick={
+                              isReadOnly
+                                ? undefined
+                                : (e) => {
+                                    e.stopPropagation();
+                                    handleOpenEdit(evt);
+                                  }
+                            }
+                            className={cn(
+                              'w-full text-left px-2 py-1 text-[11px] font-medium leading-snug rounded-none border-l-2 transition-all whitespace-normal break-words select-none shadow-2xs',
+                              isReadOnly ? 'cursor-default' : 'cursor-pointer hover:opacity-90',
+                              isHoliday
+                                ? 'bg-blue-50/90 text-[#1447e6] border-l-[#1447e6] border-y border-r border-blue-200/60 dark:bg-blue-950/40 dark:text-blue-300'
+                                : 'bg-muted/60 text-foreground border-l-slate-400 border-y border-r border-border hover:bg-muted',
                             )}
-                            <span className="break-words leading-tight flex-1">
-                              {evt.name}
-                            </span>
+                            title={`${evt.name} (${evt.typeLabel || (isHoliday ? t('academicCalendar.holidays', 'Ngày nghỉ') : t('academicCalendar.events', 'Sự kiện'))}${isTeachingLocked ? ` · ${t('academicCalendar.lockedTeachingSchedule', 'Khóa lịch dạy')}` : ''})`}
+                          >
+                            <span className="break-words leading-tight block">{evt.name}</span>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Clean 1-line Footer: Realistic Legend & Keyboard Shortcut Hint */}
-          <div className="px-5 py-3 border-t border-border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[12.5px] select-none">
-            {/* Left: Clean, realistic event tag legends */}
-            <div className="flex items-center gap-3">
-              <span className="inline-flex items-center px-2.5 py-0.5 text-[11.5px] font-medium border-l-2 border-l-[#1447e6] border-y border-r border-blue-200/60 bg-blue-50/90 text-[#1447e6] dark:bg-blue-950/40 dark:text-blue-300 rounded-none shadow-2xs">
-                {t('academicCalendar.holidays', 'Ngày nghỉ')}
-              </span>
-              <span className="inline-flex items-center px-2.5 py-0.5 text-[11.5px] font-medium border-l-2 border-l-slate-400 border-y border-r border-border bg-muted/60 text-foreground rounded-none shadow-2xs">
-                {t('academicCalendar.events', 'Sự kiện')}
-              </span>
+                );
+              })}
             </div>
 
-            {/* Right: Keyboard navigation hint (matching user design) */}
-            <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-              <span>{t('academicCalendar.monthChangeHint', 'Chuyển tháng: phím')}</span>
-              <kbd className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-[11px] font-mono bg-muted/70 border border-border rounded-none text-foreground shadow-2xs font-semibold">
-                ←
-              </kbd>
-              <span>/</span>
-              <kbd className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-[11px] font-mono bg-muted/70 border border-border rounded-none text-foreground shadow-2xs font-semibold">
-                →
-              </kbd>
+            {/* Clean 1-line Footer: Realistic Legend & Keyboard Shortcut Hint */}
+            <div className="px-5 py-3 border-t border-border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[12.5px] select-none">
+              {/* Left: Clean, realistic event tag legends */}
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center px-2.5 py-0.5 text-[11.5px] font-medium border-l-2 border-l-[#1447e6] border-y border-r border-blue-200/60 bg-blue-50/90 text-[#1447e6] dark:bg-blue-950/40 dark:text-blue-300 rounded-none shadow-2xs">
+                  {t('academicCalendar.holidays', 'Ngày nghỉ')}
+                </span>
+                <span className="inline-flex items-center px-2.5 py-0.5 text-[11.5px] font-medium border-l-2 border-l-slate-400 border-y border-r border-border bg-muted/60 text-foreground rounded-none shadow-2xs">
+                  {t('academicCalendar.events', 'Sự kiện')}
+                </span>
+              </div>
+
+              {/* Right: Keyboard navigation hint (matching user design) */}
+              <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+                <span>{t('academicCalendar.monthChangeHint', 'Chuyển tháng: phím')}</span>
+                <kbd className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-[11px] font-mono bg-muted/70 border border-border rounded-none text-foreground shadow-2xs font-semibold">
+                  ←
+                </kbd>
+                <span>/</span>
+                <kbd className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-[11px] font-mono bg-muted/70 border border-border rounded-none text-foreground shadow-2xs font-semibold">
+                  →
+                </kbd>
+              </div>
             </div>
-          </div>
           </div>
         </div>
       ) : (
@@ -709,7 +758,9 @@ export function AcademicCalendarView({
             {/* Table Search & Filter Toolbar: Count on left, Search & Filter on right */}
             <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
               <span className="text-[13px] text-muted-foreground font-normal">
-                {t('academicCalendar.itemsInYear', '{{count}} mục trong năm học', { count: filteredItems.length })}
+                {t('academicCalendar.itemsInYear', '{{count}} mục trong năm học', {
+                  count: filteredItems.length,
+                })}
               </span>
 
               <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap justify-end">
@@ -722,7 +773,10 @@ export function AcademicCalendarView({
                   />
                   <Input
                     type="text"
-                    placeholder={t('academicCalendar.searchPlaceholder', 'Tìm ngày nghỉ, sự kiện...')}
+                    placeholder={t(
+                      'academicCalendar.searchPlaceholder',
+                      'Tìm ngày nghỉ, sự kiện...',
+                    )}
                     value={searchQuery}
                     onChange={(e) => {
                       setSearchQuery(e.target.value);
@@ -732,16 +786,17 @@ export function AcademicCalendarView({
                   />
                 </div>
 
-                {/* Scope Filter Dropdown */}
+                {/* Unified Filter Dropdown (Type + Scope) matching StudentsPage */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
                       className={cn(
                         'size-8 bg-background border border-border text-foreground hover:bg-muted/50 rounded-none flex items-center justify-center transition-colors cursor-pointer select-none',
-                        scopeFilter !== 'ALL' && 'border-primary text-primary bg-primary/5',
+                        (scopeFilter !== 'ALL' || filterType !== 'ALL') &&
+                          'border-primary text-primary bg-primary/5',
                       )}
-                      title={t('academicCalendar.scopeFilterTooltip', 'Lọc theo khối')}
+                      title={t('academicCalendar.filterTooltip', 'Lọc lịch năm học')}
                     >
                       <HugeiconsIcon icon={FilterHorizontalIcon} size={16} />
                     </button>
@@ -751,11 +806,43 @@ export function AcademicCalendarView({
                     className="w-56 p-1.5 rounded-none border border-border bg-card shadow-xl z-50 text-foreground"
                   >
                     <DropdownMenuLabel className="px-2 py-1 text-[12px] font-medium text-muted-foreground">
+                      {t('academicCalendar.colType', 'Phân loại')}
+                    </DropdownMenuLabel>
+                    {[
+                      { key: 'ALL', label: t('common.all', 'Tất cả') },
+                      { key: 'HOLIDAY', label: t('academicCalendar.holidays', 'Ngày nghỉ') },
+                      { key: 'EVENT', label: t('academicCalendar.events', 'Sự kiện') },
+                    ].map((item) => (
+                      <DropdownMenuItem
+                        key={item.key}
+                        onClick={() => {
+                          setFilterType(item.key);
+                          setCurrentPage(1);
+                        }}
+                        className="flex items-center justify-between h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
+                      >
+                        <span>{item.label}</span>
+                        {filterType === item.key && (
+                          <HugeiconsIcon
+                            icon={CheckmarkSquare02Icon}
+                            size={14}
+                            className="text-primary shrink-0"
+                          />
+                        )}
+                      </DropdownMenuItem>
+                    ))}
+
+                    <DropdownMenuSeparator className="my-1 border-t border-border" />
+
+                    <DropdownMenuLabel className="px-2 py-1 text-[12px] font-medium text-muted-foreground">
                       {t('academicCalendar.scopeFilterHeading', 'Lọc theo phạm vi áp dụng')}
                     </DropdownMenuLabel>
                     {[
                       { key: 'ALL', label: t('academicCalendar.allScopes', 'Tất cả phạm vi') },
-                      { key: 'TOAN_TRUONG', label: t('academicCalendar.allSchoolScope', 'Toàn trường') },
+                      {
+                        key: 'TOAN_TRUONG',
+                        label: t('academicCalendar.allSchoolScope', 'Toàn trường'),
+                      },
                       { key: 'NHA_TRE', label: t('classes.grades.nhatre', 'Khối Nhà trẻ') },
                       { key: 'MAM', label: t('classes.grades.mam', 'Khối Mầm') },
                       { key: 'CHOI', label: t('classes.grades.choi', 'Khối Chồi') },
@@ -799,24 +886,39 @@ export function AcademicCalendarView({
               </div>
             </div>
 
-            {/* Table: Fit 100% container with horizontal scrollbar on mobile */}
+            {/* Table: Clean fixed layout without horizontal scroll on desktop */}
             <div className="w-full overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[700px]">
+              <table className="w-full table-fixed text-left border-collapse">
                 <thead>
                   <tr className="h-11 border-b border-border bg-muted/20 text-[13px] font-medium text-foreground">
-                    <th className="px-4 py-3 font-medium w-[25%]">{t('academicCalendar.colName', 'Tên ngày nghỉ / Sự kiện')}</th>
-                    <th className="px-3 py-3 font-medium w-[24%]">{t('academicCalendar.colTime', 'Thời gian')}</th>
-                    <th className="px-3 py-3 font-medium w-[12%]">{t('academicCalendar.colType', 'Phân loại')}</th>
-                    <th className="px-3 py-3 font-medium w-[15%]">{t('academicCalendar.colTimetable', 'Thời khóa biểu')}</th>
-                    <th className="px-3 py-3 font-medium w-[12%]">{t('academicCalendar.colScope', 'Phạm vi áp dụng')}</th>
-                    <th className="px-3 py-3 font-medium w-[12%]">{t('academicCalendar.colNotes', 'Ghi chú')}</th>
+                    <th className="px-4 py-3 font-medium w-[36%]">
+                      {t('academicCalendar.colName', 'Tên ngày nghỉ / Sự kiện')}
+                    </th>
+                    <th className="px-3 py-3 font-medium w-[20%]">
+                      {t('academicCalendar.colTime', 'Thời gian')}
+                    </th>
+                    <th className="px-3 py-3 font-medium w-[13%]">
+                      {t('academicCalendar.colType', 'Phân loại')}
+                    </th>
+                    <th className="px-3 py-3 font-medium w-[17%]">
+                      {t('academicCalendar.colTimetable', 'Thời khóa biểu')}
+                    </th>
+                    <th className="px-3 py-3 font-medium w-[14%]">
+                      {t('academicCalendar.colScope', 'Phạm vi')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
                   {paginatedItems.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-16 text-center text-muted-foreground text-[13.5px]">
-                        {t('academicCalendar.noItems', 'Không tìm thấy ngày nghỉ hoặc sự kiện nào phù hợp.')}
+                      <td
+                        colSpan={5}
+                        className="py-16 text-center text-muted-foreground text-[13.5px]"
+                      >
+                        {t(
+                          'academicCalendar.noItems',
+                          'Không tìm thấy ngày nghỉ hoặc sự kiện nào phù hợp.',
+                        )}
                       </td>
                     </tr>
                   ) : (
@@ -832,16 +934,28 @@ export function AcademicCalendarView({
                           onClick={isReadOnly ? undefined : () => handleOpenEdit(item)}
                           className={cn(
                             'h-[60px] transition-colors',
-                            isReadOnly ? 'cursor-default' : 'hover:bg-muted/30 cursor-pointer group',
+                            isReadOnly
+                              ? 'cursor-default'
+                              : 'hover:bg-muted/30 cursor-pointer group',
                           )}
                         >
-                          <td className="px-4 py-3.5">
-                            <span
-                              className="font-medium text-foreground group-hover:text-primary transition-colors block text-[13.5px] truncate"
-                              title={item.name}
-                            >
-                              {item.name}
-                            </span>
+                          <td className="px-4 py-3">
+                            <div className="min-w-0">
+                              <span
+                                className="font-medium text-foreground group-hover:text-primary transition-colors block text-[13.5px] leading-snug break-words"
+                                title={item.name}
+                              >
+                                {item.name}
+                              </span>
+                              {item.description && (
+                                <span
+                                  className="text-[12px] text-muted-foreground line-clamp-1 mt-0.5 block"
+                                  title={item.description}
+                                >
+                                  {item.description}
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="px-3 py-3.5 whitespace-nowrap">
                             <div className="flex flex-col gap-0.5">
@@ -869,13 +983,14 @@ export function AcademicCalendarView({
                           <td className="px-3 py-3.5">
                             {!item.isTeachingAllowed ? (
                               <div className="flex flex-col gap-0.5">
-                                <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-destructive whitespace-nowrap">
-                                  <span>🔒</span>
-                                  <span>{t('academicCalendar.lockedTeachingSchedule', 'Khóa lịch dạy')}</span>
+                                <span className="text-[12.5px] font-semibold text-destructive whitespace-nowrap">
+                                  {t('academicCalendar.lockedTeachingSchedule', 'Khóa lịch dạy')}
                                 </span>
                                 {item.makeupDate && (
                                   <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400 whitespace-nowrap">
-                                    {t('academicCalendar.makeupNotice', 'Bù: {{date}}', { date: item.makeupDate.split('-').reverse().join('/') })}
+                                    {t('academicCalendar.makeupNotice', 'Bù: {{date}}', {
+                                      date: item.makeupDate.split('-').reverse().join('/'),
+                                    })}
                                   </span>
                                 )}
                               </div>
@@ -888,17 +1003,11 @@ export function AcademicCalendarView({
                           <td className="px-3 py-3.5">
                             <span
                               className="text-[13px] text-foreground font-normal truncate block"
-                              title={item.scope || t('academicCalendar.allSchoolScope', 'Toàn trường')}
+                              title={
+                                item.scope || t('academicCalendar.allSchoolScope', 'Toàn trường')
+                              }
                             >
                               {item.scope || t('academicCalendar.allSchoolScope', 'Toàn trường')}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3.5">
-                            <span
-                              className="text-[13px] text-muted-foreground truncate block"
-                              title={item.description || ''}
-                            >
-                              {item.description || '—'}
                             </span>
                           </td>
                         </tr>

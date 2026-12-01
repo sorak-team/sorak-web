@@ -2,11 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { FilterHorizontalIcon } from '@hugeicons/core-free-icons';
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from '@/components/ui/popover';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { useAcademicYearStore } from '../academic-years.store';
 import { cn } from '@/shared/lib/utils';
 

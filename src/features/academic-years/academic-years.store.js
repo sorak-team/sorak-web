@@ -1,4 +1,3 @@
-
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { academicYearsApi } from './academic-years.api';
@@ -71,14 +70,7 @@ export function isAcademicYearInUse(year) {
  * - ff6a00: Electric Orange
  * - b400ff: Electric Violet / Purple
  */
-export const ELECTRIC_PRESET_COLORS = [
-  'ff2e88',
-  '00e5ff',
-  'ffe600',
-  '7cff00',
-  'ff6a00',
-  'b400ff',
-];
+export const ELECTRIC_PRESET_COLORS = ['ff2e88', '00e5ff', 'ffe600', '7cff00', 'ff6a00', 'b400ff'];
 
 export const ELECTRIC_PRESET_BG = 'ff2e88,00e5ff,ffe600,7cff00,ff6a00,b400ff';
 
@@ -86,14 +78,14 @@ export const ELECTRIC_PRESET_BG = 'ff2e88,00e5ff,ffe600,7cff00,ff6a00,b400ff';
  * Basic clean color presets for school year DiceBear Glass emblem
  */
 export const GLASS_THEME_PRESETS = [
-  { id: 'blue', label: 'Xanh dương', colorHex: '#2563EB', bgHex: '00e5ff' },
-  { id: 'teal', label: 'Xanh ngọc', colorHex: '#0D9488', bgHex: '14b8a6' },
-  { id: 'orange', label: 'Cam', colorHex: '#EA580C', bgHex: 'ff6a00' },
-  { id: 'pink', label: 'Hồng', colorHex: '#FF4B72', bgHex: 'ff2e88' },
-  { id: 'purple', label: 'Tím', colorHex: '#8B5CF6', bgHex: 'b400ff' },
-  { id: 'lime', label: 'Xanh lá', colorHex: '#84CC16', bgHex: '7cff00' },
-  { id: 'amber', label: 'Vàng', colorHex: '#F59E0B', bgHex: 'ffe600' },
-  { id: 'rose', label: 'Đỏ', colorHex: '#E11D48', bgHex: 'f43f5e' },
+  { id: 'blue', label: 'Xanh dương', labelEn: 'Blue', colorHex: '#2563EB', bgHex: '00e5ff' },
+  { id: 'teal', label: 'Xanh ngọc', labelEn: 'Teal', colorHex: '#0D9488', bgHex: '14b8a6' },
+  { id: 'orange', label: 'Cam', labelEn: 'Orange', colorHex: '#EA580C', bgHex: 'ff6a00' },
+  { id: 'pink', label: 'Hồng', labelEn: 'Pink', colorHex: '#FF4B72', bgHex: 'ff2e88' },
+  { id: 'purple', label: 'Tím', labelEn: 'Purple', colorHex: '#8B5CF6', bgHex: 'b400ff' },
+  { id: 'lime', label: 'Xanh lá', labelEn: 'Lime', colorHex: '#84CC16', bgHex: '7cff00' },
+  { id: 'amber', label: 'Vàng', labelEn: 'Amber', colorHex: '#F59E0B', bgHex: 'ffe600' },
+  { id: 'rose', label: 'Đỏ', labelEn: 'Rose', colorHex: '#E11D48', bgHex: 'f43f5e' },
 ];
 
 export function buildSchoolYearAvatarUrl(seed = '2026-2027', bgHex = '00e5ff') {
@@ -107,27 +99,27 @@ export function buildSchoolYearAvatarUrl(seed = '2026-2027', bgHex = '00e5ff') {
  * Maps each school year to its distinct color from the Electric preset palette.
  */
 export const YEAR_CONFIG_MAP = {
-  '2026': {
+  2026: {
     theme: 'blue',
     bgColor: '00e5ff',
     seed: '2026-2027',
   },
-  '2025': {
+  2025: {
     theme: 'teal',
     bgColor: '14b8a6',
     seed: '2025-2026',
   },
-  '2027': {
+  2027: {
     theme: 'orange',
     bgColor: 'ff6a00',
     seed: '2027-2028',
   },
-  '2024': {
+  2024: {
     theme: 'purple',
     bgColor: 'b400ff',
     seed: '2024-2025',
   },
-  '2028': {
+  2028: {
     theme: 'pink',
     bgColor: 'ff2e88',
     seed: '2028-2029',
@@ -192,7 +184,7 @@ export function getSchoolYearInfo(yearOrInput) {
   const rawId = isObj ? String(yearOrInput?.id || '') : String(yearOrInput);
   const name = isObj ? String(yearOrInput?.name || '') : '';
   const range = isObj ? String(yearOrInput?.range || '') : '';
-  const explicitTheme = isObj ? (yearOrInput?.colorTheme || yearOrInput?.theme) : null;
+  const explicitTheme = isObj ? yearOrInput?.colorTheme || yearOrInput?.theme : null;
   const explicitAvatar = isObj ? yearOrInput?.avatarUrl : null;
   const explicitBg = isObj ? yearOrInput?.glassBgColor : null;
   const explicitSeed = isObj ? yearOrInput?.glassSeed : null;
@@ -223,9 +215,14 @@ export function getSchoolYearInfo(yearOrInput) {
   const finalSeed = explicitSeed || baseConfig.seed;
   const finalBg = explicitBg || (matchedPreset ? matchedPreset.bgHex : baseConfig.bgColor);
 
-  const resolvedAvatar = explicitAvatar && (explicitAvatar.includes('backgroundColor=') || explicitAvatar.includes('/glass/'))
-    ? explicitAvatar.replace('/blobs/', '/glass/').replace(/[?&]tags=animation/g, '').replace(/\?&/g, '?')
-    : buildSchoolYearAvatarUrl(finalSeed, finalBg);
+  const resolvedAvatar =
+    explicitAvatar &&
+    (explicitAvatar.includes('backgroundColor=') || explicitAvatar.includes('/glass/'))
+      ? explicitAvatar
+          .replace('/blobs/', '/glass/')
+          .replace(/[?&]tags=animation/g, '')
+          .replace(/\?&/g, '?')
+      : buildSchoolYearAvatarUrl(finalSeed, finalBg);
 
   return {
     yearKey,
@@ -270,9 +267,7 @@ export const useAcademicYearStore = create(
       setSelectedYearId: (id) => set({ selectedYearId: id ? String(id) : null }),
       selectActiveYear: () => {
         const { academicYears } = get();
-        const activeYear = academicYears.find(
-          (y) => y.status === 'ACTIVE' || y.active === true,
-        );
+        const activeYear = academicYears.find((y) => y.status === 'ACTIVE' || y.active === true);
         if (activeYear) {
           const id = String(activeYear.id);
           set({ selectedYearId: id });
@@ -322,8 +317,7 @@ export const useAcademicYearStore = create(
             ? colorThemeOrObj
             : colorThemeOrObj?.colorTheme || 'blue';
         const preset =
-          GLASS_THEME_PRESETS.find((p) => p.id === chosenTheme) ||
-          GLASS_THEME_PRESETS[0];
+          GLASS_THEME_PRESETS.find((p) => p.id === chosenTheme) || GLASS_THEME_PRESETS[0];
 
         set((state) => {
           const target = state.academicYears.find((y) => y.id === id);
@@ -397,7 +391,9 @@ export const useAcademicYearStore = create(
                 isUsed: item.isUsed !== undefined ? item.isUsed : isAcademicYearInUse(item),
                 usageSummary: item.usageSummary || null,
                 startDate: toDisplayDate(item.startDate),
-                semester1EndDate: toDisplayDate(item.semester1EndDate || item.semester_1_end_date || '15/01/2027'),
+                semester1EndDate: toDisplayDate(
+                  item.semester1EndDate || item.semester_1_end_date || '15/01/2027',
+                ),
                 endDate: toDisplayDate(item.endDate),
                 totalStudents: item.totalStudents || 0,
                 teachers: item.teachers || 0,
@@ -437,10 +433,14 @@ export const useAcademicYearStore = create(
               const matchingSelected = mapped.find(
                 (y) =>
                   String(y.id) === String(currentSelectedId) ||
-                  (currentSelectedId === '2026-2027' && (String(y.id) === '1' || y.name?.includes('2026'))),
+                  (currentSelectedId === '2026-2027' &&
+                    (String(y.id) === '1' || y.name?.includes('2026'))),
               );
-              nextSelectedId =
-                matchingSelected ? String(matchingSelected.id) : (activeYear ? String(activeYear.id) : mapped[0]?.id || '');
+              nextSelectedId = matchingSelected
+                ? String(matchingSelected.id)
+                : activeYear
+                  ? String(activeYear.id)
+                  : mapped[0]?.id || '';
             }
 
             set({
@@ -465,197 +465,200 @@ export const useAcademicYearStore = create(
         }
       },
 
-  /**
-   * Update academic year via API with optimistic local update
-   */
-  updateAcademicYear: async (id, data) => {
-    const target = get().academicYears.find((y) => y.id === id);
-    let patchData = { ...data };
-    if (target && isAcademicYearInUse(target)) {
-      // Năm học đã sử dụng: Giữ nguyên tên, ngày bắt đầu và ngày kết thúc năm học
-      patchData = {
-        ...patchData,
-        name: target.name,
-        startDate: target.startDate,
-        endDate: target.endDate,
-      };
-    }
-
-    // Optimistic local state update
-    set((state) => {
-      const updated = state.academicYears.map((y) => {
-        if (y.id !== id) {
-          if (patchData.active) return { ...y, active: false, status: 'COMPLETED' };
-          return y;
+      /**
+       * Update academic year via API with optimistic local update
+       */
+      updateAcademicYear: async (id, data) => {
+        const target = get().academicYears.find((y) => y.id === id);
+        let patchData = { ...data };
+        if (target && isAcademicYearInUse(target)) {
+          // Năm học đã sử dụng: Giữ nguyên tên, ngày bắt đầu và ngày kết thúc năm học
+          patchData = {
+            ...patchData,
+            name: target.name,
+            startDate: target.startDate,
+            endDate: target.endDate,
+          };
         }
-        const updatedName = patchData.name || y.name;
-        const mergedTheme = patchData.colorTheme || patchData.theme || y.colorTheme;
-        const mergedBgColor = patchData.glassBgColor || y.glassBgColor;
-        const mergedSeed = patchData.glassSeed || y.glassSeed;
-        const mergedAvatarUrl = patchData.avatarUrl;
 
-        const info = getSchoolYearInfo({
-          id: y.id,
-          name: updatedName,
-          colorTheme: mergedTheme,
-          glassBgColor: mergedBgColor,
-          glassSeed: mergedSeed,
-          avatarUrl: mergedAvatarUrl,
+        // Optimistic local state update
+        set((state) => {
+          const updated = state.academicYears.map((y) => {
+            if (y.id !== id) {
+              if (patchData.active) return { ...y, active: false, status: 'COMPLETED' };
+              return y;
+            }
+            const updatedName = patchData.name || y.name;
+            const mergedTheme = patchData.colorTheme || patchData.theme || y.colorTheme;
+            const mergedBgColor = patchData.glassBgColor || y.glassBgColor;
+            const mergedSeed = patchData.glassSeed || y.glassSeed;
+            const mergedAvatarUrl = patchData.avatarUrl;
+
+            const info = getSchoolYearInfo({
+              id: y.id,
+              name: updatedName,
+              colorTheme: mergedTheme,
+              glassBgColor: mergedBgColor,
+              glassSeed: mergedSeed,
+              avatarUrl: mergedAvatarUrl,
+            });
+
+            return {
+              ...y,
+              ...patchData,
+              status: patchData.active ? 'ACTIVE' : patchData.status || y.status,
+              range: patchData.name ? patchData.name.replace(/^[^\d]*/, '') : y.range,
+              colorTheme: info.theme,
+              avatarUrl: info.avatarUrl,
+              glassBgColor: info.bgColor,
+              glassSeed: info.seed,
+            };
+          });
+
+          const existingCustom = state.yearCustomizations || {};
+          const newCustom = {
+            colorTheme: patchData.colorTheme || patchData.theme,
+            glassBgColor: patchData.glassBgColor,
+            glassSeed: patchData.glassSeed,
+            avatarUrl: patchData.avatarUrl,
+          };
+          Object.keys(newCustom).forEach((k) => newCustom[k] === undefined && delete newCustom[k]);
+
+          return {
+            academicYears: updated,
+            yearCustomizations: {
+              ...existingCustom,
+              [id]: {
+                ...(existingCustom[id] || {}),
+                ...newCustom,
+              },
+            },
+          };
         });
 
-        return {
-          ...y,
-          ...patchData,
-          status: patchData.active ? 'ACTIVE' : patchData.status || y.status,
-          range: patchData.name ? patchData.name.replace(/^[^\d]*/, '') : y.range,
+        try {
+          const payload = {};
+          if (patchData.name) payload.name = patchData.name;
+          if (patchData.startDate) payload.startDate = toIsoDate(patchData.startDate);
+          if (patchData.semester1EndDate)
+            payload.semester1EndDate = toIsoDate(patchData.semester1EndDate);
+          if (patchData.endDate) payload.endDate = toIsoDate(patchData.endDate);
+          if (patchData.status) payload.status = patchData.status;
+          else if (patchData.active !== undefined)
+            payload.status = patchData.active ? 'ACTIVE' : 'UPCOMING';
+          if (patchData.colorTheme || patchData.theme)
+            payload.colorTheme = patchData.colorTheme || patchData.theme;
+
+          await academicYearsApi.update(id, payload);
+          await get().fetchAcademicYears();
+        } catch (err) {
+          console.warn('API update failed, local state retained:', err.message);
+        }
+      },
+
+      /**
+       * Create academic year via API
+       */
+      createAcademicYear: async (data) => {
+        const range = data.name ? data.name.replace(/^[^d]*/, '') : '2027–2028';
+        const tempId = `year-${Date.now()}`;
+        const info = getSchoolYearInfo({
+          id: tempId,
+          name: data.name,
+          range,
+          colorTheme: data.colorTheme || data.theme,
+          glassBgColor: data.glassBgColor,
+          glassSeed: data.glassSeed,
+          avatarUrl: data.avatarUrl,
+        });
+        const newYear = {
+          id: tempId,
+          name: data.name || `Năm học ${range}`,
+          range,
+          active: Boolean(data.active),
+          status: data.active ? 'ACTIVE' : 'UPCOMING',
+          totalClasses: data.totalClasses || 0,
+          startDate: data.startDate || '05/09/2027',
+          semester1EndDate: data.semester1EndDate || '15/01/2028',
+          endDate: data.endDate || '31/05/2028',
+          totalStudents: 0,
+          teachers: 0,
+          attendanceRate: '0%',
+          progress: 0,
           colorTheme: info.theme,
           avatarUrl: info.avatarUrl,
           glassBgColor: info.bgColor,
           glassSeed: info.seed,
+          gradeDistribution: [],
+          recentAttendance: [],
+          healthStats: { complete: 0, missing: 0, special: 0 },
         };
-      });
 
-      const existingCustom = state.yearCustomizations || {};
-      const newCustom = {
-        colorTheme: patchData.colorTheme || patchData.theme,
-        glassBgColor: patchData.glassBgColor,
-        glassSeed: patchData.glassSeed,
-        avatarUrl: patchData.avatarUrl,
-      };
-      Object.keys(newCustom).forEach((k) => newCustom[k] === undefined && delete newCustom[k]);
+        set((state) => ({
+          academicYears: [newYear, ...state.academicYears],
+          selectedYearId: tempId,
+        }));
 
-      return {
-        academicYears: updated,
-        yearCustomizations: {
-          ...existingCustom,
-          [id]: {
-            ...(existingCustom[id] || {}),
-            ...newCustom,
-          },
-        },
-      };
-    });
+        try {
+          const payload = {
+            name: data.name,
+            startDate: toIsoDate(data.startDate),
+            semester1EndDate: toIsoDate(data.semester1EndDate),
+            endDate: toIsoDate(data.endDate),
+            status: data.active ? 'ACTIVE' : 'UPCOMING',
+          };
+          if (data.colorTheme || data.theme) {
+            payload.colorTheme = data.colorTheme || data.theme;
+          }
+          await academicYearsApi.create(payload);
+          await get().fetchAcademicYears();
+        } catch (err) {
+          console.warn('API create failed, local item retained:', err.message);
+        }
+      },
 
-    try {
-      const payload = {};
-      if (patchData.name) payload.name = patchData.name;
-      if (patchData.startDate) payload.startDate = toIsoDate(patchData.startDate);
-      if (patchData.semester1EndDate) payload.semester1EndDate = toIsoDate(patchData.semester1EndDate);
-      if (patchData.endDate) payload.endDate = toIsoDate(patchData.endDate);
-      if (patchData.status) payload.status = patchData.status;
-      else if (patchData.active !== undefined) payload.status = patchData.active ? 'ACTIVE' : 'UPCOMING';
-      if (patchData.colorTheme || patchData.theme) payload.colorTheme = patchData.colorTheme || patchData.theme;
+      /**
+       * Delete academic year
+       */
+      deleteAcademicYear: async (id) => {
+        set((state) => {
+          const filtered = state.academicYears.filter((y) => y.id !== id);
+          const nextSelected =
+            state.selectedYearId === id ? filtered[0]?.id || '' : state.selectedYearId;
+          return {
+            academicYears: filtered,
+            selectedYearId: nextSelected,
+          };
+        });
 
-      await academicYearsApi.update(id, payload);
-      await get().fetchAcademicYears();
-    } catch (err) {
-      console.warn('API update failed, local state retained:', err.message);
-    }
-  },
+        try {
+          await academicYearsApi.delete(id);
+          await get().fetchAcademicYears();
+        } catch (err) {
+          console.warn('API delete failed, local item removed:', err.message);
+        }
+      },
+      /**
+       * Activate academic year
+       */
+      activateAcademicYear: async (id) => {
+        set((state) => ({
+          academicYears: state.academicYears.map((y) => ({
+            ...y,
+            active: y.id === id,
+            status: y.id === id ? 'ACTIVE' : y.status === 'ACTIVE' ? 'COMPLETED' : y.status,
+          })),
+          selectedYearId: id,
+        }));
 
-  /**
-   * Create academic year via API
-   */
-  createAcademicYear: async (data) => {
-    const range = data.name ? data.name.replace(/^[^d]*/, '') : '2027–2028';
-    const tempId = `year-${Date.now()}`;
-    const info = getSchoolYearInfo({
-      id: tempId,
-      name: data.name,
-      range,
-      colorTheme: data.colorTheme || data.theme,
-      glassBgColor: data.glassBgColor,
-      glassSeed: data.glassSeed,
-      avatarUrl: data.avatarUrl,
-    });
-    const newYear = {
-      id: tempId,
-      name: data.name || `Năm học ${range}`,
-      range,
-      active: Boolean(data.active),
-      status: data.active ? 'ACTIVE' : 'UPCOMING',
-      totalClasses: data.totalClasses || 0,
-      startDate: data.startDate || '05/09/2027',
-      semester1EndDate: data.semester1EndDate || '15/01/2028',
-      endDate: data.endDate || '31/05/2028',
-      totalStudents: 0,
-      teachers: 0,
-      attendanceRate: '0%',
-      progress: 0,
-      colorTheme: info.theme,
-      avatarUrl: info.avatarUrl,
-      glassBgColor: info.bgColor,
-      glassSeed: info.seed,
-      gradeDistribution: [],
-      recentAttendance: [],
-      healthStats: { complete: 0, missing: 0, special: 0 },
-    };
-
-    set((state) => ({
-      academicYears: [newYear, ...state.academicYears],
-      selectedYearId: tempId,
-    }));
-
-    try {
-      const payload = {
-        name: data.name,
-        startDate: toIsoDate(data.startDate),
-        semester1EndDate: toIsoDate(data.semester1EndDate),
-        endDate: toIsoDate(data.endDate),
-        status: data.active ? 'ACTIVE' : 'UPCOMING',
-      };
-      if (data.colorTheme || data.theme) {
-        payload.colorTheme = data.colorTheme || data.theme;
-      }
-      await academicYearsApi.create(payload);
-      await get().fetchAcademicYears();
-    } catch (err) {
-      console.warn('API create failed, local item retained:', err.message);
-    }
-  },
-
-  /**
-   * Delete academic year
-   */
-  deleteAcademicYear: async (id) => {
-    set((state) => {
-      const filtered = state.academicYears.filter((y) => y.id !== id);
-      const nextSelected =
-        state.selectedYearId === id ? filtered[0]?.id || '' : state.selectedYearId;
-      return {
-        academicYears: filtered,
-        selectedYearId: nextSelected,
-      };
-    });
-
-    try {
-      await academicYearsApi.delete(id);
-      await get().fetchAcademicYears();
-    } catch (err) {
-      console.warn('API delete failed, local item removed:', err.message);
-    }
-  },
-  /**
-   * Activate academic year
-   */
-  activateAcademicYear: async (id) => {
-    set((state) => ({
-      academicYears: state.academicYears.map((y) => ({
-        ...y,
-        active: y.id === id,
-        status: y.id === id ? 'ACTIVE' : y.status === 'ACTIVE' ? 'COMPLETED' : y.status,
-      })),
-      selectedYearId: id,
-    }));
-
-    try {
-      await academicYearsApi.activate(id);
-      await get().fetchAcademicYears();
-    } catch (err) {
-      console.warn('API activate failed:', err.message);
-    }
-  },
-}),
+        try {
+          await academicYearsApi.activate(id);
+          await get().fetchAcademicYears();
+        } catch (err) {
+          console.warn('API activate failed:', err.message);
+        }
+      },
+    }),
     {
       name: 'sorak-academic-year-store',
       storage: createJSONStorage(() => localStorage),
