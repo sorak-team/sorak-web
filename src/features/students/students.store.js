@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { studentsApi } from './students.api';
 import { useAcademicYearStore } from '@/features/academic-years';
+import i18n from '@/shared/lib/i18n';
 
 export function toDisplayDate(iso) {
   if (!iso) return '';
@@ -72,7 +73,9 @@ export function getStudentClassTier(student) {
     return CLASS_TIER_WEIGHTS[rawAgeGroup.toLowerCase()];
   }
 
-  const name = String(student.currentClass.className || student.currentClass.name || '').toLowerCase().trim();
+  const name = String(student.currentClass.className || student.currentClass.name || '')
+    .toLowerCase()
+    .trim();
   if (name.includes('nhà trẻ') || name.includes('nha tre')) return 1;
   if (name.includes('mầm') || name.includes('mam')) return 2;
   if (name.includes('chồi') || name.includes('choi')) return 3;
@@ -83,8 +86,12 @@ export function getStudentClassTier(student) {
 
 export function sortStudentsByClassTier(a, b) {
   // 1. Priority 1: Năm học (School Year - Năm mới nhất lên trước, nhóm theo năm)
-  const yearA = String(a.currentClass?.schoolYearName || a.enrollmentHistory?.[0]?.schoolYearName || '').trim();
-  const yearB = String(b.currentClass?.schoolYearName || b.enrollmentHistory?.[0]?.schoolYearName || '').trim();
+  const yearA = String(
+    a.currentClass?.schoolYearName || a.enrollmentHistory?.[0]?.schoolYearName || '',
+  ).trim();
+  const yearB = String(
+    b.currentClass?.schoolYearName || b.enrollmentHistory?.[0]?.schoolYearName || '',
+  ).trim();
 
   if (yearA !== yearB) {
     if (!yearA) return 1;
@@ -159,8 +166,10 @@ export function generateStudentCode({
   let maxSeq = 0;
   const regex = new RegExp(`^${prefix}(\\d{3})$`, 'i');
   for (const s of existingStudents) {
-    const code = typeof s === 'string' ? s : (s?.studentCode || s?.code);
-    const match = String(code || '').trim().match(regex);
+    const code = typeof s === 'string' ? s : s?.studentCode || s?.code;
+    const match = String(code || '')
+      .trim()
+      .match(regex);
     if (match) {
       const num = parseInt(match[1], 10);
       if (num > maxSeq) {
@@ -378,9 +387,7 @@ export const useStudentStore = create((set, get) => ({
     try {
       const yearFromArg = typeof arg === 'object' ? arg?.schoolYearId : arg;
       const targetYearId =
-        yearFromArg !== undefined
-          ? yearFromArg
-          : useAcademicYearStore.getState().selectedYearId;
+        yearFromArg !== undefined ? yearFromArg : useAcademicYearStore.getState().selectedYearId;
       const params = { limit: 250 };
       if (targetYearId && targetYearId !== 'all') {
         params.schoolYearId = targetYearId;
@@ -418,7 +425,8 @@ export const useStudentStore = create((set, get) => ({
       previousSchool: payload.previousSchool || payload.notes || undefined,
       classId: payload.classId || undefined,
       parents: payload.parents || [],
-      avatarUrl: payload.avatar || getStudentAvatarUrl(null, payload.studentCode || payload.fullName),
+      avatarUrl:
+        payload.avatar || getStudentAvatarUrl(null, payload.studentCode || payload.fullName),
     };
 
     const result = await studentsApi.create(backendPayload);
@@ -456,8 +464,13 @@ export const useStudentStore = create((set, get) => ({
     if (result) {
       const transformed = transformBackendStudent(result);
       set((state) => ({
-        students: state.students.map((item) => (item.id === id || item.publicId === id ? transformed : item)),
-        detailStudent: (state.detailStudent?.id === id || state.detailStudent?.publicId === id) ? transformed : state.detailStudent,
+        students: state.students.map((item) =>
+          item.id === id || item.publicId === id ? transformed : item,
+        ),
+        detailStudent:
+          state.detailStudent?.id === id || state.detailStudent?.publicId === id
+            ? transformed
+            : state.detailStudent,
         isDrawerOpen: false,
       }));
       return transformed;
@@ -476,7 +489,14 @@ export const useStudentStore = create((set, get) => ({
   },
 
   // API Integration: Request Class Transfer for Student (Creates PENDING transfer request)
-  transferStudent: async (studentId, fromClassId, toClassId, targetClassName, reason, transferDate) => {
+  transferStudent: async (
+    studentId,
+    fromClassId,
+    toClassId,
+    targetClassName,
+    reason,
+    transferDate,
+  ) => {
     let result = null;
     try {
       result = await studentsApi.transfer(studentId, {
@@ -508,7 +528,7 @@ export const useStudentStore = create((set, get) => ({
             transferId: String(Date.now()),
             fromClass: {
               classId: fromClassId,
-              name: item.currentClass?.className || 'Lớp hiện tại',
+              name: item.currentClass?.className || i18n.t('transfers.colFromClass', 'Lớp hiện tại'),
             },
             toClass: {
               classId: toClassId,
@@ -517,7 +537,7 @@ export const useStudentStore = create((set, get) => ({
             transferDate: transferDate || new Date().toISOString(),
             reason: reason || '',
             status: 'PENDING',
-            createdBy: 'Người dùng',
+            createdBy: (i18n.language || 'vi').startsWith('vi') ? 'Người dùng' : 'User',
           };
           return {
             ...item,

@@ -1,10 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  FilterHorizontalIcon,
-  CheckmarkSquare02Icon,
-} from '@hugeicons/core-free-icons';
+import { FilterHorizontalIcon, CheckmarkSquare02Icon } from '@hugeicons/core-free-icons';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -55,7 +52,8 @@ export function StudentFilterDropdown({ hideClassFilter = false, isClassContext 
     { key: 'Nữ', label: t('student.genderGirl', 'Bé gái (Nữ)') },
   ];
 
-  const isFiltered = statusFilter !== 'all' || genderFilter !== 'all' || (!isClass && classFilter !== 'all');
+  const isFiltered =
+    statusFilter !== 'all' || genderFilter !== 'all' || (!isClass && classFilter !== 'all');
 
   return (
     <DropdownMenu>

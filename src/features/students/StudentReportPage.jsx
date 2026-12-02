@@ -31,8 +31,21 @@ import { classesApi } from '@/features/classes/classes.api';
 import { healthApi } from '@/features/health/health.api';
 import { downloadBlob } from '@/shared/utils/download';
 import { NotFoundPage } from '@/features/error';
+import { translateGender } from '@/shared/lib/i18n';
 import { GraduationCap } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
+import { TablePagination } from '@/shared/components/TablePagination';
+import { ExcelActionsDropdown } from '@/components/ExcelActionsDropdown';
+import { usePaginationStore } from '@/shared/stores/pagination.store';
+import {
+  DEFAULT_ATTENDANCE_FILTERS,
+  DEFAULT_ASSESSMENT_FILTERS,
+  filterAttendanceHistory,
+  filterAssessmentHistory,
+  paginateItems,
+  AttendanceFilterBar,
+  AssessmentFilterBar,
+} from './components/StudentReportHistoryControls';
 
 function formatDateDisplay(iso) {
   if (!iso) return '';
@@ -73,14 +86,17 @@ function calculateAge(dobStr, t) {
     years--;
     months += 12;
   }
-  if (years <= 0) return t ? t('common.monthsCount', '{{count}} tháng', { count: months }) : `${months} tháng`;
+  if (years <= 0)
+    return t ? t('common.monthsCount', '{{count}} tháng', { count: months }) : `${months} tháng`;
   return `${years} ${t ? t('common.yearsOld', 'tuổi') : 'tuổi'} ${months > 0 ? `${months} ${t ? t('common.monthsShort', 'tháng') : 'tháng'}` : ''}`;
 }
 
 function formatRecordedBy(name, t) {
   if (!name) return t ? t('studentReport.healthStaff', 'Cán bộ Y tế') : 'Cán bộ Y tế';
-  if (/^HS\d+$/i.test(name.trim())) return t ? t('studentReport.healthStaff', 'Cán bộ Y tế') : 'Cán bộ Y tế';
-  if (/^admin$/i.test(name.trim())) return t ? t('studentReport.healthStaff', 'Cán bộ Y tế') : 'Cán bộ Y tế';
+  if (/^HS\d+$/i.test(name.trim()))
+    return t ? t('studentReport.healthStaff', 'Cán bộ Y tế') : 'Cán bộ Y tế';
+  if (/^admin$/i.test(name.trim()))
+    return t ? t('studentReport.healthStaff', 'Cán bộ Y tế') : 'Cán bộ Y tế';
   return name;
 }
 
@@ -136,6 +152,14 @@ export function StudentReportPage() {
   const [previewPhoto, setPreviewPhoto] = useState(null);
   const [hoveredHealthId, setHoveredHealthId] = useState(null);
 
+  // Filter & Pagination State for Health, Attendance and Assessments Tabs
+  const pageSize = usePaginationStore((state) => state.pageSize);
+  const [healthPage, setHealthPage] = useState(1);
+  const [attendanceFilters, setAttendanceFilters] = useState(DEFAULT_ATTENDANCE_FILTERS);
+  const [attendancePage, setAttendancePage] = useState(1);
+  const [assessmentFilters, setAssessmentFilters] = useState(DEFAULT_ASSESSMENT_FILTERS);
+  const [assessmentPage, setAssessmentPage] = useState(1);
+
   // Sync tab with URL
   useEffect(() => {
     const tab = searchParams.get('tab') || 'profile';
@@ -177,7 +201,7 @@ export function StudentReportPage() {
       String(item.id) === String(effectiveStudentId) ||
       item.studentCode === effectiveStudentId ||
       item.publicId === effectiveStudentId ||
-      String(item.studentId) === String(effectiveStudentId)
+      String(item.studentId) === String(effectiveStudentId),
   );
   const student = detailStudent || rawStudent;
   const classIdFromQuery = searchParams.get('classId');
@@ -189,7 +213,7 @@ export function StudentReportPage() {
   const classStudents = useMemo(() => {
     if (Array.isArray(reportData?.studentList) && reportData.studentList.length > 0) {
       return [...reportData.studentList].sort((a, b) =>
-        (a.studentCode || '').localeCompare(b.studentCode || '', undefined, { numeric: true })
+        (a.studentCode || '').localeCompare(b.studentCode || '', undefined, { numeric: true }),
       );
     }
     if (!currentClassId) return [];
@@ -198,7 +222,9 @@ export function StudentReportPage() {
         const inCurrent = String(s.currentClass?.classId || s.classId) === String(currentClassId);
         return inCurrent;
       })
-      .sort((a, b) => (a.studentCode || '').localeCompare(b.studentCode || '', undefined, { numeric: true }));
+      .sort((a, b) =>
+        (a.studentCode || '').localeCompare(b.studentCode || '', undefined, { numeric: true }),
+      );
   }, [reportData?.studentList, students, currentClassId]);
 
   // If effectiveStudentId is a numeric sequence ID, gracefully redirect to publicId/studentCode
@@ -208,12 +234,12 @@ export function StudentReportPage() {
         students.find(
           (s) =>
             String(s.id) === String(effectiveStudentId) ||
-            String(s.studentId) === String(effectiveStudentId)
+            String(s.studentId) === String(effectiveStudentId),
         ) ||
         classStudents.find(
           (s) =>
             String(s.id) === String(effectiveStudentId) ||
-            String(s.studentId) === String(effectiveStudentId)
+            String(s.studentId) === String(effectiveStudentId),
         );
       if (match && (match.publicId || match.studentCode)) {
         const target = match.publicId || match.studentCode;
@@ -228,12 +254,20 @@ export function StudentReportPage() {
         }
       }
     }
-  }, [effectiveStudentId, students, classStudents, routeClassId, classIdFromUrl, searchParams, navigate]);
+  }, [
+    effectiveStudentId,
+    students,
+    classStudents,
+    routeClassId,
+    classIdFromUrl,
+    searchParams,
+    navigate,
+  ]);
 
   const currentStudentIndex = useMemo(() => {
     if (!student || classStudents.length === 0) return -1;
     return classStudents.findIndex(
-      (s) => String(s.id) === String(student.id) || s.studentCode === student.studentCode
+      (s) => String(s.id) === String(student.id) || s.studentCode === student.studentCode,
     );
   }, [student, classStudents]);
 
@@ -254,7 +288,7 @@ export function StudentReportPage() {
         navigate(`/students/${targetStudentId}${searchStr}`);
       }
     },
-    [activeTab, routeClassId, classIdFromUrl, navigate]
+    [activeTab, routeClassId, classIdFromUrl, navigate],
   );
 
   const handlePrevStudent = () => {
@@ -313,8 +347,7 @@ export function StudentReportPage() {
     const term = studentSearch.toLowerCase().trim();
     return classStudents.filter(
       (s) =>
-        s.fullName?.toLowerCase().includes(term) ||
-        s.studentCode?.toLowerCase().includes(term)
+        s.fullName?.toLowerCase().includes(term) || s.studentCode?.toLowerCase().includes(term),
     );
   }, [classStudents, studentSearch]);
 
@@ -347,7 +380,7 @@ export function StudentReportPage() {
         setIsReportLoading(false);
       }
     },
-    [selectedSemester]
+    [selectedSemester],
   );
 
   useEffect(() => {
@@ -383,13 +416,52 @@ export function StudentReportPage() {
     history: [],
   };
 
+  useEffect(() => {
+    setHealthPage(1);
+    setAttendancePage(1);
+    setAssessmentPage(1);
+  }, [effectiveStudentId, currentClassId, selectedSemester]);
+
+  const paginatedHealth = useMemo(
+    () => paginateItems(healthData.history, healthPage, pageSize),
+    [healthData.history, healthPage, pageSize],
+  );
+
+  const filteredAttendanceHistory = useMemo(
+    () => filterAttendanceHistory(attendanceData.history, attendanceFilters),
+    [attendanceData.history, attendanceFilters],
+  );
+
+  const paginatedAttendance = useMemo(
+    () => paginateItems(filteredAttendanceHistory, attendancePage, pageSize),
+    [filteredAttendanceHistory, attendancePage, pageSize],
+  );
+
+  const assessmentRoutineSlots = useMemo(
+    () => [
+      ...new Set((assessmentsData.history || []).map((a) => a.routineSlotLabel).filter(Boolean)),
+    ],
+    [assessmentsData.history],
+  );
+
+  const filteredAssessmentsHistory = useMemo(
+    () => filterAssessmentHistory(assessmentsData.history, assessmentFilters),
+    [assessmentsData.history, assessmentFilters],
+  );
+
+  const paginatedAssessments = useMemo(
+    () => paginateItems(filteredAssessmentsHistory, assessmentPage, pageSize),
+    [filteredAssessmentsHistory, assessmentPage, pageSize],
+  );
+
   const isSem2Available = reportData?.semesterInfo?.isSem2Available ?? false;
-  const activeDateRangeLabel = reportData?.semesterInfo?.activeDateRangeLabel || '07/09/2026 – 15/01/2027';
+  const activeDateRangeLabel =
+    reportData?.semesterInfo?.activeDateRangeLabel || '07/09/2026 – 15/01/2027';
 
   const handleSemesterChange = (newSem) => {
     if (newSem === 'SEMESTER_2' && !isSem2Available) {
       toast.info(
-        `Học kỳ 2 chưa bắt đầu (bắt đầu từ ${reportData?.semesterInfo?.sem2StartDateVN || '16/01/2027'})`
+        `Học kỳ 2 chưa bắt đầu (bắt đầu từ ${reportData?.semesterInfo?.sem2StartDateVN || '16/01/2027'})`,
       );
       return;
     }
@@ -409,16 +481,21 @@ export function StudentReportPage() {
 
   const currentClassEnrollment = useMemo(() => {
     if (!currentClassId || !student) return null;
-    return (student?.enrollmentHistory || []).find(
-      (e) => String(e.classId) === String(currentClassId)
-    ) || null;
+    return (
+      (student?.enrollmentHistory || []).find(
+        (e) => String(e.classId) === String(currentClassId),
+      ) || null
+    );
   }, [currentClassId, student]);
 
   const currentContextClass = useMemo(() => {
     if (!currentClassId) return null;
-    return classes.find(
-      (c) => String(c.id) === String(currentClassId) || String(c.publicId) === String(currentClassId)
-    ) || null;
+    return (
+      classes.find(
+        (c) =>
+          String(c.id) === String(currentClassId) || String(c.publicId) === String(currentClassId),
+      ) || null
+    );
   }, [classes, currentClassId]);
 
   // Contextual status:
@@ -436,17 +513,39 @@ export function StudentReportPage() {
         case 'ENROLLED':
           return { status: 'studying', reason: null };
         case 'COMPLETED':
-          return { status: 'completed', reason: currentClassEnrollment.leaveReason || t('student.reasonCompletedYear', 'Hoàn thành năm học') };
+          return {
+            status: 'completed',
+            reason:
+              currentClassEnrollment.leaveReason ||
+              t('student.reasonCompletedYear', 'Hoàn thành năm học'),
+          };
         case 'GRADUATED':
-          return { status: 'graduated', reason: currentClassEnrollment.leaveReason || t('student.statusGraduated', 'Đã tốt nghiệp') };
+          return {
+            status: 'graduated',
+            reason:
+              currentClassEnrollment.leaveReason || t('student.statusGraduated', 'Đã tốt nghiệp'),
+          };
         case 'TRANSFERRED_CLASS':
-          return { status: 'transferred_class', reason: currentClassEnrollment.leaveReason || t('student.transferClass', 'Chuyển lớp') };
+          return {
+            status: 'transferred_class',
+            reason: currentClassEnrollment.leaveReason || t('student.transferClass', 'Chuyển lớp'),
+          };
         case 'TRANSFERRED_SCHOOL':
-          return { status: 'transferred', reason: currentClassEnrollment.leaveReason || t('student.statusTransferred', 'Chuyển trường') };
+          return {
+            status: 'transferred',
+            reason:
+              currentClassEnrollment.leaveReason || t('student.statusTransferred', 'Chuyển trường'),
+          };
         case 'RESERVED':
-          return { status: 'reserved', reason: currentClassEnrollment.leaveReason || t('student.statusReserved', 'Bảo lưu') };
+          return {
+            status: 'reserved',
+            reason: currentClassEnrollment.leaveReason || t('student.statusReserved', 'Bảo lưu'),
+          };
         case 'DROPPED_OUT':
-          return { status: 'dropped_out', reason: currentClassEnrollment.leaveReason || t('student.statusDroppedOut', 'Thôi học') };
+          return {
+            status: 'dropped_out',
+            reason: currentClassEnrollment.leaveReason || t('student.statusDroppedOut', 'Thôi học'),
+          };
         default:
           break;
       }
@@ -473,8 +572,16 @@ export function StudentReportPage() {
   }, [currentClassEnrollment]);
 
   const isClassLopLa = useMemo(() => {
-    const ageGroup = (reportData?.classInfo?.ageGroup || student?.currentClass?.ageGroup || '').toUpperCase();
-    const name = (reportData?.classInfo?.name || student?.currentClass?.className || '').toLowerCase();
+    const ageGroup = (
+      reportData?.classInfo?.ageGroup ||
+      student?.currentClass?.ageGroup ||
+      ''
+    ).toUpperCase();
+    const name = (
+      reportData?.classInfo?.name ||
+      student?.currentClass?.className ||
+      ''
+    ).toLowerCase();
     return ageGroup === 'LA' || name.includes('lá') || name.includes('la');
   }, [reportData, student]);
 
@@ -487,7 +594,10 @@ export function StudentReportPage() {
         totalRequiredMonths: 9,
         evaluatedMonthsCount: 0,
         missingMonths: [],
-        missingSemesters: [t('studentReport.semester1', 'Học kỳ 1'), t('studentReport.semester2', 'Học kỳ 2')],
+        missingSemesters: [
+          t('studentReport.semester1', 'Học kỳ 1'),
+          t('studentReport.semester2', 'Học kỳ 2'),
+        ],
       }
     );
   }, [reportData, t]);
@@ -495,13 +605,24 @@ export function StudentReportPage() {
   const handleConfirmGraduation = async () => {
     if (!currentClassId || !student?.id) return;
     if (!eligibility.isEligible) {
-      toast.error(t('studentReport.evalIncompleteToast', 'Học sinh chưa có đủ 2 đánh giá học kỳ và đầy đủ đánh giá tháng.'));
+      toast.error(
+        t(
+          'studentReport.evalIncompleteToast',
+          'Học sinh chưa có đủ 2 đánh giá học kỳ và đầy đủ đánh giá tháng.',
+        ),
+      );
       return;
     }
     setIsGraduating(true);
     try {
       const res = await classesApi.graduateStudent(currentClassId, student.id);
-      toast.success(res?.message || t('studentReport.completeSuccessToast', 'Đã ghi nhận hoàn thành chương trình học thành công'));
+      toast.success(
+        res?.message ||
+          t(
+            'studentReport.completeSuccessToast',
+            'Đã ghi nhận hoàn thành chương trình học thành công',
+          ),
+      );
       setIsGraduateModalOpen(false);
       reportCacheRef.current.clear();
       await reloadDetail();
@@ -509,7 +630,9 @@ export function StudentReportPage() {
       await loadStudentReport(student.id, currentClassId, selectedSemester);
     } catch (err) {
       console.error('Graduation error:', err);
-      toast.error(err.response?.data?.message || err.message || t('common.actionFailed', 'Thao tác thất bại'));
+      toast.error(
+        err.response?.data?.message || err.message || t('common.actionFailed', 'Thao tác thất bại'),
+      );
     } finally {
       setIsGraduating(false);
     }
@@ -533,7 +656,11 @@ export function StudentReportPage() {
       }
     } catch (err) {
       console.error('Avatar upload failed:', err);
-      toast.error(err.response?.data?.message || err.message || t('teacher.avatarUploadFailed', 'Tải ảnh thất bại'));
+      toast.error(
+        err.response?.data?.message ||
+          err.message ||
+          t('teacher.avatarUploadFailed', 'Tải ảnh thất bại'),
+      );
     } finally {
       setIsUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -544,7 +671,9 @@ export function StudentReportPage() {
     e.stopPropagation();
     try {
       await updateStudent(student.id, { avatar: '' });
-      toast.info(t('student.avatarResetNotice', 'Đã đặt lại linh vật mặc định (DiceBear Critters)'));
+      toast.info(
+        t('student.avatarResetNotice', 'Đã đặt lại linh vật mặc định (DiceBear Critters)'),
+      );
     } catch (err) {
       console.error('Reset avatar failed:', err);
       toast.error(t('teacher.avatarResetFailed', 'Đặt lại ảnh thất bại'));
@@ -552,7 +681,8 @@ export function StudentReportPage() {
   };
 
   const getStatusBadge = (statusObj) => {
-    const status = typeof statusObj === 'object' && statusObj !== null ? statusObj.status : statusObj;
+    const status =
+      typeof statusObj === 'object' && statusObj !== null ? statusObj.status : statusObj;
     const reason = typeof statusObj === 'object' && statusObj !== null ? statusObj.reason : null;
 
     switch (status) {
@@ -658,158 +788,11 @@ export function StudentReportPage() {
       className="w-full flex-1 flex flex-col gap-5 max-w-[1300px] mx-auto text-foreground select-none pb-12"
       data-name="FE · Student · Overview"
     >
-      {/* 1. Student Hero Card (With Integrated Toolbar & Controls) */}
+      {/* 1. Student Hero Card */}
       <div
         className="border border-border bg-card rounded-none shadow-xs divide-y divide-border/60"
         data-name="Student Hero · Integrated Box"
       >
-        {/* Top Control Bar inside the Hero Box */}
-        <div className="px-5 py-2.5 bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          {/* Left: Class Student Stepper & Searchable Switcher */}
-          <div className="flex items-center gap-2 flex-wrap">
-            {classStudents.length > 0 ? (
-              <div className="flex items-center gap-2">
-                {/* Searchable Dropdown */}
-                <div className="relative" ref={studentDropdownRef}>
-                  <button
-                    type="button"
-                    onClick={() => setIsStudentMenuOpen(!isStudentMenuOpen)}
-                    className="inline-flex items-center justify-between border border-border bg-background hover:bg-muted/70 transition-colors h-7 px-2.5 gap-2 rounded-none text-[12px] font-medium text-foreground cursor-pointer shadow-2xs max-w-[220px]"
-                    title={t('studentReport.selectAnotherStudent', 'Chọn học sinh khác trong lớp')}
-                  >
-                    <span className="truncate">{student.fullName}</span>
-                  </button>
-
-                  {isStudentMenuOpen && (
-                    <div className="absolute top-full left-0 mt-1.5 w-[280px] bg-card border border-border shadow-xl z-50 rounded-none overflow-hidden animate-in fade-in-0 zoom-in-95 duration-100">
-                      <div className="flex items-center gap-2 px-2.5 py-1.5 border-b border-border bg-background">
-                        <HugeiconsIcon icon={Search01Icon} size={14} className="text-muted-foreground shrink-0" />
-                        <input
-                          type="text"
-                          value={studentSearch}
-                          onChange={(e) => setStudentSearch(e.target.value)}
-                          placeholder={t('studentReport.searchInClassPlaceholder', 'Tìm học sinh trong lớp...')}
-                          autoFocus
-                          className="flex-1 bg-transparent text-[12px] text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:border-0 focus:ring-0 shadow-none"
-                        />
-                      </div>
-                      <div className="max-h-[240px] overflow-y-auto p-1 divide-y divide-border/30">
-                        {filteredStudents.length === 0 ? (
-                          <div className="p-3 text-center text-[12px] text-muted-foreground">
-                            {t('studentReport.notFound', 'Không tìm thấy')}
-                          </div>
-                        ) : (
-                          filteredStudents.map((st) => {
-                            const isSel = String(st.id) === String(student.id);
-                            return (
-                              <button
-                                key={st.id}
-                                type="button"
-                                onClick={() => {
-                                  setIsStudentMenuOpen(false);
-                                  setStudentSearch('');
-                                  navigateToStudent(st.publicId || st.studentCode || st.id);
-                                }}
-                                className={cn(
-                                  'w-full flex items-center gap-2.5 px-2 py-1.5 text-left rounded-none transition-colors cursor-pointer text-[12px]',
-                                  isSel ? 'bg-muted text-foreground font-semibold' : 'hover:bg-muted/60 text-foreground'
-                                )}
-                              >
-                                <div className="flex flex-col min-w-0 flex-1 leading-tight">
-                                  <span className="truncate font-medium">{st.fullName}</span>
-                                  <span className="text-[11px] text-muted-foreground truncate">
-                                    {st.studentCode} · {st.gender}
-                                  </span>
-                                </div>
-                                {isSel && <HugeiconsIcon icon={Tick02Icon} size={14} className="text-primary shrink-0" />}
-                              </button>
-                            );
-                          })
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Prev / Next buttons */}
-                <div className="flex items-center border border-border bg-card rounded-none h-7 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handlePrevStudent}
-                    disabled={!hasPrev}
-                    title={t('studentReport.prevStudent', 'Học sinh trước (Phím ←)')}
-                    className="size-7 flex items-center justify-center border-r border-border text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                  >
-                    <HugeiconsIcon icon={ArrowLeft02Icon} size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleNextStudent}
-                    disabled={!hasNext}
-                    title={t('studentReport.nextStudent', 'Học sinh tiếp theo (Phím →)')}
-                    className="size-7 flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                  >
-                    <HugeiconsIcon icon={ArrowRight02Icon} size={13} />
-                  </button>
-                </div>
-
-                {currentStudentIndex >= 0 && (
-                  <span className="text-xs text-muted-foreground font-mono tabular-nums">
-                    {currentStudentIndex + 1}/{classStudents.length}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <span className="text-[12px] font-medium text-muted-foreground">
-                {t('student.detail', 'Hồ sơ học sinh')}
-              </span>
-            )}
-          </div>
-
-          {/* Right: Semester selector + Date badge */}
-          <div className="flex items-center gap-2 self-start sm:self-center">
-            <div className="inline-flex items-center p-0.5 border border-border bg-background rounded-none shrink-0 shadow-2xs">
-              <button
-                type="button"
-                onClick={() => handleSemesterChange('SEMESTER_1')}
-                className={cn(
-                  'h-6 px-2 text-[11.5px] font-medium transition-all rounded-none cursor-pointer',
-                  selectedSemester === 'SEMESTER_1'
-                    ? 'bg-muted text-foreground shadow-xs font-semibold'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {t('studentReport.semester1', 'Học kỳ 1')}
-              </button>
-              <button
-                type="button"
-                disabled={!isSem2Available}
-                onClick={() => handleSemesterChange('SEMESTER_2')}
-                title={
-                  !isSem2Available
-                    ? t('studentReport.semester2NotStarted', 'Học kỳ 2 chưa bắt đầu (bắt đầu từ {{date}})', { date: reportData?.semesterInfo?.sem2StartDateVN || '16/01/2027' })
-                    : t('studentReport.viewSemester2Data', 'Xem dữ liệu Học kỳ 2')
-                }
-                className={cn(
-                  'h-6 px-2 text-[11.5px] font-medium transition-all rounded-none',
-                  !isSem2Available
-                    ? 'text-muted-foreground/40 cursor-not-allowed opacity-50'
-                    : selectedSemester === 'SEMESTER_2'
-                    ? 'bg-muted text-foreground shadow-xs font-semibold cursor-pointer'
-                    : 'text-muted-foreground hover:text-foreground cursor-pointer'
-                )}
-              >
-                {t('studentReport.semester2', 'Học kỳ 2')}
-              </button>
-            </div>
-
-            <div className="inline-flex items-center gap-1.5 px-2 h-7 border border-border bg-background font-mono text-[11px] text-muted-foreground shadow-2xs">
-              <HugeiconsIcon icon={Calendar03Icon} size={12} className="text-muted-foreground" />
-              <span>{activeDateRangeLabel}</span>
-            </div>
-          </div>
-        </div>
-
         {/* Main Body of the Hero Card */}
         <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4 sm:gap-5 min-w-0">
@@ -832,7 +815,11 @@ export function StudentReportPage() {
               />
               {isUploadingAvatar ? (
                 <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white">
-                  <HugeiconsIcon icon={ArrowReloadHorizontalIcon} size={18} className="animate-spin" />
+                  <HugeiconsIcon
+                    icon={ArrowReloadHorizontalIcon}
+                    size={18}
+                    className="animate-spin"
+                  />
                 </div>
               ) : !isStudentGraduated ? (
                 <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-1">
@@ -859,36 +846,23 @@ export function StudentReportPage() {
             </div>
 
             <div className="flex flex-col min-w-0 gap-1">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-[22px] font-semibold text-foreground tracking-tight leading-tight">
-                  {student.fullName}
-                </h1>
+              <h1 className="text-[22px] font-semibold text-foreground tracking-tight leading-tight truncate">
+                {student.fullName}
+              </h1>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[13px] font-mono text-muted-foreground font-normal">
+                  {student.studentCode || '—'}
+                </span>
                 {getStatusBadge(contextualStatus)}
               </div>
-              <p className="text-[13px] text-muted-foreground font-normal truncate">
-                {student.studentCode ? `${t('student.studentCodePrefix', 'Mã HS')}: ${student.studentCode}` : ''}
-                {(() => {
-                  const displayClassName =
-                    reportData?.classInfo?.name ||
-                    currentContextClass?.name ||
-                    currentClassEnrollment?.className ||
-                    student?.currentClass?.className;
-                  return displayClassName
-                    ? ` · ${displayClassName}`
-                    : pastEnrollments.length > 0
-                      ? t('studentReport.unassignedPastClass', ' · Chưa xếp lớp (Lớp cũ: {{className}})', { className: pastEnrollments[0].className })
-                      : ` · ${t('student.notAssigned', 'Chưa phân lớp')}`;
-                })()}
-                {student.primaryParent && ` · ${t('student.parentLabel', 'Phụ huynh')}: ${student.primaryParent.fullName} (${student.primaryParent.phone})`}
-              </p>
             </div>
           </div>
 
           {/* Action Buttons: Graduation, Edit, Delete */}
           <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
             {/* Button Hoàn thành chương trình học (nằm kế nút Edit) */}
-            {currentClassId && (
-              isClassEnrollmentGraduated ? (
+            {currentClassId &&
+              (isClassEnrollmentGraduated ? (
                 <span className="inline-flex items-center gap-1.5 h-8 px-2.5 text-[12px] font-medium text-muted-foreground bg-muted/40 border border-border rounded-none shadow-2xs select-none">
                   <GraduationCap className="size-3.5 text-muted-foreground" />
                   <span>{t('studentReport.classCompletedBadge', 'Đã hoàn thành lớp')}</span>
@@ -897,15 +871,31 @@ export function StudentReportPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setIsGraduateModalOpen(true)}
-                  className="h-8 px-3 text-[12px] rounded-none border border-border bg-background hover:bg-muted text-foreground cursor-pointer shadow-2xs transition-colors font-normal inline-flex items-center gap-1.5"
-                  title={t('studentReport.completeProgramTitle', 'Hoàn thành chương trình học')}
+                  disabled={contextualStatus?.status !== 'studying'}
+                  onClick={() => {
+                    if (contextualStatus?.status !== 'studying') return;
+                    setIsGraduateModalOpen(true);
+                  }}
+                  className={cn(
+                    'h-8 px-3 text-[12px] rounded-none border border-border bg-background hover:bg-muted text-foreground cursor-pointer shadow-2xs transition-colors font-normal inline-flex items-center gap-1.5',
+                    contextualStatus?.status !== 'studying' &&
+                      'opacity-40 cursor-not-allowed hover:bg-background',
+                  )}
+                  title={
+                    contextualStatus?.status !== 'studying'
+                      ? t(
+                          'studentReport.completeOnlyEnrolled',
+                          'Chỉ áp dụng cho học sinh đang học tại lớp',
+                        )
+                      : t('studentReport.completeProgramTitle', 'Hoàn thành chương trình học')
+                  }
                 >
                   <GraduationCap className="size-3.5 text-muted-foreground shrink-0" />
-                  <span>{t('studentReport.completeProgramBtn', 'Hoàn thành chương trình học')}</span>
+                  <span>
+                    {t('studentReport.completeProgramBtn', 'Hoàn thành chương trình học')}
+                  </span>
                 </Button>
-              )
-            )}
+              ))}
 
             {!isTeacher && (
               <Button
@@ -919,9 +909,16 @@ export function StudentReportPage() {
                 }}
                 className={cn(
                   'size-8 rounded-none border border-border bg-background hover:bg-muted text-foreground cursor-pointer',
-                  isStudentGraduated && 'opacity-40 cursor-not-allowed hover:bg-background'
+                  isStudentGraduated && 'opacity-40 cursor-not-allowed hover:bg-background',
                 )}
-                title={isStudentGraduated ? t('student.graduatedCannotEdit', 'Học sinh đã tốt nghiệp, không thể chỉnh sửa') : t('common.edit', 'Chỉnh sửa')}
+                title={
+                  isStudentGraduated
+                    ? t(
+                        'student.graduatedCannotEdit',
+                        'Học sinh đã tốt nghiệp, không thể chỉnh sửa',
+                      )
+                    : t('common.edit', 'Chỉnh sửa')
+                }
               >
                 <HugeiconsIcon icon={PencilEdit02Icon} size={15} />
               </Button>
@@ -952,11 +949,13 @@ export function StudentReportPage() {
             'border border-border p-3 text-left rounded-none transition-colors cursor-pointer',
             activeTab === 'health'
               ? 'bg-muted border-foreground/40'
-              : 'bg-card hover:bg-muted/40 shadow-2xs'
+              : 'bg-card hover:bg-muted/40 shadow-2xs',
           )}
         >
           <div className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
-            {t('studentReport.healthSummaryCard', 'Sức khỏe ({{count}} đợt)', { count: healthData.totalChecks })}
+            {t('studentReport.healthSummaryCard', 'Sức khỏe ({{count}} đợt)', {
+              count: healthData.totalChecks,
+            })}
           </div>
           <div className="text-xs font-medium text-foreground mt-1 truncate">
             {healthData.latest ? (
@@ -976,15 +975,22 @@ export function StudentReportPage() {
             'border border-border p-3 text-left rounded-none transition-colors cursor-pointer',
             activeTab === 'attendance'
               ? 'bg-muted border-foreground/40'
-              : 'bg-card hover:bg-muted/40 shadow-2xs'
+              : 'bg-card hover:bg-muted/40 shadow-2xs',
           )}
         >
           <div className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
-            {attendanceData.totalDays > 0 ? t('studentReport.attendanceSummaryCard', 'Chuyên cần ({{rate}}%)', { rate: attendanceData.attendanceRate }) : t('studentReport.noData', 'Chưa có dữ liệu')}
+            {attendanceData.totalDays > 0
+              ? t('studentReport.attendanceSummaryCard', 'Chuyên cần ({{rate}}%)', {
+                  rate: attendanceData.attendanceRate,
+                })
+              : t('studentReport.noData', 'Chưa có dữ liệu')}
           </div>
           <div className="text-xs font-medium text-foreground mt-1 truncate">
             {attendanceData.totalDays > 0
-              ? t('studentReport.attendancePresentCount', '{{present}}/{{total}} buổi có mặt', { present: attendanceData.presentCount, total: attendanceData.totalDays })
+              ? t('studentReport.attendancePresentCount', '{{present}}/{{total}} buổi có mặt', {
+                  present: attendanceData.presentCount,
+                  total: attendanceData.totalDays,
+                })
               : t('studentReport.noData', 'Chưa có dữ liệu')}
           </div>
         </button>
@@ -996,14 +1002,19 @@ export function StudentReportPage() {
             'border border-border p-3 text-left rounded-none transition-colors cursor-pointer',
             activeTab === 'assessments'
               ? 'bg-muted border-foreground/40'
-              : 'bg-card hover:bg-muted/40 shadow-2xs'
+              : 'bg-card hover:bg-muted/40 shadow-2xs',
           )}
         >
           <div className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
-            {t('studentReport.assessmentSummaryCard', 'Đánh giá ({{count}} tiết)', { count: assessmentsData.totalAssessed })}
+            {t('studentReport.assessmentSummaryCard', 'Đánh giá ({{count}} tiết)', {
+              count: assessmentsData.totalAssessed,
+            })}
           </div>
           <div className="text-xs font-medium text-foreground mt-1 truncate">
-            {t('studentReport.assessmentStats', '{{achieved}} Đạt · {{outstanding}} Vượt trội', { achieved: assessmentsData.achievedCount, outstanding: assessmentsData.outstandingCount })}
+            {t('studentReport.assessmentStats', '{{achieved}} Đạt · {{outstanding}} Vượt trội', {
+              achieved: assessmentsData.achievedCount,
+              outstanding: assessmentsData.outstandingCount,
+            })}
           </div>
         </button>
 
@@ -1014,21 +1025,29 @@ export function StudentReportPage() {
             'border border-border p-3 text-left rounded-none transition-colors cursor-pointer',
             activeTab === 'authorizations'
               ? 'bg-muted border-foreground/40'
-              : 'bg-card hover:bg-muted/40 shadow-2xs'
+              : 'bg-card hover:bg-muted/40 shadow-2xs',
           )}
         >
           <div className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
-            {t('studentReport.authSummaryCard', 'Ủy quyền ({{count}} đơn)', { count: authorizationsData.total })}
+            {t('studentReport.authSummaryCard', 'Ủy quyền ({{count}} đơn)', {
+              count: authorizationsData.total,
+            })}
           </div>
           <div className="text-xs font-medium text-foreground mt-1 truncate">
-            {t('studentReport.authApprovedCount', '{{count}} Đã duyệt', { count: authorizationsData.approvedCount })}
-            {authorizationsData.pendingCount > 0 ? t('studentReport.authPendingCount', ' · {{count}} Chờ', { count: authorizationsData.pendingCount }) : ''}
+            {t('studentReport.authApprovedCount', '{{count}} Đã duyệt', {
+              count: authorizationsData.approvedCount,
+            })}
+            {authorizationsData.pendingCount > 0
+              ? t('studentReport.authPendingCount', ' · {{count}} Chờ', {
+                  count: authorizationsData.pendingCount,
+                })
+              : ''}
           </div>
         </button>
       </div>
 
       {/* 3. Underline Tabs Header */}
-      <div className="border-b border-border flex items-center gap-6 text-[13px] overflow-x-auto scrollbar-none">
+      <div className="border-b border-border flex items-center gap-6 text-[13px] overflow-x-auto overflow-y-hidden scrollbar-none">
         <button
           type="button"
           onClick={() => handleTabChange('profile')}
@@ -1036,7 +1055,7 @@ export function StudentReportPage() {
             'py-2.5 font-medium border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap',
             activeTab === 'profile'
               ? 'border-primary text-foreground font-semibold'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
+              : 'border-transparent text-muted-foreground hover:text-foreground',
           )}
         >
           {t('studentReport.tabProfile', 'Hồ sơ lý lịch')}
@@ -1049,7 +1068,7 @@ export function StudentReportPage() {
             'py-2.5 font-medium border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap',
             activeTab === 'health'
               ? 'border-primary text-foreground font-semibold'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
+              : 'border-transparent text-muted-foreground hover:text-foreground',
           )}
         >
           {t('studentReport.tabHealth', 'Theo dõi Sức khỏe')}
@@ -1062,7 +1081,7 @@ export function StudentReportPage() {
             'py-2.5 font-medium border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap',
             activeTab === 'attendance'
               ? 'border-primary text-foreground font-semibold'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
+              : 'border-transparent text-muted-foreground hover:text-foreground',
           )}
         >
           {t('studentReport.tabAttendance', 'Lịch sử Điểm danh')}
@@ -1075,7 +1094,7 @@ export function StudentReportPage() {
             'py-2.5 font-medium border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap',
             activeTab === 'assessments'
               ? 'border-primary text-foreground font-semibold'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
+              : 'border-transparent text-muted-foreground hover:text-foreground',
           )}
         >
           {t('studentReport.tabAssessments', 'Đánh giá Hoạt động')}
@@ -1088,7 +1107,7 @@ export function StudentReportPage() {
             'py-2.5 font-medium border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap',
             activeTab === 'authorizations'
               ? 'border-primary text-foreground font-semibold'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
+              : 'border-transparent text-muted-foreground hover:text-foreground',
           )}
         >
           {t('studentReport.tabAuthorizations', 'Ủy quyền đưa đón')}
@@ -1097,7 +1116,10 @@ export function StudentReportPage() {
 
       {/* 4. Tab 1: Profile Overview (4 Detailed Cards) */}
       {activeTab === 'profile' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start" data-name="Student Overview Grid">
+        <div
+          className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start"
+          data-name="Student Overview Grid"
+        >
           {/* Left Column: Thông tin cá nhân & Sức khỏe */}
           <div className="space-y-6">
             {/* Card 1: Thông tin cá nhân */}
@@ -1113,63 +1135,81 @@ export function StudentReportPage() {
 
               <div className="divide-y divide-border/60">
                 <div className="flex items-center justify-between p-4 h-[52px]">
-                  <span className="text-[14px] text-foreground/80 font-normal">{t('student.code', 'Mã học sinh')}</span>
+                  <span className="text-[14px] text-foreground/80 font-normal">
+                    {t('student.code', 'Mã học sinh')}
+                  </span>
                   <span className="text-[14px] font-mono text-foreground font-medium">
                     {student.studentCode}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between p-4 h-[52px]">
-                  <span className="text-[14px] text-foreground/80 font-normal">{t('student.fullName', 'Họ và tên')}</span>
+                  <span className="text-[14px] text-foreground/80 font-normal">
+                    {t('student.fullName', 'Họ và tên')}
+                  </span>
                   <span className="text-[14px] text-foreground font-medium">
                     {student.fullName}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between p-4 h-[52px]">
-                  <span className="text-[14px] text-foreground/80 font-normal">{t('student.dob', 'Ngày sinh')}</span>
+                  <span className="text-[14px] text-foreground/80 font-normal">
+                    {t('student.dob', 'Ngày sinh')}
+                  </span>
                   <span className="text-[14px] text-foreground font-normal">
                     {student.dob || '—'}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between p-4 h-[52px]">
-                  <span className="text-[14px] text-foreground/80 font-normal">{t('student.gender', 'Giới tính')}</span>
+                  <span className="text-[14px] text-foreground/80 font-normal">
+                    {t('student.gender', 'Giới tính')}
+                  </span>
                   <span className="text-[14px] text-foreground font-medium">
-                    {student.gender || '—'}
+                    {translateGender(student.gender, t)}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between p-4 h-[52px]">
-                  <span className="text-[14px] text-foreground/80 font-normal">{t('student.ethnic', 'Dân tộc')}</span>
+                  <span className="text-[14px] text-foreground/80 font-normal">
+                    {t('student.ethnic', 'Dân tộc')}
+                  </span>
                   <span className="text-[14px] text-foreground font-normal">
                     {student.ethnic || 'Kinh'}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between p-4 h-[52px]">
-                  <span className="text-[14px] text-foreground/80 font-normal">{t('student.nationality', 'Quốc tịch')}</span>
+                  <span className="text-[14px] text-foreground/80 font-normal">
+                    {t('student.nationality', 'Quốc tịch')}
+                  </span>
                   <span className="text-[14px] text-foreground font-normal">
                     {student.nationality || 'Việt Nam'}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between p-4 min-h-[52px]">
-                  <span className="text-[14px] text-foreground/80 font-normal shrink-0 pr-4">{t('student.placeOfBirth', 'Nơi sinh')}</span>
+                  <span className="text-[14px] text-foreground/80 font-normal shrink-0 pr-4">
+                    {t('student.placeOfBirth', 'Nơi sinh')}
+                  </span>
                   <span className="text-[14px] text-foreground font-normal text-right">
                     {student.placeOfBirth || '—'}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between p-4 min-h-[52px]">
-                  <span className="text-[14px] text-foreground/80 font-normal shrink-0 pr-4">{t('student.permanentResidence', 'Thường trú')}</span>
+                  <span className="text-[14px] text-foreground/80 font-normal shrink-0 pr-4">
+                    {t('student.permanentResidence', 'Thường trú')}
+                  </span>
                   <span className="text-[14px] text-foreground font-normal text-right">
                     {student.permanentResidence || '—'}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between p-4 min-h-[52px]">
-                  <span className="text-[14px] text-foreground/80 font-normal shrink-0 pr-4">{t('student.currentResidence', 'Tạm trú')}</span>
+                  <span className="text-[14px] text-foreground/80 font-normal shrink-0 pr-4">
+                    {t('student.currentResidence', 'Tạm trú')}
+                  </span>
                   <span className="text-[14px] text-foreground font-normal text-right">
                     {student.currentResidence || '—'}
                   </span>
@@ -1203,7 +1243,8 @@ export function StudentReportPage() {
                     {t('student.medicalHistory', 'Tiền sử bệnh lý')}
                   </span>
                   <p className="text-[14px] text-foreground mt-1">
-                    {student.medicalNotes || t('student.noMedicalHistory', 'Không ghi nhận bệnh lý đặc biệt.')}
+                    {student.medicalNotes ||
+                      t('student.noMedicalHistory', 'Không ghi nhận bệnh lý đặc biệt.')}
                   </p>
                 </div>
 
@@ -1212,7 +1253,9 @@ export function StudentReportPage() {
                     {t('student.previousSchoolTitle', 'Trường mầm non trước đây')}
                   </span>
                   <p className="text-[14px] text-foreground mt-1">
-                    {student.previousSchool || student.notes || t('student.noPreviousSchool', 'Chưa có thông tin trường cũ.')}
+                    {student.previousSchool ||
+                      student.notes ||
+                      t('student.noPreviousSchool', 'Chưa có thông tin trường cũ.')}
                   </p>
                 </div>
               </div>
@@ -1229,11 +1272,16 @@ export function StudentReportPage() {
                     {t('student.parentsGuardians', 'Phụ huynh & Người giám hộ')}
                   </h2>
                   <p className="text-[12px] text-muted-foreground font-normal">
-                    {t('student.parentsGuardiansSub', 'Thông tin liên lạc khẩn cấp và bảo mật bàn giao trẻ')}
+                    {t(
+                      'student.parentsGuardiansSub',
+                      'Thông tin liên lạc khẩn cấp và bảo mật bàn giao trẻ',
+                    )}
                   </p>
                 </div>
                 <span className="text-[12px] font-medium text-muted-foreground">
-                  {t('student.peopleCount', '{{count}} người', { count: student.parents?.length || 0 })}
+                  {t('student.peopleCount', '{{count}} người', {
+                    count: student.parents?.length || 0,
+                  })}
                 </span>
               </div>
 
@@ -1285,7 +1333,9 @@ export function StudentReportPage() {
 
               <div className="divide-y divide-border/60">
                 <div className="flex items-center justify-between p-4 h-[52px]">
-                  <span className="text-[14px] text-foreground/80 font-normal">{t('student.currentClass', 'Lớp đang học')}</span>
+                  <span className="text-[14px] text-foreground/80 font-normal">
+                    {t('student.currentClass', 'Lớp đang học')}
+                  </span>
                   <span className="text-[14px] text-foreground font-medium">
                     {student.currentClass?.className || (
                       <span className="text-muted-foreground italic font-normal">
@@ -1296,14 +1346,18 @@ export function StudentReportPage() {
                 </div>
 
                 <div className="flex items-center justify-between p-4 h-[52px]">
-                  <span className="text-[14px] text-foreground/80 font-normal">{t('student.classroom', 'Phòng học')}</span>
+                  <span className="text-[14px] text-foreground/80 font-normal">
+                    {t('student.classroom', 'Phòng học')}
+                  </span>
                   <span className="text-[14px] text-foreground font-normal">
                     {student.currentClass?.roomNumber || '—'}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between p-4 h-[52px]">
-                  <span className="text-[14px] text-foreground/80 font-normal">{t('student.schoolYear', 'Năm học')}</span>
+                  <span className="text-[14px] text-foreground/80 font-normal">
+                    {t('student.schoolYear', 'Năm học')}
+                  </span>
                   <span className="text-[14px] text-foreground font-normal">
                     {student.currentClass?.schoolYearName || 'Năm học 2026–2027'}
                   </span>
@@ -1318,29 +1372,34 @@ export function StudentReportPage() {
                     <span className="text-[14px] text-foreground font-normal">
                       {currentClassEnrollment?.enrolledAt
                         ? formatDateDisplay(currentClassEnrollment.enrolledAt)
-                        : (student.joinDate || '—')}
+                        : student.joinDate || '—'}
                     </span>
                   </div>
                 )}
 
                 {/* Ngày rời lớp (nếu có) */}
                 {currentClassId && currentClassEnrollment?.leftAt && (
-                  <div className="flex items-center justify-between p-4 h-[52px]">
-                    <span className="text-[14px] text-foreground/80 font-normal">
+                  <div className="flex items-start justify-between gap-4 p-4">
+                    <span className="text-[14px] text-foreground/80 font-normal whitespace-nowrap shrink-0">
                       {t('student.colClassLeftAt', 'Ngày rời lớp')}
                     </span>
-                    <span
-                      className="text-[14px] text-foreground font-normal"
-                      title={currentClassEnrollment.leaveReason || undefined}
-                    >
-                      {formatDateDisplay(currentClassEnrollment.leftAt)}
-                      {currentClassEnrollment.leaveReason ? ` (${currentClassEnrollment.leaveReason})` : ''}
-                    </span>
+                    <div className="text-right min-w-0">
+                      <span className="text-[14px] text-foreground font-normal block">
+                        {formatDateDisplay(currentClassEnrollment.leftAt)}
+                      </span>
+                      {currentClassEnrollment.leaveReason && (
+                        <p className="text-[12px] text-muted-foreground mt-0.5 leading-relaxed">
+                          {currentClassEnrollment.leaveReason}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 )}
 
                 <div className="flex items-center justify-between p-4 h-[52px]">
-                  <span className="text-[14px] text-foreground/80 font-normal">{t('student.joinDate', 'Ngày nhập học')}</span>
+                  <span className="text-[14px] text-foreground/80 font-normal">
+                    {t('student.joinDate', 'Ngày nhập học')}
+                  </span>
                   <span className="text-[14px] text-foreground font-normal">
                     {student.joinDate || '—'}
                   </span>
@@ -1358,18 +1417,24 @@ export function StudentReportPage() {
           <div className="border border-border bg-card shadow-xs">
             <div className="p-3.5 border-b border-border flex items-center justify-between bg-card">
               <h4 className="text-[13px] font-semibold text-foreground">
-                {t('studentReport.healthHistoryTitle', 'Lịch sử các đợt đo & Khám sức khỏe định kỳ')}
+                {t(
+                  'studentReport.healthHistoryTitle',
+                  'Lịch sử các đợt đo & Khám sức khỏe định kỳ',
+                )}
               </h4>
               <div className="flex items-center gap-3">
                 <span className="text-[11.5px] font-mono text-muted-foreground">
-                  {t('studentReport.healthHistoryCount', '{{count}} đợt đo', { count: healthData.history?.length || 0 })}
+                  {t('studentReport.healthHistoryCount', '{{count}} đợt đo', {
+                    count: healthData.history?.length || 0,
+                  })}
                 </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={async () => {
-                    const targetStudentId = student?.publicId || student?.id || student?.studentCode || effectiveStudentId;
+                <ExcelActionsDropdown
+                  onExport={async () => {
+                    const targetStudentId =
+                      student?.publicId ||
+                      student?.id ||
+                      student?.studentCode ||
+                      effectiveStudentId;
                     if (!targetStudentId) return;
                     try {
                       setIsExportingHealthExcel(true);
@@ -1377,23 +1442,30 @@ export function StudentReportPage() {
                         classId: currentClassId,
                         schoolYearId: selectedYearId,
                       });
-                      const safeName = (student?.fullName || student?.name || 'HocSinh').trim().replace(/\s+/g, '_');
+                      const safeName = (student?.fullName || student?.name || 'HocSinh')
+                        .trim()
+                        .replace(/\s+/g, '_');
                       const filename = `Bao_cao_suc_khoe_${student?.studentCode || student?.code || 'HS'}_${safeName}.xlsx`;
                       downloadBlob(blob, filename);
-                      toast.success(t('studentReport.exportHealthSuccess', 'Xuất dữ liệu sức khỏe thành công!'));
+                      toast.success(
+                        t('studentReport.exportHealthSuccess', 'Xuất dữ liệu sức khỏe thành công!'),
+                      );
                     } catch (err) {
                       console.error('Failed to export student health excel:', err);
-                      toast.error(t('studentReport.exportHealthError', 'Không thể xuất dữ liệu sức khỏe. Vui lòng thử lại.'));
+                      toast.error(
+                        t(
+                          'studentReport.exportHealthError',
+                          'Không thể xuất dữ liệu sức khỏe. Vui lòng thử lại.',
+                        ),
+                      );
                     } finally {
                       setIsExportingHealthExcel(false);
                     }
                   }}
-                  disabled={isExportingHealthExcel}
-                  className="h-7 px-2.5 text-[12px] rounded-none border border-border flex items-center gap-1.5 cursor-pointer hover:bg-muted/60"
-                >
-                  <HugeiconsIcon icon={File02Icon} size={14} className="text-emerald-600" />
-                  <span>{isExportingHealthExcel ? t('common.exporting', 'Đang xuất...') : t('studentReport.exportHealthBtn', 'Xuất dữ liệu sức khỏe (.xlsx)')}</span>
-                </Button>
+                  showImport={false}
+                  isExporting={isExportingHealthExcel}
+                  exportLabel={t('studentReport.exportHealthBtn', 'Xuất dữ liệu sức khỏe (.xlsx)')}
+                />
               </div>
             </div>
             <div className="overflow-x-auto">
@@ -1402,12 +1474,24 @@ export function StudentReportPage() {
                   <tr>
                     <th className="px-4 py-2.5">{t('studentReport.colRoundName', 'Đợt đo')}</th>
                     <th className="px-4 py-2.5">{t('studentReport.colCheckDate', 'Ngày đo')}</th>
-                    <th className="px-4 py-2.5 text-right">{t('studentReport.colHeight', 'Chiều cao')}</th>
-                    <th className="px-4 py-2.5 text-right">{t('studentReport.colWeight', 'Cân nặng')}</th>
-                    <th className="px-4 py-2.5">{t('studentReport.colHeightForAge', 'Chiều cao / Tuổi')}</th>
-                    <th className="px-4 py-2.5">{t('studentReport.colWeightForAge', 'Cân nặng / Thể trạng')}</th>
-                    <th className="px-4 py-2.5">{t('studentReport.colMedicalNotes', 'Ghi chú y tế')}</th>
-                    <th className="px-4 py-2.5">{t('studentReport.colRecordedBy', 'Người ghi nhận')}</th>
+                    <th className="px-4 py-2.5 text-right">
+                      {t('studentReport.colHeight', 'Chiều cao')}
+                    </th>
+                    <th className="px-4 py-2.5 text-right">
+                      {t('studentReport.colWeight', 'Cân nặng')}
+                    </th>
+                    <th className="px-4 py-2.5">
+                      {t('studentReport.colHeightForAge', 'Chiều cao / Tuổi')}
+                    </th>
+                    <th className="px-4 py-2.5">
+                      {t('studentReport.colWeightForAge', 'Cân nặng / Thể trạng')}
+                    </th>
+                    <th className="px-4 py-2.5">
+                      {t('studentReport.colMedicalNotes', 'Ghi chú y tế')}
+                    </th>
+                    <th className="px-4 py-2.5">
+                      {t('studentReport.colRecordedBy', 'Người ghi nhận')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -1420,11 +1504,14 @@ export function StudentReportPage() {
                   ) : healthData.history.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="py-8 text-center text-muted-foreground">
-                        {t('studentReport.noHealthData', 'Chưa có dữ liệu đo sức khỏe cho học sinh này.')}
+                        {t(
+                          'studentReport.noHealthData',
+                          'Chưa có dữ liệu đo sức khỏe cho học sinh này.',
+                        )}
                       </td>
                     </tr>
                   ) : (
-                    healthData.history.map((record) => {
+                    paginatedHealth.items.map((record) => {
                       const { heightEvaluation, weightEvaluation } = evaluateChildGrowth({
                         heightZ: record.zscoreHeight ?? record.heightZscore,
                         weightZ: record.zscoreWeight ?? record.weightZscore,
@@ -1437,7 +1524,12 @@ export function StudentReportPage() {
                           key={record.id}
                           onMouseEnter={() => setHoveredHealthId(record.id)}
                           onMouseLeave={() => setHoveredHealthId(null)}
-                          className={cn('transition-colors cursor-pointer', hoveredHealthId === record.id ? 'bg-primary/5 dark:bg-primary/10' : 'hover:bg-muted/30')}
+                          className={cn(
+                            'transition-colors cursor-pointer',
+                            hoveredHealthId === record.id
+                              ? 'bg-primary/5 dark:bg-primary/10'
+                              : 'hover:bg-muted/30',
+                          )}
                         >
                           <td className="px-4 py-2.5 font-semibold text-foreground">
                             {record.roundName}
@@ -1452,17 +1544,31 @@ export function StudentReportPage() {
                             {record.weight} kg
                           </td>
                           <td className="px-4 py-2.5 whitespace-nowrap">
-                            <span className={cn('inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-none border', heightEvaluation.badgeClass)}>
+                            <span
+                              className={cn(
+                                'inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-none border',
+                                heightEvaluation.badgeClass,
+                              )}
+                            >
                               {heightEvaluation.label}
                             </span>
                           </td>
                           <td className="px-4 py-2.5 whitespace-nowrap">
-                            <span className={cn('inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-none border', weightEvaluation.badgeClass)}>
+                            <span
+                              className={cn(
+                                'inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-none border',
+                                weightEvaluation.badgeClass,
+                              )}
+                            >
                               {weightEvaluation.label}
                             </span>
                           </td>
                           <td className="max-w-xs px-4 py-2.5 text-muted-foreground">
-                            {record.notes || t('studentReport.defaultNormalHealth', 'Bình thường, thể trạng ổn định')}
+                            {record.notes ||
+                              t(
+                                'studentReport.defaultNormalHealth',
+                                'Bình thường, thể trạng ổn định',
+                              )}
                           </td>
                           <td className="px-4 py-2.5 text-foreground font-medium">
                             {formatRecordedBy(record.recordedBy)}
@@ -1475,184 +1581,258 @@ export function StudentReportPage() {
               </table>
             </div>
           </div>
+          {!isReportLoading && healthData.history.length > 0 && (
+            <TablePagination
+              currentPage={paginatedHealth.safePage}
+              totalItems={healthData.history.length}
+              onPageChange={setHealthPage}
+              itemLabel={t('studentReport.healthRecordsLabel', 'đợt đo')}
+              className="pt-1 pb-2"
+            />
+          )}
 
           {/* WHO Growth Charts (Below Table) */}
-          <WhoGrowthCharts student={student} healthData={healthData} highlightedId={hoveredHealthId} />
+          <WhoGrowthCharts
+            student={student}
+            healthData={healthData}
+            highlightedId={hoveredHealthId}
+          />
         </div>
       )}
 
       {/* 6. Tab 3: Attendance History Table */}
       {activeTab === 'attendance' && (
-        <div className="border border-border bg-card">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground uppercase text-[11px] tracking-wider">
-                <tr>
-                  <th className="px-4 py-2.5">{t('studentReport.colDate', 'Ngày')}</th>
-                  <th className="px-4 py-2.5">{t('studentReport.colDayOfWeek', 'Thứ')}</th>
-                  <th className="px-4 py-2.5">{t('studentReport.colLoggedClass', 'Lớp ghi nhận')}</th>
-                  <th className="px-4 py-2.5">{t('studentReport.colAttendanceStatus', 'Trạng thái')}</th>
-                  <th className="px-4 py-2.5">{t('studentReport.colCheckinTime', 'Giờ đón')}</th>
-                  <th className="px-4 py-2.5">{t('studentReport.colCheckoutTime', 'Giờ về')}</th>
-                  <th className="px-4 py-2.5">{t('studentReport.colPickupPerson', 'Người đón trẻ')}</th>
-                  <th className="px-4 py-2.5">{t('studentReport.colAttendanceNotes', 'Ghi chú & Lý do')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {isReportLoading ? (
+        <div className="flex flex-col gap-3">
+          <AttendanceFilterBar
+            totalCount={filteredAttendanceHistory.length}
+            filters={attendanceFilters}
+            onChange={(next) => {
+              setAttendanceFilters(next);
+              setAttendancePage(1);
+            }}
+            onReset={() => {
+              setAttendanceFilters(DEFAULT_ATTENDANCE_FILTERS);
+              setAttendancePage(1);
+            }}
+          />
+          <div className="border border-border bg-card rounded-none overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground uppercase text-[11px] tracking-wider">
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-muted-foreground">
-                      {t('studentReport.loadingAttendance', 'Đang tải lịch sử điểm danh...')}
-                    </td>
+                    <th className="px-4 py-2.5">{t('studentReport.colDate', 'Ngày')}</th>
+                    <th className="px-4 py-2.5">{t('studentReport.colDayOfWeek', 'Thứ')}</th>
+                    <th className="px-4 py-2.5">
+                      {t('studentReport.colLoggedClass', 'Lớp ghi nhận')}
+                    </th>
+                    <th className="px-4 py-2.5">
+                      {t('studentReport.colAttendanceStatus', 'Trạng thái')}
+                    </th>
+                    <th className="px-4 py-2.5">{t('studentReport.colCheckinTime', 'Giờ đón')}</th>
+                    <th className="px-4 py-2.5">{t('studentReport.colCheckoutTime', 'Giờ về')}</th>
+                    <th className="px-4 py-2.5">
+                      {t('studentReport.colPickupPerson', 'Người đón trẻ')}
+                    </th>
+                    <th className="px-4 py-2.5">
+                      {t('studentReport.colAttendanceNotes', 'Ghi chú & Lý do')}
+                    </th>
                   </tr>
-                ) : attendanceData.history.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-8 text-center text-muted-foreground">
-                      {t('studentReport.noAttendanceData', 'Không tìm thấy bản ghi điểm danh nào.')}
-                    </td>
-                  </tr>
-                ) : (
-                  attendanceData.history.map((att) => {
-                    let statusBadge = (
-                      <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-blue-100 dark:bg-blue-950/60 text-[#1447e6] dark:text-blue-400 border border-blue-200 dark:border-blue-800/50">
-                        {t('studentReport.statusPresent', 'Có mặt')}
-                      </span>
-                    );
-                    if (att.status === 'EXCUSED_ABSENCE') {
-                      statusBadge = (
-                        <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
-                          {t('studentReport.statusExcused', 'Nghỉ có phép')}
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {isReportLoading ? (
+                    <tr>
+                      <td colSpan={8} className="py-8 text-center text-muted-foreground">
+                        {t('studentReport.loadingAttendance', 'Đang tải lịch sử điểm danh...')}
+                      </td>
+                    </tr>
+                  ) : filteredAttendanceHistory.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="py-8 text-center text-muted-foreground">
+                        {t(
+                          'studentReport.noAttendanceData',
+                          'Không tìm thấy bản ghi điểm danh nào.',
+                        )}
+                      </td>
+                    </tr>
+                  ) : (
+                    paginatedAttendance.items.map((att) => {
+                      let statusBadge = (
+                        <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-blue-100 dark:bg-blue-950/60 text-[#1447e6] dark:text-blue-400 border border-blue-200 dark:border-blue-800/50">
+                          {t('studentReport.statusPresent', 'Có mặt')}
                         </span>
                       );
-                    } else if (att.status === 'UNEXCUSED_ABSENCE') {
-                      statusBadge = (
-                        <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50">
-                          {t('studentReport.statusUnexcused', 'Nghỉ không phép')}
-                        </span>
-                      );
-                    }
+                      if (att.status === 'EXCUSED_ABSENCE') {
+                        statusBadge = (
+                          <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
+                            {t('studentReport.statusExcused', 'Nghỉ có phép')}
+                          </span>
+                        );
+                      } else if (att.status === 'UNEXCUSED_ABSENCE') {
+                        statusBadge = (
+                          <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50">
+                            {t('studentReport.statusUnexcused', 'Nghỉ không phép')}
+                          </span>
+                        );
+                      }
 
-                    return (
-                      <tr key={att.id} className="transition-colors hover:bg-muted/30">
-                        <td className="px-4 py-2.5 font-mono text-foreground font-medium">
-                          {att.dateFormatted}
-                        </td>
-                        <td className="px-4 py-2.5 text-muted-foreground">
-                          {att.dayName}
-                        </td>
-                        <td className="px-4 py-2.5 text-foreground font-medium">
-                          {att.className || '—'}
-                        </td>
-                        <td className="px-4 py-2.5">{statusBadge}</td>
-                        <td className="px-4 py-2.5 font-mono text-muted-foreground">
-                          {att.checkInTime || '—'}
-                        </td>
-                        <td className="px-4 py-2.5 font-mono text-muted-foreground">
-                          {att.checkOutTime || '—'}
-                        </td>
-                        <td className="px-4 py-2.5 text-foreground">
-                          {att.pickupPerson ? (
-                            <span>
-                              {att.pickupPerson}
-                              {att.pickupRelationship && (
-                                <span className="text-muted-foreground ml-1">
-                                  ({att.pickupRelationship})
-                                </span>
-                              )}
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </td>
-                        <td className="max-w-xs px-4 py-2.5 text-muted-foreground">
-                          {att.notes || att.pickupNote || '—'}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
+                      return (
+                        <tr key={att.id} className="transition-colors hover:bg-muted/30">
+                          <td className="px-4 py-2.5 font-mono text-foreground font-medium">
+                            {att.dateFormatted}
+                          </td>
+                          <td className="px-4 py-2.5 text-muted-foreground">{att.dayName}</td>
+                          <td className="px-4 py-2.5 text-foreground font-medium">
+                            {att.className || '—'}
+                          </td>
+                          <td className="px-4 py-2.5">{statusBadge}</td>
+                          <td className="px-4 py-2.5 font-mono text-muted-foreground">
+                            {att.checkInTime || '—'}
+                          </td>
+                          <td className="px-4 py-2.5 font-mono text-muted-foreground">
+                            {att.checkOutTime || '—'}
+                          </td>
+                          <td className="px-4 py-2.5 text-foreground">
+                            {att.pickupPerson ? (
+                              <span>
+                                {att.pickupPerson}
+                                {att.pickupRelationship && (
+                                  <span className="text-muted-foreground ml-1">
+                                    ({att.pickupRelationship})
+                                  </span>
+                                )}
+                              </span>
+                            ) : (
+                              <span className="text-muted-foreground">—</span>
+                            )}
+                          </td>
+                          <td className="max-w-xs px-4 py-2.5 text-muted-foreground">
+                            {att.notes || att.pickupNote || '—'}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
+          {!isReportLoading && filteredAttendanceHistory.length > 0 && (
+            <TablePagination
+              currentPage={paginatedAttendance.safePage}
+              totalItems={filteredAttendanceHistory.length}
+              onPageChange={setAttendancePage}
+              itemLabel={t('studentReport.attendanceRecordsLabel', 'buổi')}
+            />
+          )}
         </div>
       )}
 
       {/* 7. Tab 4: Daily Assessments Table */}
       {activeTab === 'assessments' && (
-        <div className="border border-border bg-card">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground uppercase text-[11px] tracking-wider">
-                <tr>
-                  <th className="px-4 py-2.5">{t('studentReport.colDate', 'Ngày')}</th>
-                  <th className="px-4 py-2.5">{t('studentReport.colTimeSlot', 'Khung giờ')}</th>
-                  <th className="px-4 py-2.5">{t('studentReport.colEducationActivity', 'Hoạt động giáo dục')}</th>
-                  <th className="px-4 py-2.5">{t('studentReport.colResult', 'Kết quả')}</th>
-                  <th className="px-4 py-2.5">{t('studentReport.colTeacherFeedback', 'Nhận xét của giáo viên')}</th>
-                  <th className="px-4 py-2.5">{t('studentReport.colTeacher', 'Giáo viên')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {isReportLoading ? (
+        <div className="flex flex-col gap-3">
+          <AssessmentFilterBar
+            totalCount={filteredAssessmentsHistory.length}
+            filters={assessmentFilters}
+            routineSlots={assessmentRoutineSlots}
+            onChange={(next) => {
+              setAssessmentFilters(next);
+              setAssessmentPage(1);
+            }}
+            onReset={() => {
+              setAssessmentFilters(DEFAULT_ASSESSMENT_FILTERS);
+              setAssessmentPage(1);
+            }}
+          />
+          <div className="border border-border bg-card rounded-none overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground uppercase text-[11px] tracking-wider">
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-muted-foreground">
-                      {t('studentReport.loadingAssessments', 'Đang tải đánh giá hoạt động...')}
-                    </td>
+                    <th className="px-4 py-2.5">{t('studentReport.colDate', 'Ngày')}</th>
+                    <th className="px-4 py-2.5">{t('studentReport.colTimeSlot', 'Khung giờ')}</th>
+                    <th className="px-4 py-2.5">
+                      {t('studentReport.colEducationActivity', 'Hoạt động giáo dục')}
+                    </th>
+                    <th className="px-4 py-2.5">{t('studentReport.colResult', 'Kết quả')}</th>
+                    <th className="px-4 py-2.5">
+                      {t('studentReport.colTeacherFeedback', 'Nhận xét của giáo viên')}
+                    </th>
+                    <th className="px-4 py-2.5">{t('studentReport.colTeacher', 'Giáo viên')}</th>
                   </tr>
-                ) : assessmentsData.history.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-8 text-center text-muted-foreground">
-                      {t('studentReport.noAssessmentsData', 'Không tìm thấy hoạt động đánh giá nào phù hợp.')}
-                    </td>
-                  </tr>
-                ) : (
-                  assessmentsData.history.map((ass) => {
-                    let statusBadge = (
-                      <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-blue-100 dark:bg-blue-950/60 text-[#1447e6] dark:text-blue-400 border border-blue-200 dark:border-blue-800/50">
-                        {t('studentReport.resultAchieved', 'Đạt yêu cầu')}
-                      </span>
-                    );
-                    if (ass.status === 'OUTSTANDING') {
-                      statusBadge = (
-                        <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-800/50 font-semibold">
-                          {t('studentReport.resultOutstanding', 'Vượt trội ★')}
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {isReportLoading ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                        {t('studentReport.loadingAssessments', 'Đang tải đánh giá hoạt động...')}
+                      </td>
+                    </tr>
+                  ) : filteredAssessmentsHistory.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                        {t(
+                          'studentReport.noAssessmentsData',
+                          'Không tìm thấy hoạt động đánh giá nào phù hợp.',
+                        )}
+                      </td>
+                    </tr>
+                  ) : (
+                    paginatedAssessments.items.map((ass) => {
+                      let statusBadge = (
+                        <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-blue-100 dark:bg-blue-950/60 text-[#1447e6] dark:text-blue-400 border border-blue-200 dark:border-blue-800/50">
+                          {t('studentReport.resultAchieved', 'Đạt yêu cầu')}
                         </span>
                       );
-                    } else if (ass.status === 'NOT_ACHIEVED') {
-                      statusBadge = (
-                        <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50">
-                          {t('studentReport.resultNeedsPractice', 'Cần rèn luyện')}
-                        </span>
-                      );
-                    }
-
-                    return (
-                      <tr key={ass.id} className="transition-colors hover:bg-muted/30">
-                        <td className="px-4 py-2.5 font-mono text-muted-foreground whitespace-nowrap">
-                          {ass.dateFormatted}
-                        </td>
-                        <td className="px-4 py-2.5 whitespace-nowrap">
-                          <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-none bg-muted text-foreground border border-border">
-                            {ass.routineSlotLabel}
+                      if (ass.status === 'OUTSTANDING') {
+                        statusBadge = (
+                          <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-800/50 font-semibold">
+                            {t('studentReport.resultOutstanding', 'Vượt trội')}
                           </span>
-                        </td>
-                        <td className="px-4 py-2.5 font-medium text-foreground max-w-[240px]">
-                          {ass.activityTitle}
-                        </td>
-                        <td className="px-4 py-2.5 whitespace-nowrap">{statusBadge}</td>
-                        <td className="max-w-[260px] px-4 py-2.5 text-foreground">
-                          {ass.notes || '—'}
-                        </td>
-                        <td className="px-4 py-2.5 text-muted-foreground whitespace-nowrap">
-                          {ass.evaluatorName || t('studentReport.colTeacher', 'Giáo viên')}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
+                        );
+                      } else if (ass.status === 'NOT_ACHIEVED') {
+                        statusBadge = (
+                          <span className="inline-flex items-center px-2 py-0.5 text-[11.5px] font-medium rounded-none bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50">
+                            {t('studentReport.resultNeedsPractice', 'Cần rèn luyện')}
+                          </span>
+                        );
+                      }
+
+                      return (
+                        <tr key={ass.id} className="transition-colors hover:bg-muted/30">
+                          <td className="px-4 py-2.5 font-mono text-muted-foreground whitespace-nowrap">
+                            {ass.dateFormatted}
+                          </td>
+                          <td className="px-4 py-2.5 whitespace-nowrap">
+                            <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-none bg-muted text-foreground border border-border">
+                              {ass.routineSlotLabel}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2.5 font-medium text-foreground max-w-[240px]">
+                            {ass.activityTitle}
+                          </td>
+                          <td className="px-4 py-2.5 whitespace-nowrap">{statusBadge}</td>
+                          <td className="max-w-[260px] px-4 py-2.5 text-foreground">
+                            {ass.notes || '—'}
+                          </td>
+                          <td className="px-4 py-2.5 text-muted-foreground whitespace-nowrap">
+                            {ass.evaluatorName || t('studentReport.colTeacher', 'Giáo viên')}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
+          {!isReportLoading && filteredAssessmentsHistory.length > 0 && (
+            <TablePagination
+              currentPage={paginatedAssessments.safePage}
+              totalItems={filteredAssessmentsHistory.length}
+              onPageChange={setAssessmentPage}
+              itemLabel={t('studentReport.assessmentRecordsLabel', 'tiết')}
+            />
+          )}
         </div>
       )}
 
@@ -1663,12 +1843,18 @@ export function StudentReportPage() {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground uppercase text-[11px] tracking-wider">
                 <tr>
-                  <th className="px-4 py-2.5">{t('studentReport.colAuthorizedPerson', 'Người được ủy quyền')}</th>
+                  <th className="px-4 py-2.5">
+                    {t('studentReport.colAuthorizedPerson', 'Người được ủy quyền')}
+                  </th>
                   <th className="px-4 py-2.5">{t('studentReport.colRelationship', 'Quan hệ')}</th>
                   <th className="px-4 py-2.5">{t('studentReport.colPhone', 'Số điện thoại')}</th>
-                  <th className="px-4 py-2.5">{t('studentReport.colValidityPeriod', 'Thời gian hiệu lực')}</th>
+                  <th className="px-4 py-2.5">
+                    {t('studentReport.colValidityPeriod', 'Thời gian hiệu lực')}
+                  </th>
                   <th className="px-4 py-2.5">{t('studentReport.colAuthStatus', 'Trạng thái')}</th>
-                  <th className="px-4 py-2.5">{t('studentReport.colAuthNotes', 'Dặn dò / Ghi chú')}</th>
+                  <th className="px-4 py-2.5">
+                    {t('studentReport.colAuthNotes', 'Dặn dò / Ghi chú')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -1681,9 +1867,16 @@ export function StudentReportPage() {
                 ) : authorizationsData.history.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-muted-foreground">
-                      {t('studentReport.noAuthDataInSemester', 'Không có yêu cầu ủy quyền đưa đón nào của học sinh này trong {{semester}}.', {
-                        semester: selectedSemester === 'SEMESTER_1' ? t('studentReport.semester1', 'Học kỳ 1') : t('studentReport.semester2', 'Học kỳ 2'),
-                      })}
+                      {t(
+                        'studentReport.noAuthDataInSemester',
+                        'Không có yêu cầu ủy quyền đưa đón nào của học sinh này trong {{semester}}.',
+                        {
+                          semester:
+                            selectedSemester === 'SEMESTER_1'
+                              ? t('studentReport.semester1', 'Học kỳ 1')
+                              : t('studentReport.semester2', 'Học kỳ 2'),
+                        },
+                      )}
                     </td>
                   </tr>
                 ) : (
@@ -1701,7 +1894,11 @@ export function StudentReportPage() {
                                 title: `${t('studentReport.defaultAuthPhotoTitle', 'Ảnh người được ủy quyền')}: ${auth.pickupPersonName}`,
                               })
                             }
-                            title={auth.photoUrl ? t('studentReport.viewPhotoZoom', 'Bấm để phóng to ảnh') : undefined}
+                            title={
+                              auth.photoUrl
+                                ? t('studentReport.viewPhotoZoom', 'Bấm để phóng to ảnh')
+                                : undefined
+                            }
                           >
                             <img
                               src={
@@ -1770,7 +1967,10 @@ export function StudentReportPage() {
                       {/* Dặn dò / Ghi chú */}
                       <td className="px-4 py-3 max-w-[240px]">
                         {auth.note ? (
-                          <p className="text-[12px] text-muted-foreground line-clamp-2" title={auth.note}>
+                          <p
+                            className="text-[12px] text-muted-foreground line-clamp-2"
+                            title={auth.note}
+                          >
                             {auth.note}
                           </p>
                         ) : (
@@ -1798,7 +1998,8 @@ export function StudentReportPage() {
           >
             <div className="flex items-center justify-between border-b border-border pb-2">
               <span className="text-[13px] font-semibold text-foreground truncate">
-                {previewPhoto.title || t('studentReport.defaultAuthPhotoTitle', 'Ảnh chân dung người được ủy quyền')}
+                {previewPhoto.title ||
+                  t('studentReport.defaultAuthPhotoTitle', 'Ảnh chân dung người được ủy quyền')}
               </span>
               <button
                 type="button"
@@ -1809,11 +2010,7 @@ export function StudentReportPage() {
               </button>
             </div>
             <div className="w-full aspect-square max-h-[300px] overflow-hidden bg-background border border-border flex items-center justify-center">
-              <img
-                src={previewPhoto.url}
-                alt=""
-                className="w-full h-full object-contain"
-              />
+              <img src={previewPhoto.url} alt="" className="w-full h-full object-contain" />
             </div>
           </div>
         </div>
@@ -1830,12 +2027,15 @@ export function StudentReportPage() {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                <GraduationCap className="size-4.5 text-foreground shrink-0" />
+            <div className="flex items-start justify-between border-b border-border pb-3">
+              <div>
                 <h3 className="text-[15px] font-semibold text-foreground tracking-tight">
-                  {t('studentReport.modalCompleteTitle', 'Hoàn thành chương trình lớp học')}
+                  {t('studentReport.modalCompleteTitle', 'Hoàn thành chương trình')}
                 </h3>
+                <p className="text-[12px] text-muted-foreground mt-0.5">
+                  {student.fullName} ({student.studentCode}) ·{' '}
+                  {reportData?.classInfo?.name || student?.currentClass?.className || ''}
+                </p>
               </div>
               <button
                 type="button"
@@ -1847,74 +2047,88 @@ export function StudentReportPage() {
               </button>
             </div>
 
-            {/* Student Summary */}
-            <div className="text-[13px] text-muted-foreground leading-normal">
-              {t(
-                'studentReport.modalCompleteConfirm',
-                'Xác nhận hoàn thành năm học cho học sinh {{name}} ({{code}}) tại lớp {{className}}.',
-                {
-                  name: student.fullName,
-                  code: student.studentCode,
-                  className: reportData?.classInfo?.name || student?.currentClass?.className || 'này',
-                }
-              )}
-            </div>
-
             {/* Clean Evaluation Checklist */}
             <div className="border border-border divide-y divide-border text-[13px]">
               <div className="flex items-center justify-between px-3.5 py-2.5">
-                <span className="text-foreground">{t('studentReport.sem1Evaluation', 'Đánh giá Học kỳ 1')}</span>
-                <span className={cn('text-[12px] font-mono', eligibility.hasSem1 ? 'text-foreground font-medium' : 'text-muted-foreground')}>
-                  {eligibility.hasSem1 ? t('studentReport.completed', 'Đã hoàn thành') : t('studentReport.notEvaluated', 'Chưa đánh giá')}
+                <span className="text-foreground">
+                  {t('studentReport.sem1Evaluation', 'Học kỳ 1')}
+                </span>
+                <span
+                  className={cn(
+                    'text-[12px]',
+                    eligibility.hasSem1
+                      ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                      : 'text-muted-foreground',
+                  )}
+                >
+                  {eligibility.hasSem1
+                    ? t('studentReport.completed', 'Đã hoàn thành')
+                    : t('studentReport.notEvaluated', 'Chưa đánh giá')}
                 </span>
               </div>
 
               <div className="flex items-center justify-between px-3.5 py-2.5">
-                <span className="text-foreground">{t('studentReport.sem2Evaluation', 'Đánh giá Học kỳ 2')}</span>
-                <span className={cn('text-[12px] font-mono', eligibility.hasSem2 ? 'text-foreground' : 'text-muted-foreground')}>
-                  {eligibility.hasSem2 ? t('studentReport.completed', 'Đã hoàn thành') : t('studentReport.notEvaluated', 'Chưa đánh giá')}
+                <span className="text-foreground">
+                  {t('studentReport.sem2Evaluation', 'Học kỳ 2')}
+                </span>
+                <span
+                  className={cn(
+                    'text-[12px]',
+                    eligibility.hasSem2
+                      ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                      : 'text-muted-foreground',
+                  )}
+                >
+                  {eligibility.hasSem2
+                    ? t('studentReport.completed', 'Đã hoàn thành')
+                    : t('studentReport.notEvaluated', 'Chưa đánh giá')}
                 </span>
               </div>
 
               <div className="flex items-center justify-between px-3.5 py-2.5">
-                <span className="text-foreground">{t('studentReport.monthlyEvaluation', 'Đánh giá các tháng')}</span>
+                <span className="text-foreground">
+                  {t('studentReport.monthlyEvaluation', 'Đánh giá tháng')}
+                </span>
                 <span
                   className={cn(
                     'text-[12px] font-mono',
-                    eligibility.missingMonths?.length === 0 ? 'text-foreground font-medium' : 'text-muted-foreground'
+                    eligibility.missingMonths?.length === 0
+                      ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                      : 'text-foreground',
                   )}
                 >
                   {t('studentReport.evaluatedMonths', '{{count}}/{{total}} tháng', {
                     count: eligibility.evaluatedMonthsCount,
                     total: eligibility.totalRequiredMonths,
                   })}
-                  {eligibility.missingMonths?.length > 0
-                    ? t('studentReport.missingMonthsCount', ' (thiếu {{count}} tháng)', {
-                        count: eligibility.missingMonths.length,
-                      })
-                    : ''}
                 </span>
               </div>
 
               {eligibility.missingMonths?.length > 0 && (
-                <div className="px-3.5 py-2 text-[11.5px] text-muted-foreground bg-muted/20 leading-relaxed">
-                  <span className="font-medium text-foreground">{t('studentReport.missingMonthsLabel', 'Tháng chưa đánh giá: ')}</span>
-                  {eligibility.missingMonths.map((m) => `T${m.month}/${m.year}`).join(', ')}
+                <div className="px-3.5 py-2.5 text-[12px] text-muted-foreground bg-muted/15 leading-relaxed">
+                  <span className="font-medium text-foreground">Các tháng chưa đánh giá: </span>
+                  {eligibility.missingMonths.map((m) => `Tháng ${m.month}/${m.year}`).join(', ')}
                 </div>
               )}
             </div>
 
             {/* Minimalist Notice */}
-            <div className="text-[12px] text-muted-foreground space-y-1 pt-1 leading-normal">
-              {!eligibility.isEligible && (
-                <p>{t('studentReport.completeRequirementNotice', '• Cần hoàn thành đủ 2 kỳ đánh giá và toàn bộ các tháng trước khi xác nhận.')}</p>
-              )}
-              <p>
-                • {isClassLopLa
-                  ? t('studentReport.completeLaNotice', 'Đối với lớp Lá: Học sinh sẽ được ghi nhận tốt nghiệp ra trường.')
-                  : t('studentReport.completeOtherNotice', 'Trạng thái học sinh tại trường vẫn giữ nguyên để tiếp tục xếp lớp năm học mới.')}
-              </p>
-            </div>
+            <p className="text-[12px] text-muted-foreground leading-normal">
+              {!eligibility.isEligible
+                ? t(
+                    'studentReport.completeRequirementNotice',
+                    'Cần hoàn thành đủ 2 học kỳ và tất cả các tháng trước khi xác nhận.',
+                  )
+                : isClassLopLa
+                  ? t(
+                      'studentReport.completeLaNotice',
+                      'Học sinh lớp Lá sẽ được ghi nhận tốt nghiệp ra trường.',
+                    )
+                  : t(
+                      'studentReport.completeOtherNotice',
+                      'Học sinh giữ nguyên trạng thái để tiếp tục xếp lớp năm học mới.',
+                    )}
+            </p>
 
             {/* Footer */}
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
@@ -1933,7 +2147,9 @@ export function StudentReportPage() {
                 onClick={handleConfirmGraduation}
                 className="h-8 px-4 text-[12px] rounded-none bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                {isGraduating ? t('studentReport.processing', 'Đang xử lý...') : t('studentReport.btnConfirmComplete', 'Xác nhận hoàn thành')}
+                {isGraduating
+                  ? t('studentReport.processing', 'Đang xử lý...')
+                  : t('studentReport.btnConfirmComplete', 'Xác nhận')}
               </Button>
             </div>
           </div>

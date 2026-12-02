@@ -18,6 +18,7 @@ import { DeleteStudentDialog } from './components/DeleteStudentDialog';
 import { uploadApi } from '@/shared/api/upload.api';
 import { NotFoundPage } from '@/features/error';
 import { cn } from '@/shared/lib/utils';
+import { translateGender } from '@/shared/lib/i18n';
 
 function formatDateDisplay(val) {
   if (!val) return '—';
@@ -77,7 +78,6 @@ function formatEnrollmentStatus(status, t) {
       return status;
   }
 }
-
 
 export function StudentOverviewPage() {
   const { id } = useParams();
@@ -237,7 +237,11 @@ export function StudentOverviewPage() {
       }
     } catch (err) {
       console.error('Avatar upload failed:', err);
-      toast.error(err.response?.data?.message || err.message || t('teacher.avatarUploadFailed', 'Tải ảnh thất bại'));
+      toast.error(
+        err.response?.data?.message ||
+          err.message ||
+          t('teacher.avatarUploadFailed', 'Tải ảnh thất bại'),
+      );
     } finally {
       setIsUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -248,7 +252,9 @@ export function StudentOverviewPage() {
     e.stopPropagation();
     try {
       await updateStudent(student.id, { avatar: '' });
-      toast.info(t('student.avatarResetNotice', 'Đã đặt lại linh vật mặc định (DiceBear Critters)'));
+      toast.info(
+        t('student.avatarResetNotice', 'Đã đặt lại linh vật mặc định (DiceBear Critters)'),
+      );
       reloadDetail();
     } catch (err) {
       console.error('Reset avatar failed:', err);
@@ -286,7 +292,11 @@ export function StudentOverviewPage() {
             />
             {isUploadingAvatar ? (
               <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white">
-                <HugeiconsIcon icon={ArrowReloadHorizontalIcon} size={18} className="animate-spin" />
+                <HugeiconsIcon
+                  icon={ArrowReloadHorizontalIcon}
+                  size={18}
+                  className="animate-spin"
+                />
               </div>
             ) : student.status !== 'graduated' ? (
               <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-1">
@@ -320,9 +330,14 @@ export function StudentOverviewPage() {
               {getStatusBadge(student.status)}
             </div>
             <p className="text-[13px] text-muted-foreground font-normal truncate">
-              {student.studentCode ? `${t('student.studentCodePrefix', 'Mã HS')}: ${student.studentCode}` : ''}
-              {student.currentClass ? ` · ${student.currentClass.className}` : ` · ${t('student.notAssigned', 'Chưa phân lớp')}`}
-              {student.primaryParent && ` · ${t('student.parentLabel', 'Phụ huynh')}: ${student.primaryParent.fullName} (${student.primaryParent.phone})`}
+              {student.studentCode
+                ? `${t('student.studentCodePrefix', 'Mã HS')}: ${student.studentCode}`
+                : ''}
+              {student.currentClass
+                ? ` · ${student.currentClass.className}`
+                : ` · ${t('student.notAssigned', 'Chưa phân lớp')}`}
+              {student.primaryParent &&
+                ` · ${t('student.parentLabel', 'Phụ huynh')}: ${student.primaryParent.fullName} (${student.primaryParent.phone})`}
             </p>
           </div>
         </div>
@@ -340,9 +355,13 @@ export function StudentOverviewPage() {
             }}
             className={cn(
               'size-8 rounded-none border border-border bg-background hover:bg-muted text-foreground cursor-pointer',
-              student.status === 'graduated' && 'opacity-40 cursor-not-allowed hover:bg-background'
+              student.status === 'graduated' && 'opacity-40 cursor-not-allowed hover:bg-background',
             )}
-            title={student.status === 'graduated' ? t('student.graduatedCannotEdit', 'Học sinh đã tốt nghiệp, không thể chỉnh sửa') : t('common.edit', 'Chỉnh sửa')}
+            title={
+              student.status === 'graduated'
+                ? t('student.graduatedCannotEdit', 'Học sinh đã tốt nghiệp, không thể chỉnh sửa')
+                : t('common.edit', 'Chỉnh sửa')
+            }
           >
             <HugeiconsIcon icon={PencilEdit02Icon} size={15} />
           </Button>
@@ -380,63 +399,81 @@ export function StudentOverviewPage() {
 
             <div className="divide-y divide-border/60">
               <div className="flex items-center justify-between p-4 h-[50px]">
-                <span className="text-[14px] text-muted-foreground font-normal">{t('student.code', 'Mã học sinh')}</span>
+                <span className="text-[14px] text-muted-foreground font-normal">
+                  {t('student.code', 'Mã học sinh')}
+                </span>
                 <span className="text-[14px] font-semibold text-foreground font-mono">
                   {student.studentCode || '—'}
                 </span>
               </div>
 
               <div className="flex items-center justify-between p-4 h-[50px]">
-                <span className="text-[14px] text-muted-foreground font-normal">{t('student.fullName', 'Họ và tên')}</span>
+                <span className="text-[14px] text-muted-foreground font-normal">
+                  {t('student.fullName', 'Họ và tên')}
+                </span>
                 <span className="text-[14px] font-semibold text-foreground">
                   {student.fullName}
                 </span>
               </div>
 
               <div className="flex items-center justify-between p-4 h-[50px]">
-                <span className="text-[14px] text-muted-foreground font-normal">{t('student.dob', 'Ngày sinh')}</span>
+                <span className="text-[14px] text-muted-foreground font-normal">
+                  {t('student.dob', 'Ngày sinh')}
+                </span>
                 <span className="text-[14px] font-medium text-foreground">
                   {formatDateDisplay(student.dateOfBirth || student.dob)}
                 </span>
               </div>
 
               <div className="flex items-center justify-between p-4 h-[50px]">
-                <span className="text-[14px] text-muted-foreground font-normal">{t('student.gender', 'Giới tính')}</span>
+                <span className="text-[14px] text-muted-foreground font-normal">
+                  {t('student.gender', 'Giới tính')}
+                </span>
                 <span className="text-[14px] font-medium text-foreground">
-                  {student.gender || '—'}
+                  {translateGender(student.gender, t)}
                 </span>
               </div>
 
               <div className="flex items-center justify-between p-4 h-[50px]">
-                <span className="text-[14px] text-muted-foreground font-normal">{t('student.ethnic', 'Dân tộc')}</span>
+                <span className="text-[14px] text-muted-foreground font-normal">
+                  {t('student.ethnic', 'Dân tộc')}
+                </span>
                 <span className="text-[14px] font-medium text-foreground">
                   {student.ethnic || 'Kinh'}
                 </span>
               </div>
 
               <div className="flex items-center justify-between p-4 h-[50px]">
-                <span className="text-[14px] text-muted-foreground font-normal">{t('student.nationality', 'Quốc tịch')}</span>
+                <span className="text-[14px] text-muted-foreground font-normal">
+                  {t('student.nationality', 'Quốc tịch')}
+                </span>
                 <span className="text-[14px] font-medium text-foreground">
                   {student.nationality || 'Việt Nam'}
                 </span>
               </div>
 
               <div className="flex items-center justify-between p-4 min-h-[50px]">
-                <span className="text-[14px] text-muted-foreground font-normal shrink-0 pr-4">{t('student.birthPlace', 'Nơi sinh')}</span>
+                <span className="text-[14px] text-muted-foreground font-normal shrink-0 pr-4">
+                  {t('student.birthPlace', 'Nơi sinh')}
+                </span>
                 <span className="text-[14px] font-medium text-foreground text-right">
                   {student.placeOfBirth || '—'}
                 </span>
               </div>
 
               <div className="flex items-center justify-between p-4 min-h-[50px]">
-                <span className="text-[14px] text-muted-foreground font-normal shrink-0 pr-4">{t('student.permanentResidence', 'Thường trú')}</span>
+                <span className="text-[14px] text-muted-foreground font-normal shrink-0 pr-4">
+                  {t('student.permanentResidence', 'Thường trú')}
+                </span>
                 <span className="text-[14px] font-medium text-foreground text-right">
                   {student.permanentResidence || '—'}
                 </span>
               </div>
 
               <div className="flex items-center justify-between p-4 min-h-[50px]">
-                <span className="text-[14px] text-muted-foreground font-normal shrink-0 pr-4">{t('student.currentResidence', 'Tạm trú')}</span>
+                <span className="text-[14px] text-muted-foreground font-normal shrink-0 pr-4">
+                  {t('student.currentResidence', 'Tạm trú')}
+                </span>
                 <span className="text-[14px] font-medium text-foreground text-right">
                   {student.currentResidence || '—'}
                 </span>
@@ -470,7 +507,8 @@ export function StudentOverviewPage() {
                   {t('student.medicalHistory', 'Tiền sử bệnh lý')}
                 </span>
                 <p className="text-[14px] text-foreground font-semibold mt-1">
-                  {student.medicalNotes || t('student.noMedicalHistory', 'Không ghi nhận bệnh lý đặc biệt.')}
+                  {student.medicalNotes ||
+                    t('student.noMedicalHistory', 'Không ghi nhận bệnh lý đặc biệt.')}
                 </p>
               </div>
 
@@ -479,7 +517,8 @@ export function StudentOverviewPage() {
                   {t('student.previousSchoolTitle', 'Trường mầm non trước đây')}
                 </span>
                 <p className="text-[14px] text-foreground font-semibold mt-1">
-                  {student.previousSchool || t('student.noPreviousSchool', 'Chưa có thông tin trường cũ.')}
+                  {student.previousSchool ||
+                    t('student.noPreviousSchool', 'Chưa có thông tin trường cũ.')}
                 </p>
               </div>
             </div>
@@ -496,11 +535,16 @@ export function StudentOverviewPage() {
                   {t('student.parentsGuardians', 'Phụ huynh & Người giám hộ')}
                 </h2>
                 <p className="text-[12px] text-muted-foreground font-normal">
-                  {t('student.parentsGuardiansSub', 'Thông tin liên lạc khẩn cấp và bảo mật bàn giao trẻ')}
+                  {t(
+                    'student.parentsGuardiansSub',
+                    'Thông tin liên lạc khẩn cấp và bảo mật bàn giao trẻ',
+                  )}
                 </p>
               </div>
               <span className="text-[12px] font-normal text-muted-foreground">
-                {t('student.peopleCount', '{{count}} người', { count: student.parents?.length || 0 })}
+                {t('student.peopleCount', '{{count}} người', {
+                  count: student.parents?.length || 0,
+                })}
               </span>
             </div>
 
@@ -511,13 +555,24 @@ export function StudentOverviewPage() {
                     <div className="flex flex-col gap-0.5 min-w-0">
                       <span className="text-[14px] text-foreground">
                         <strong className="font-semibold">
-                          {p.relationship ? `${p.relationship}: ` : ''}{p.fullName}
+                          {p.relationship ? `${p.relationship}: ` : ''}
+                          {p.fullName}
                         </strong>
                       </span>
                       <span className="text-[13px] text-muted-foreground flex items-center gap-2 flex-wrap">
-                        <span>{t('student.phone', 'SĐT')}: <span className="font-semibold text-foreground font-mono">{p.phone || '—'}</span></span>
+                        <span>
+                          {t('student.phone', 'SĐT')}:{' '}
+                          <span className="font-semibold text-foreground font-mono">
+                            {p.phone || '—'}
+                          </span>
+                        </span>
                         {p.citizenId && (
-                          <span>• CCCD: <span className="font-semibold text-foreground font-mono">{p.citizenId}</span></span>
+                          <span>
+                            • CCCD:{' '}
+                            <span className="font-semibold text-foreground font-mono">
+                              {p.citizenId}
+                            </span>
+                          </span>
                         )}
                       </span>
                     </div>
@@ -550,7 +605,9 @@ export function StudentOverviewPage() {
             <div className="divide-y divide-border/60">
               {/* Ngày nhập học */}
               <div className="flex items-center justify-between p-4 h-[50px]">
-                <span className="text-[14px] text-muted-foreground font-normal">{t('student.joinDate', 'Ngày nhập học')}</span>
+                <span className="text-[14px] text-muted-foreground font-normal">
+                  {t('student.joinDate', 'Ngày nhập học')}
+                </span>
                 <span className="text-[14px] font-medium text-foreground">
                   {formatDateDisplay(student.enrollmentDate || student.joinDate)}
                 </span>
@@ -560,10 +617,15 @@ export function StudentOverviewPage() {
               {enrollments.length > 0 ? (
                 enrollments.map((enr, idx) => {
                   const statusText = formatEnrollmentStatus(enr.status, t);
-                  const isStudying = ['ENROLLED', 'STUDYING'].includes(String(enr.status).toUpperCase());
+                  const isStudying = ['ENROLLED', 'STUDYING'].includes(
+                    String(enr.status).toUpperCase(),
+                  );
 
                   return (
-                    <div key={enr.enrollmentId || idx} className="p-4 flex items-center justify-between gap-4">
+                    <div
+                      key={enr.enrollmentId || idx}
+                      className="p-4 flex items-center justify-between gap-4"
+                    >
                       <div className="flex flex-col gap-0.5 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <strong className="font-semibold text-foreground text-[14px]">
@@ -575,7 +637,7 @@ export function StudentOverviewPage() {
                                 'text-[12px] font-medium',
                                 isStudying
                                   ? 'text-blue-600 dark:text-blue-400'
-                                  : 'text-muted-foreground'
+                                  : 'text-muted-foreground',
                               )}
                             >
                               ({statusText})
@@ -596,7 +658,9 @@ export function StudentOverviewPage() {
                           {enr.roomNumber ? `${formatRoomNumber(enr.roomNumber, t)} · ` : ''}
                           {enr.leftAt
                             ? `${formatDateDisplay(enr.enrolledAt)} – ${formatDateDisplay(enr.leftAt)}`
-                            : t('student.enrolledAtPrefix', 'Ngày vào lớp: {{date}}', { date: formatDateDisplay(enr.enrolledAt) })}
+                            : t('student.enrolledAtPrefix', 'Ngày vào lớp: {{date}}', {
+                                date: formatDateDisplay(enr.enrolledAt),
+                              })}
                           {enr.leaveReason ? ` · ${enr.leaveReason}` : ''}
                         </span>
                       </div>
@@ -605,9 +669,17 @@ export function StudentOverviewPage() {
                         <Link
                           to={`/classes/${enr.classId}/students/${student.id}`}
                           className="inline-flex items-center gap-1.5 h-7 px-2.5 text-[12px] font-medium border border-border bg-background hover:bg-muted text-foreground transition-colors rounded-none shrink-0"
-                          title={t('student.viewReportTitle', 'Xem báo cáo học sinh tại lớp {{className}}', { className: enr.className || '' })}
+                          title={t(
+                            'student.viewReportTitle',
+                            'Xem báo cáo học sinh tại lớp {{className}}',
+                            { className: enr.className || '' },
+                          )}
                         >
-                          <HugeiconsIcon icon={DashboardSquare01Icon} size={13} className="text-muted-foreground" />
+                          <HugeiconsIcon
+                            icon={DashboardSquare01Icon}
+                            size={13}
+                            className="text-muted-foreground"
+                          />
                           <span>{t('student.viewReport', 'Xem báo cáo')}</span>
                         </Link>
                       )}

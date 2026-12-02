@@ -51,7 +51,8 @@ export function StudentDrawer({
   const teacherClass = isTeacher ? findTeacherClassForYear(user, classes, selectedYearId) : null;
 
   useEffect(() => {
-    const isLoadedForYear = hasLoadedClasses && String(lastFetchedYearId) === String(selectedYearId);
+    const isLoadedForYear =
+      hasLoadedClasses && String(lastFetchedYearId) === String(selectedYearId);
     if (isDrawerOpen && !isLoadedForYear) {
       fetchClasses(selectedYearId);
     }
@@ -140,7 +141,10 @@ export function StudentDrawer({
       return {
         classId: activeClassId,
         className: currentStudent.currentClass.className,
-        enrolledAt: currentStudent.currentClass.enrolledAt || currentStudent.enrollmentDate || currentStudent.joinDate,
+        enrolledAt:
+          currentStudent.currentClass.enrolledAt ||
+          currentStudent.enrollmentDate ||
+          currentStudent.joinDate,
         leftAt: null,
         status: 'ENROLLED',
       };
@@ -185,8 +189,10 @@ export function StudentDrawer({
 
   const classEnrolledAtStr = useMemo(() => {
     if (!isInClassContext) return '';
-    const dateVal = activeClassEnrollment?.enrolledAt || (activeClassEnrollment ? currentStudent?.joinDate : null);
-    return dateVal ? toDisplayDate(dateVal) : (joinDate || '—');
+    const dateVal =
+      activeClassEnrollment?.enrolledAt ||
+      (activeClassEnrollment ? currentStudent?.joinDate : null);
+    return dateVal ? toDisplayDate(dateVal) : joinDate || '—';
   }, [isInClassContext, activeClassEnrollment, currentStudent?.joinDate, joinDate]);
 
   const classLeftAtStr = useMemo(() => {
@@ -312,7 +318,15 @@ export function StudentDrawer({
     return () => {
       isMounted = false;
     };
-  }, [drawerMode, currentStudent, editingStudentId, isDrawerOpen, isTeacher, teacherClass, activeClassId]);
+  }, [
+    drawerMode,
+    currentStudent,
+    editingStudentId,
+    isDrawerOpen,
+    isTeacher,
+    teacherClass,
+    activeClassId,
+  ]);
 
   // Helper to derive suitable grade from date of birth
   const getDobInfo = (dobStr) => {
@@ -353,7 +367,9 @@ export function StudentDrawer({
   // Dynamic Parent Handlers
   const handleAddParent = () => {
     if (parents.length >= 2) {
-      toast.error(t('student.maxGuardiansError', 'Mỗi học sinh chỉ có tối đa 2 phụ huynh/người giám hộ.'));
+      toast.error(
+        t('student.maxGuardiansError', 'Mỗi học sinh chỉ có tối đa 2 phụ huynh/người giám hộ.'),
+      );
       return;
     }
     setParents((prev) => [
@@ -370,7 +386,9 @@ export function StudentDrawer({
 
   const handleRemoveParent = (indexToRemove) => {
     if (parents.length <= 1) {
-      toast.error(t('student.minGuardiansError', 'Mỗi học sinh phải có tối thiểu 1 phụ huynh/người giám hộ.'));
+      toast.error(
+        t('student.minGuardiansError', 'Mỗi học sinh phải có tối thiểu 1 phụ huynh/người giám hộ.'),
+      );
       return;
     }
     setParents((prev) => prev.filter((_, idx) => idx !== indexToRemove));
@@ -387,11 +405,21 @@ export function StudentDrawer({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isTeacher && drawerMode === 'edit' && activeTab !== 'health') {
-      toast.error(t('student.teacherNoEditPermission', 'Giáo viên không có quyền chỉnh sửa hồ sơ học sinh hoặc thông tin phụ huynh.'));
+      toast.error(
+        t(
+          'student.teacherNoEditPermission',
+          'Giáo viên không có quyền chỉnh sửa hồ sơ học sinh hoặc thông tin phụ huynh.',
+        ),
+      );
       return;
     }
     if (isStudentGraduated) {
-      toast.error(t('student.graduatedNoEdit', 'Học sinh đã tốt nghiệp, không thể chỉnh sửa thông tin hồ sơ.'));
+      toast.error(
+        t(
+          'student.graduatedNoEdit',
+          'Học sinh đã tốt nghiệp, không thể chỉnh sửa thông tin hồ sơ.',
+        ),
+      );
       return;
     }
     if (!fullName.trim()) {
@@ -400,7 +428,9 @@ export function StudentDrawer({
       return;
     }
     if (hasConsecutiveSpaces(fullName)) {
-      toast.error(t('student.nameConsecutiveSpaces', 'Họ tên không được chứa nhiều khoảng trắng liên tiếp.'));
+      toast.error(
+        t('student.nameConsecutiveSpaces', 'Họ tên không được chứa nhiều khoảng trắng liên tiếp.'),
+      );
       setActiveTab('basic');
       return;
     }
@@ -425,28 +455,93 @@ export function StudentDrawer({
       }
     }
 
-    if (joinDate && joinDate.trim()) {
-      let yr;
-      if (joinDate.includes('/')) {
-        const parts = joinDate.split('/');
-        if (parts.length === 3) yr = parseInt(parts[2], 10);
-      } else {
-        yr = new Date(joinDate).getFullYear();
+    const parseDateOnlyInput = (str) => {
+      if (!str || !str.trim()) return null;
+      const s = str.trim().split('T')[0];
+      if (s.includes('/')) {
+        const [dd, mm, yyyy] = s.split('/').map((n) => parseInt(n, 10));
+        if (!dd || !mm || !yyyy) return null;
+        return new Date(yyyy, mm - 1, dd);
       }
-      if (yr && !isNaN(yr) && yr < 2000) {
+      if (s.includes('-')) {
+        const [yyyy, mm, dd] = s.split('-').map((n) => parseInt(n, 10));
+        if (!dd || !mm || !yyyy) return null;
+        return new Date(yyyy, mm - 1, dd);
+      }
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    };
+
+    if (joinDate && joinDate.trim()) {
+      const parsedJoin = parseDateOnlyInput(joinDate);
+      if (!parsedJoin) {
+        toast.error(t('student.joinDateInvalidError', 'Ngày nhập học không hợp lệ'));
+        setActiveTab('basic');
+        return;
+      }
+      if (parsedJoin.getFullYear() < 2000) {
         toast.error(t('student.joinDateMinYearError', 'Ngày nhập học tối thiểu phải từ năm 2000'));
         setActiveTab('basic');
         return;
       }
+      const now = new Date();
+      const todayDateOnly = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (parsedJoin > todayDateOnly) {
+        toast.error(
+          t('student.joinDateFutureError', 'Ngày nhập học không được lớn hơn ngày hiện tại.'),
+        );
+        setActiveTab('basic');
+        return;
+      }
+      const parsedDob = dob && dob.trim() ? parseDateOnlyInput(dob) : null;
+      if (parsedDob) {
+        const minEnrollByAge = new Date(
+          parsedDob.getFullYear(),
+          parsedDob.getMonth() + 24,
+          parsedDob.getDate(),
+        );
+        const maxEnrollByAge = new Date(
+          parsedDob.getFullYear() + 9,
+          parsedDob.getMonth(),
+          parsedDob.getDate(),
+        );
+        if (parsedJoin < minEnrollByAge) {
+          toast.error(
+            t(
+              'student.joinDateMinAgeError',
+              'Ngày nhập học phải sau ngày sinh ít nhất 24 tháng.',
+            ),
+          );
+          setActiveTab('basic');
+          return;
+        }
+        if (parsedJoin > maxEnrollByAge) {
+          toast.error(
+            t(
+              'student.joinDateMaxAgeError',
+              'Độ tuổi nhập học mầm non phải từ 24 tháng đến 9 tuổi.',
+            ),
+          );
+          setActiveTab('basic');
+          return;
+        }
+      }
     }
 
     if (!parents || parents.length === 0) {
-      toast.error(t('student.requireAtLeastOneParent', 'Vui lòng bổ sung ít nhất một phụ huynh/người giám hộ trước khi tạo học sinh.'));
+      toast.error(
+        t(
+          'student.requireAtLeastOneParent',
+          'Vui lòng bổ sung ít nhất một phụ huynh/người giám hộ trước khi tạo học sinh.',
+        ),
+      );
       setActiveTab('parents');
       return;
     }
     if (parents.length > 2) {
-      toast.error(t('student.maxGuardiansError', 'Mỗi học sinh chỉ có tối đa 2 phụ huynh/người giám hộ.'));
+      toast.error(
+        t('student.maxGuardiansError', 'Mỗi học sinh chỉ có tối đa 2 phụ huynh/người giám hộ.'),
+      );
       setActiveTab('parents');
       return;
     }
@@ -460,27 +555,55 @@ export function StudentDrawer({
       const pCccd = (p.citizenId || '').trim();
 
       if (!pName) {
-        toast.error(t('student.parentNameRequiredIndex', 'Vui lòng nhập họ và tên cho Phụ huynh #{{index}}', { index: i + 1 }));
+        toast.error(
+          t('student.parentNameRequiredIndex', 'Vui lòng nhập họ và tên cho Phụ huynh #{{index}}', {
+            index: i + 1,
+          }),
+        );
         setActiveTab('parents');
         return;
       }
       if (!pRel) {
-        toast.error(t('student.parentRelRequiredIndex', 'Vui lòng nhập mối quan hệ cho Phụ huynh #{{index}}', { index: i + 1 }));
+        toast.error(
+          t(
+            'student.parentRelRequiredIndex',
+            'Vui lòng nhập mối quan hệ cho Phụ huynh #{{index}}',
+            { index: i + 1 },
+          ),
+        );
         setActiveTab('parents');
         return;
       }
       if (!pPhone || !/^[0-9]{9,15}$/.test(pPhone)) {
-        toast.error(t('student.parentPhoneFormatIndex', 'Số điện thoại Phụ huynh #{{index}} phải từ 9 đến 15 chữ số', { index: i + 1 }));
+        toast.error(
+          t(
+            'student.parentPhoneFormatIndex',
+            'Số điện thoại Phụ huynh #{{index}} phải từ 9 đến 15 chữ số',
+            { index: i + 1 },
+          ),
+        );
         setActiveTab('parents');
         return;
       }
       if (!pCccd) {
-        toast.error(t('student.parentCitizenIdRequiredIndex', 'Vui lòng nhập số CCCD/định danh cho Phụ huynh #{{index}}', { index: i + 1 }));
+        toast.error(
+          t(
+            'student.parentCitizenIdRequiredIndex',
+            'Vui lòng nhập số CCCD/định danh cho Phụ huynh #{{index}}',
+            { index: i + 1 },
+          ),
+        );
         setActiveTab('parents');
         return;
       }
       if (!/^[0-9]{12}$/.test(pCccd)) {
-        toast.error(t('student.parentCitizenIdFormatIndex', 'Số CCCD/định danh Phụ huynh #{{index}} phải gồm đúng 12 chữ số.', { index: i + 1 }));
+        toast.error(
+          t(
+            'student.parentCitizenIdFormatIndex',
+            'Số CCCD/định danh Phụ huynh #{{index}} phải gồm đúng 12 chữ số.',
+            { index: i + 1 },
+          ),
+        );
         setActiveTab('parents');
         return;
       }
@@ -499,7 +622,11 @@ export function StudentDrawer({
     const cccds = validParents.map((p) => p.citizenId).filter(Boolean);
     const duplicateCccd = cccds.find((cid, idx) => cccds.indexOf(cid) !== idx);
     if (duplicateCccd) {
-      toast.error(t('student.parentCitizenIdDuplicate', "Số CCCD '{{id}}' bị trùng giữa các phụ huynh", { id: duplicateCccd }));
+      toast.error(
+        t('student.parentCitizenIdDuplicate', "Số CCCD '{{id}}' bị trùng giữa các phụ huynh", {
+          id: duplicateCccd,
+        }),
+      );
       setActiveTab('parents');
       return;
     }
@@ -511,16 +638,17 @@ export function StudentDrawer({
       fullName: fullName.trim(),
       dob: dob.trim(),
       gender,
-      classId: drawerMode === 'edit' ? (classId || null) : null,
-      currentClass: drawerMode === 'edit' && selectedClass
-        ? {
-          classId: selectedClass.id,
-          className: selectedClass.name,
-          roomNumber: selectedClass.room,
-          ageGroup: selectedClass.grade.toUpperCase(),
-          schoolYearName: selectedClass.academicYear,
-        }
-        : null,
+      classId: drawerMode === 'edit' ? classId || null : null,
+      currentClass:
+        drawerMode === 'edit' && selectedClass
+          ? {
+              classId: selectedClass.id,
+              className: selectedClass.name,
+              roomNumber: selectedClass.room,
+              ageGroup: selectedClass.grade.toUpperCase(),
+              schoolYearName: selectedClass.academicYear,
+            }
+          : null,
       status,
       joinDate: joinDate.trim(),
       ethnic: ethnic.trim(),
@@ -534,7 +662,8 @@ export function StudentDrawer({
       notes: previousSchool.trim(),
       parents: validParents,
       primaryParent: validParents[0] || null,
-      avatar: currentStudent?.avatar || getStudentAvatarUrl(null, studentCode.trim() || fullName.trim()),
+      avatar:
+        currentStudent?.avatar || getStudentAvatarUrl(null, studentCode.trim() || fullName.trim()),
     };
 
     try {
@@ -568,7 +697,10 @@ export function StudentDrawer({
         String(err.message || '').includes('phiên khác');
 
       const errorMsg = isConflict
-        ? t('student.conflictDesc', 'Dữ liệu đã được cập nhật trong một phiên khác. Thay đổi của bạn chưa được lưu. Vui lòng tải lại dữ liệu mới nhất và thực hiện lại.')
+        ? t(
+            'student.conflictDesc',
+            'Dữ liệu đã được cập nhật trong một phiên khác. Thay đổi của bạn chưa được lưu. Vui lòng tải lại dữ liệu mới nhất và thực hiện lại.',
+          )
         : err.response?.data?.message ||
           err.response?.data?.error ||
           err.message ||
@@ -642,7 +774,12 @@ export function StudentDrawer({
         return;
       }
       if (hasConsecutiveSpaces(fullName)) {
-        toast.error(t('student.nameConsecutiveSpaces', 'Họ tên không được chứa nhiều khoảng trắng liên tiếp.'));
+        toast.error(
+          t(
+            'student.nameConsecutiveSpaces',
+            'Họ tên không được chứa nhiều khoảng trắng liên tiếp.',
+          ),
+        );
         return;
       }
       if (!dob || !dob.trim()) {
@@ -664,8 +801,82 @@ export function StudentDrawer({
         toast.error(t('student.dobMinYearError', 'Năm sinh học sinh phải từ năm 2000 trở đi'));
         return;
       }
+      if (joinDate && joinDate.trim()) {
+        const s = joinDate.trim().split('T')[0];
+        let parsedJoin = null;
+        if (s.includes('/')) {
+          const [dd, mm, yyyy] = s.split('/').map((n) => parseInt(n, 10));
+          if (dd && mm && yyyy) parsedJoin = new Date(yyyy, mm - 1, dd);
+        } else if (s.includes('-')) {
+          const [yyyy, mm, dd] = s.split('-').map((n) => parseInt(n, 10));
+          if (dd && mm && yyyy) parsedJoin = new Date(yyyy, mm - 1, dd);
+        }
+        if (!parsedJoin || isNaN(parsedJoin.getTime())) {
+          toast.error(t('student.joinDateInvalidError', 'Ngày nhập học không hợp lệ'));
+          return;
+        }
+        const now = new Date();
+        const todayDateOnly = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (parsedJoin.getFullYear() < 2000) {
+          toast.error(t('student.joinDateMinYearError', 'Ngày nhập học tối thiểu phải từ năm 2000'));
+          return;
+        }
+        if (parsedJoin > todayDateOnly) {
+          toast.error(
+            t('student.joinDateFutureError', 'Ngày nhập học không được lớn hơn ngày hiện tại.'),
+          );
+          return;
+        }
+      }
       setActiveTab('parents');
     } else if (activeTab === 'parents') {
+      if (drawerMode !== 'edit') {
+        if (!parents || parents.length === 0) {
+          toast.error(
+            t('student.requireAtLeastOneParent', 'Vui lòng bổ sung ít nhất một phụ huynh.'),
+          );
+          return;
+        }
+        for (let i = 0; i < parents.length; i++) {
+          const p = parents[i];
+          if (!(p.fullName || '').trim()) {
+            toast.error(
+              t('student.parentNameRequiredIndex', 'Vui lòng nhập họ và tên cho Phụ huynh #{{index}}', {
+                index: i + 1,
+              }),
+            );
+            return;
+          }
+          if (!(p.relationship || '').trim()) {
+            toast.error(
+              t('student.parentRelRequiredIndex', 'Vui lòng nhập mối quan hệ cho Phụ huynh #{{index}}', {
+                index: i + 1,
+              }),
+            );
+            return;
+          }
+          if (!(p.phone || '').trim() || !/^[0-9]{9,15}$/.test(p.phone.trim())) {
+            toast.error(
+              t(
+                'student.parentPhoneFormatIndex',
+                'Số điện thoại Phụ huynh #{{index}} phải từ 9 đến 15 chữ số',
+                { index: i + 1 },
+              ),
+            );
+            return;
+          }
+          if (!(p.citizenId || '').trim() || !/^[0-9]{12}$/.test(p.citizenId.trim())) {
+            toast.error(
+              t(
+                'student.parentCccdFormatIndex',
+                'Số CCCD/định danh Phụ huynh #{{index}} phải gồm đúng 12 chữ số.',
+                { index: i + 1 },
+              ),
+            );
+            return;
+          }
+        }
+      }
       setActiveTab('health');
     }
   };
@@ -695,16 +906,16 @@ export function StudentDrawer({
                   ? t('student.editProfile', 'Chỉnh sửa hồ sơ học sinh')
                   : t('student.newProfile', 'Tiếp nhận học sinh mới')}
               </h2>
-              {(currentStudent?.studentCode || studentCode) && (
-                <span className="font-mono text-[11px] font-medium bg-muted text-muted-foreground border border-border px-2 py-0.5 rounded-none">
-                  {currentStudent?.studentCode || studentCode}
-                </span>
-              )}
             </div>
             <p className="text-[12px] text-muted-foreground font-normal">
               {drawerMode === 'edit'
-                ? t('student.editSubtitle', 'Cập nhật thông tin bé {{name}}', { name: currentStudent?.fullName || '' })
-                : t('student.createSubtitle', 'Tạo hồ sơ học sinh, người giám hộ và ghi chú chăm sóc')}
+                ? t('student.editSubtitle', 'Cập nhật thông tin bé {{name}}', {
+                    name: currentStudent?.fullName || '',
+                  })
+                : t(
+                    'student.createSubtitle',
+                    'Tạo hồ sơ học sinh, thông tin phụ huynh và sức khỏe',
+                  )}
             </p>
           </div>
 
@@ -719,9 +930,14 @@ export function StudentDrawer({
 
         {concurrencyConflict && (
           <div className="mx-6 my-2.5 p-3.5 bg-destructive/10 border border-destructive/30 text-destructive text-[12.5px] flex flex-col gap-2">
-            <span className="font-semibold">{t('student.conflictTitle', 'Xung đột phiên chỉnh sửa dữ liệu')}</span>
+            <span className="font-semibold">
+              {t('student.conflictTitle', 'Xung đột phiên chỉnh sửa dữ liệu')}
+            </span>
             <p className="text-[12px] text-destructive/90 leading-relaxed">
-              {t('student.conflictDesc', 'Dữ liệu đã được cập nhật trong một phiên khác. Thay đổi của bạn chưa được lưu. Vui lòng tải lại dữ liệu mới nhất và thực hiện lại.')}
+              {t(
+                'student.conflictDesc',
+                'Dữ liệu đã được cập nhật trong một phiên khác. Thay đổi của bạn chưa được lưu. Vui lòng tải lại dữ liệu mới nhất và thực hiện lại.',
+              )}
             </p>
             <div className="flex justify-end pt-1">
               <Button
@@ -738,7 +954,12 @@ export function StudentDrawer({
 
         {isStudentGraduated && (
           <div className="mx-6 my-2.5 px-3.5 py-2 bg-purple-500/10 border border-purple-500/30 text-purple-800 dark:text-purple-300 text-[12px] flex items-center gap-2">
-            <span>{t('student.graduatedNoticeBanner', 'Học sinh đã tốt nghiệp ra trường. Không thể chỉnh sửa thông tin hồ sơ hoặc trạng thái.')}</span>
+            <span>
+              {t(
+                'student.graduatedNoticeBanner',
+                'Học sinh đã tốt nghiệp ra trường. Không thể chỉnh sửa thông tin hồ sơ hoặc trạng thái.',
+              )}
+            </span>
           </div>
         )}
 
@@ -751,7 +972,7 @@ export function StudentDrawer({
               'py-2.5 px-3 text-[13px] font-medium border-b-2 -mb-px transition-colors cursor-pointer',
               activeTab === 'basic'
                 ? 'border-primary text-primary font-semibold'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
             {t('student.tabStudentInfo', '1. Thông tin học sinh')}
@@ -763,10 +984,10 @@ export function StudentDrawer({
               'py-2.5 px-3 text-[13px] font-medium border-b-2 -mb-px transition-colors cursor-pointer',
               activeTab === 'parents'
                 ? 'border-primary text-primary font-semibold'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
-            {t('student.tabParents', '2. Phụ huynh & Giám hộ')}
+            {t('student.tabParents', '2. Phụ huynh')}
           </button>
           <button
             type="button"
@@ -775,7 +996,7 @@ export function StudentDrawer({
               'py-2.5 px-3 text-[13px] font-medium border-b-2 -mb-px transition-colors cursor-pointer',
               activeTab === 'health'
                 ? 'border-primary text-primary font-semibold'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
             {t('student.tabHealth', '3. Sức khỏe & Ghi chú')}
@@ -786,156 +1007,137 @@ export function StudentDrawer({
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* TAB 1: BASIC INFO */}
           {activeTab === 'basic' && (
-            <>
-              {/* Card 1: Thông tin định danh */}
-              <div className="border border-border bg-card rounded-none overflow-hidden">
-                <div className="p-4 border-b border-border bg-muted/20">
-                  <h3 className="text-[14px] font-semibold text-foreground">
-                    {t('student.idInfoTitle', 'Thông tin nhận diện')}
-                  </h3>
-                  <p className="text-[12px] text-muted-foreground font-normal">
-                    {t('student.idInfoSub', 'Họ tên, ngày sinh, giới tính và xuất thân')}
-                  </p>
+            <div className="space-y-6">
+              {/* Section 1: Thông tin cơ bản */}
+              <div className="space-y-4">
+                <h3 className="text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1.5">
+                  {t('student.idInfoTitle', 'Thông tin cơ bản')}
+                </h3>
+
+                <div className="space-y-1.5">
+                  <Label className="text-[12px] font-medium text-foreground">
+                    {t('student.studentNameLabel', 'Họ và tên học sinh')}{' '}
+                    <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Nguyễn Gia Bảo"
+                    className={cn(
+                      'h-9 text-[13px] rounded-none border-border',
+                      hasConsecutiveSpaces(fullName) &&
+                        'border-destructive focus-visible:ring-destructive',
+                    )}
+                    required
+                  />
+                  {hasConsecutiveSpaces(fullName) && (
+                    <p className="text-[11px] text-destructive mt-1 font-medium">
+                      {t(
+                        'student.nameConsecutiveSpaces',
+                        'Họ tên không được chứa nhiều khoảng trắng liên tiếp.',
+                      )}
+                    </p>
+                  )}
                 </div>
 
-                <div className="p-4 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <Label className="text-[12px] font-medium text-foreground">
-                      {t('student.studentNameLabel', 'Họ và tên học sinh')} <span className="text-destructive">*</span>
+                      {t('student.dobLabel', 'Ngày sinh (DD/MM/YYYY)')}{' '}
+                      <span className="text-destructive">*</span>
                     </Label>
                     <Input
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Nguyễn Gia Bảo"
+                      value={dob}
+                      onChange={(e) => setDob(e.target.value)}
+                      placeholder="15/05/2023"
                       className={cn(
-                        "h-9 text-[13px] rounded-none border-border",
-                        hasConsecutiveSpaces(fullName) && "border-destructive focus-visible:ring-destructive"
+                        'h-9 text-[13px] rounded-none border-border',
+                        isDobInFuture(dob) && 'border-destructive focus-visible:ring-destructive',
                       )}
                       required
                     />
-                    {hasConsecutiveSpaces(fullName) && (
+                    {isDobInFuture(dob) && (
                       <p className="text-[11px] text-destructive mt-1 font-medium">
-                        {t('student.nameConsecutiveSpaces', 'Họ tên không được chứa nhiều khoảng trắng liên tiếp.')}
+                        {t(
+                          'student.dobFutureError',
+                          'Ngày sinh không được lớn hơn ngày hiện tại.',
+                        )}
                       </p>
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Label className="text-[12px] font-medium text-foreground">
-                        {t('student.dobLabel', 'Ngày sinh (DD/MM/YYYY)')} <span className="text-destructive">*</span>
-                      </Label>
-                      <Input
-                        value={dob}
-                        onChange={(e) => setDob(e.target.value)}
-                        placeholder="15/05/2023"
-                        className={cn(
-                          "h-9 text-[13px] rounded-none border-border",
-                          isDobInFuture(dob) && "border-destructive focus-visible:ring-destructive"
-                        )}
-                        required
-                      />
-                      {isDobInFuture(dob) && (
-                        <p className="text-[11px] text-destructive mt-1 font-medium">
-                          {t('student.dobFutureError', 'Ngày sinh không được lớn hơn ngày hiện tại.')}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label className="text-[12px] font-medium text-foreground">
-                        {t('student.gender', 'Giới tính')}
-                      </Label>
-                      <select
-                        value={gender}
-                        onChange={(e) => setGender(e.target.value)}
-                        className="w-full h-9 px-3 bg-background border border-border rounded-none text-[13px] text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer"
-                      >
-                        <option value="Nam">{t('student.boyLabel', 'Nam (Bé trai)')}</option>
-                        <option value="Nữ">{t('student.girlLabel', 'Nữ (Bé gái)')}</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Label className="text-[12px] font-medium text-foreground">
-                        {t('student.ethnic', 'Dân tộc')}
-                      </Label>
-                      <Input
-                        value={ethnic}
-                        onChange={(e) => setEthnic(e.target.value)}
-                        placeholder="Kinh"
-                        className="h-9 text-[13px] rounded-none border-border"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label className="text-[12px] font-medium text-foreground">
-                        {t('student.nationality', 'Quốc tịch')}
-                      </Label>
-                      <Input
-                        value={nationality}
-                        onChange={(e) => setNationality(e.target.value)}
-                        placeholder="Việt Nam"
-                        className="h-9 text-[13px] rounded-none border-border"
-                      />
-                    </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[12px] font-medium text-foreground">
+                      {t('student.gender', 'Giới tính')}
+                    </Label>
+                    <select
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value)}
+                      className="w-full h-9 px-3 bg-background border border-border rounded-none text-[13px] text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer"
+                    >
+                      <option value="Nam">{t('student.boyLabel', 'Nam (Bé trai)')}</option>
+                      <option value="Nữ">{t('student.girlLabel', 'Nữ (Bé gái)')}</option>
+                    </select>
                   </div>
                 </div>
+
+                {drawerMode !== 'edit' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label className="text-[12px] font-medium text-foreground">
+                        {t('student.joinDate', 'Ngày nhập học')}
+                      </Label>
+                      <Input
+                        value={joinDate}
+                        onChange={(e) => setJoinDate(e.target.value)}
+                        placeholder="01/09/2026"
+                        className="h-9 text-[13px] rounded-none border-border"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-[12px] font-medium text-foreground">
+                        {t('student.birthPlace', 'Nơi sinh')}
+                      </Label>
+                      <Input
+                        value={placeOfBirth}
+                        onChange={(e) => setPlaceOfBirth(e.target.value)}
+                        placeholder="Hà Nội"
+                        className="h-9 text-[13px] rounded-none border-border"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {/* Card 2: Phân lớp & Học vụ */}
-              <div className="border border-border bg-card rounded-none overflow-hidden">
-                <div className="p-4 border-b border-border bg-muted/20">
-                  <h3 className="text-[14px] font-semibold text-foreground">
+              {/* Section 2: Học vụ & Phân lớp (chỉ hiển thị khi chỉnh sửa) */}
+              {drawerMode === 'edit' && (
+                <div className="space-y-4">
+                  <h3 className="text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1.5">
                     {t('student.classAcademicTitle', 'Phân lớp & Trạng thái học tập')}
                   </h3>
-                  <p className="text-[12px] text-muted-foreground font-normal">
-                    {t('student.classAcademicSub', 'Lớp đang theo học và trạng thái học vụ')}
-                  </p>
-                </div>
 
-                <div className="p-4 space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                       <Label className="text-[12px] font-medium text-foreground">
                         {t('student.colClass', 'Lớp học')}
                       </Label>
-                      {drawerMode === 'edit' ? (
-                        <div>
-                          <Input
-                            type="text"
-                            value={(() => {
-                              const selectedClass = (classes || []).find((c) => String(c.id) === String(classId));
-                              return selectedClass
-                                ? `${selectedClass.name}${selectedClass.room ? ` (${selectedClass.room})` : ''}`
-                                : currentStudent?.currentClass?.className
-                                  ? `${currentStudent.currentClass.className}${currentStudent.currentClass.roomNumber ? ` (${currentStudent.currentClass.roomNumber})` : ''}`
-                                  : t('student.notAssigned', 'Chưa phân lớp');
-                            })()}
-                            disabled
-                            readOnly
-                            className="h-9 text-[13px] rounded-none border-border bg-muted/50 cursor-not-allowed text-muted-foreground opacity-90 select-none pointer-events-none"
-                          />
-                          <p className="text-[11px] text-muted-foreground mt-1">
-                            {t('student.classFieldNotice', 'Trường Lớp học chỉ hiển thị lớp hiện tại, không cho chọn lớp khác hoặc chọn "Chưa phân lớp". Việc phân lớp phải thực hiện qua chức năng Phân lớp học sinh; việc đổi lớp phải qua chức năng Chuyển lớp.')}
-                          </p>
-                        </div>
-                      ) : (
-                        <div>
-                          <Input
-                            type="text"
-                            value={t('student.notAssigned', 'Chưa phân lớp')}
-                            disabled
-                            readOnly
-                            className="h-9 text-[13px] rounded-none border-border bg-muted/50 cursor-not-allowed text-muted-foreground opacity-90 select-none pointer-events-none"
-                          />
-                          <p className="text-[11px] text-muted-foreground mt-1">
-                            {t('student.classAssignHint', 'Sau khi tạo hồ sơ, vui lòng sử dụng chức năng Phân lớp học sinh để xếp lớp.')}
-                          </p>
-                        </div>
-                      )}
+                      <Input
+                        type="text"
+                        value={(() => {
+                          const selectedClass = (classes || []).find(
+                            (c) => String(c.id) === String(classId),
+                          );
+                          return selectedClass
+                            ? `${selectedClass.name}${selectedClass.room ? ` (${selectedClass.room})` : ''}`
+                            : currentStudent?.currentClass?.className
+                              ? `${currentStudent.currentClass.className}${currentStudent.currentClass.roomNumber ? ` (${currentStudent.currentClass.roomNumber})` : ''}`
+                              : t('student.notAssigned', 'Chưa phân lớp');
+                        })()}
+                        disabled
+                        readOnly
+                        className="h-9 text-[13px] rounded-none border-border bg-muted/50 cursor-not-allowed text-muted-foreground opacity-90 select-none pointer-events-none"
+                      />
                     </div>
 
                     <div className="space-y-1.5">
@@ -956,8 +1158,11 @@ export function StudentDrawer({
                             const val = e.target.value;
                             if (val === 'graduated') {
                               toast.warning(
-                                t('student.graduatedStatusHelp', 'Trạng thái Đã tốt nghiệp chỉ được cập nhật thông qua quy trình xác nhận hoàn thành chương trình học của nhà trường.'),
-                                { duration: 6000 }
+                                t(
+                                  'student.graduatedStatusHelp',
+                                  'Trạng thái Đã tốt nghiệp chỉ được cập nhật thông qua quy trình xác nhận hoàn thành chương trình học của nhà trường.',
+                                ),
+                                { duration: 6000 },
                               );
                               return;
                             }
@@ -965,112 +1170,64 @@ export function StudentDrawer({
                           }}
                           className="w-full h-9 px-3 bg-background border border-border rounded-none text-[13px] text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer"
                         >
-                          <option value="studying">{t('student.statusStudying', 'Đang học')}</option>
+                          <option value="studying">
+                            {t('student.statusStudying', 'Đang học')}
+                          </option>
                           <option value="reserved">{t('student.statusReserved', 'Bảo lưu')}</option>
-                          <option value="transferred">{t('student.statusTransferred', 'Chuyển trường')}</option>
-                          <option value="dropped_out">{t('student.statusDroppedOut', 'Thôi học')}</option>
-                          <option value="graduated">{t('student.statusGraduated', 'Đã tốt nghiệp')}</option>
+                          <option value="transferred">
+                            {t('student.statusTransferred', 'Chuyển trường')}
+                          </option>
+                          <option value="dropped_out">
+                            {t('student.statusDroppedOut', 'Thôi học')}
+                          </option>
+                          <option value="graduated">
+                            {t('student.statusGraduated', 'Đã tốt nghiệp')}
+                          </option>
                         </select>
                       )}
                     </div>
                   </div>
 
                   {isInClassContext ? (
-                    classLeftAtStr ? (
-                      <>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="space-y-1.5">
-                            <Label className="text-[12px] font-medium text-foreground">
-                              {t('student.classEnrolledAt', 'Ngày vào lớp')}
-                            </Label>
-                            <Input
-                              value={classEnrolledAtStr || '—'}
-                              disabled
-                              readOnly
-                              className="h-9 text-[13px] rounded-none border-border bg-muted cursor-not-allowed opacity-90 text-foreground"
-                            />
-                          </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <Label className="text-[12px] font-medium text-foreground">
+                          {t('student.classEnrolledAt', 'Ngày vào lớp')}
+                        </Label>
+                        <Input
+                          value={classEnrolledAtStr || '—'}
+                          disabled
+                          readOnly
+                          className="h-9 text-[13px] rounded-none border-border bg-muted cursor-not-allowed opacity-90 text-foreground"
+                        />
+                      </div>
 
-                          <div className="space-y-1.5">
-                            <Label className="text-[12px] font-medium text-foreground">
-                              {t('student.classLeftAt', 'Ngày rời lớp')}
-                            </Label>
-                            <Input
-                              value={classLeftAtStr}
-                              disabled
-                              readOnly
-                              className="h-9 text-[13px] rounded-none border-border bg-muted cursor-not-allowed opacity-90 text-foreground"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="space-y-1.5">
-                            <Label className="text-[12px] font-medium text-foreground">
-                              {t('student.joinDate', 'Ngày nhập học')}
-                            </Label>
-                            <Input
-                              value={joinDate || '—'}
-                              disabled
-                              readOnly
-                              className="h-9 text-[13px] rounded-none border-border bg-muted cursor-not-allowed opacity-90 text-foreground"
-                            />
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <Label className="text-[12px] font-medium text-foreground">
-                              {t('student.birthPlace', 'Nơi sinh')}
-                            </Label>
-                            <Input
-                              value={placeOfBirth}
-                              onChange={(e) => setPlaceOfBirth(e.target.value)}
-                              placeholder="Hà Nội"
-                              className="h-9 text-[13px] rounded-none border-border"
-                            />
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="space-y-1.5">
-                            <Label className="text-[12px] font-medium text-foreground">
-                              {t('student.classEnrolledAt', 'Ngày vào lớp')}
-                            </Label>
-                            <Input
-                              value={classEnrolledAtStr || '—'}
-                              disabled
-                              readOnly
-                              className="h-9 text-[13px] rounded-none border-border bg-muted cursor-not-allowed opacity-90 text-foreground"
-                            />
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <Label className="text-[12px] font-medium text-foreground">
-                              {t('student.joinDate', 'Ngày nhập học')}
-                            </Label>
-                            <Input
-                              value={joinDate || '—'}
-                              disabled
-                              readOnly
-                              className="h-9 text-[13px] rounded-none border-border bg-muted cursor-not-allowed opacity-90 text-foreground"
-                            />
-                          </div>
-                        </div>
-
+                      {classLeftAtStr ? (
                         <div className="space-y-1.5">
                           <Label className="text-[12px] font-medium text-foreground">
-                            {t('student.birthPlace', 'Nơi sinh')}
+                            {t('student.classLeftAt', 'Ngày rời lớp')}
                           </Label>
                           <Input
-                            value={placeOfBirth}
-                            onChange={(e) => setPlaceOfBirth(e.target.value)}
-                            placeholder="Hà Nội"
-                            className="h-9 text-[13px] rounded-none border-border"
+                            value={classLeftAtStr}
+                            disabled
+                            readOnly
+                            className="h-9 text-[13px] rounded-none border-border bg-muted cursor-not-allowed opacity-90 text-foreground"
                           />
                         </div>
-                      </>
-                    )
+                      ) : (
+                        <div className="space-y-1.5">
+                          <Label className="text-[12px] font-medium text-foreground">
+                            {t('student.joinDate', 'Ngày nhập học')}
+                          </Label>
+                          <Input
+                            value={joinDate || '—'}
+                            disabled
+                            readOnly
+                            className="h-9 text-[13px] rounded-none border-border bg-muted cursor-not-allowed opacity-90 text-foreground"
+                          />
+                        </div>
+                      )}
+                    </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
@@ -1079,14 +1236,9 @@ export function StudentDrawer({
                         </Label>
                         <Input
                           value={joinDate}
-                          disabled={drawerMode === 'edit'}
-                          readOnly={drawerMode === 'edit'}
-                          onChange={(e) => setJoinDate(e.target.value)}
-                          placeholder="01/09/2026"
-                          className={cn(
-                            'h-9 text-[13px] rounded-none border-border',
-                            drawerMode === 'edit' && 'bg-muted cursor-not-allowed opacity-90 text-foreground'
-                          )}
+                          disabled
+                          readOnly
+                          className="h-9 text-[13px] rounded-none border-border bg-muted cursor-not-allowed opacity-90 text-foreground"
                         />
                       </div>
 
@@ -1103,40 +1255,87 @@ export function StudentDrawer({
                       </div>
                     </div>
                   )}
+                </div>
+              )}
 
+              {/* Section 3: Xuất thân & Địa chỉ */}
+              <div className="space-y-4">
+                <h3 className="text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1.5">
+                  {t('student.originAddressTitle', 'Xuất thân & Địa chỉ')}
+                </h3>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <Label className="text-[12px] font-medium text-foreground">
-                      {t('student.residenceAddress', 'Địa chỉ thường trú')}
+                      {t('student.ethnic', 'Dân tộc')}
                     </Label>
                     <Input
-                      value={permanentResidence}
-                      onChange={(e) => setPermanentResidence(e.target.value)}
-                      placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/TP"
+                      value={ethnic}
+                      onChange={(e) => setEthnic(e.target.value)}
+                      placeholder="Kinh"
                       className="h-9 text-[13px] rounded-none border-border"
                     />
                   </div>
 
                   <div className="space-y-1.5">
                     <Label className="text-[12px] font-medium text-foreground">
-                      {t('student.currentAddress', 'Nơi ở hiện tại')}
+                      {t('student.nationality', 'Quốc tịch')}
                     </Label>
                     <Input
-                      value={currentResidence}
-                      onChange={(e) => setCurrentResidence(e.target.value)}
-                      placeholder="Khu đô thị, số nhà, phường/xã..."
+                      value={nationality}
+                      onChange={(e) => setNationality(e.target.value)}
+                      placeholder="Việt Nam"
                       className="h-9 text-[13px] rounded-none border-border"
                     />
                   </div>
                 </div>
+
+                {drawerMode === 'edit' && isInClassContext && (
+                  <div className="space-y-1.5">
+                    <Label className="text-[12px] font-medium text-foreground">
+                      {t('student.birthPlace', 'Nơi sinh')}
+                    </Label>
+                    <Input
+                      value={placeOfBirth}
+                      onChange={(e) => setPlaceOfBirth(e.target.value)}
+                      placeholder="Hà Nội"
+                      className="h-9 text-[13px] rounded-none border-border"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <Label className="text-[12px] font-medium text-foreground">
+                    {t('student.residenceAddress', 'Địa chỉ thường trú')}
+                  </Label>
+                  <Input
+                    value={permanentResidence}
+                    onChange={(e) => setPermanentResidence(e.target.value)}
+                    placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/TP"
+                    className="h-9 text-[13px] rounded-none border-border"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-[12px] font-medium text-foreground">
+                    {t('student.currentAddress', 'Nơi ở hiện tại')}
+                  </Label>
+                  <Input
+                    value={currentResidence}
+                    onChange={(e) => setCurrentResidence(e.target.value)}
+                    placeholder="Khu đô thị, số nhà, phường/xã..."
+                    className="h-9 text-[13px] rounded-none border-border"
+                  />
+                </div>
               </div>
-            </>
+            </div>
           )}
 
-          {/* TAB 2: PARENTS & GUARDIANS */}
+          {/* TAB 2: PARENTS */}
           {activeTab === 'parents' && (
-            <div className="space-y-4">
+            <div className="space-y-6">
               {parents.length === 0 ? (
-                <div className="border border-border bg-card rounded-none p-8 text-center flex flex-col items-center justify-center gap-3">
+                <div className="border border-dashed border-border rounded-none p-8 text-center flex flex-col items-center justify-center gap-3">
                   <p className="text-[13px] text-muted-foreground">
                     {t('student.noParentsAdded', 'Chưa có thông tin phụ huynh nào được thêm.')}
                   </p>
@@ -1153,12 +1352,9 @@ export function StudentDrawer({
               ) : (
                 <>
                   {parents.map((p, idx) => (
-                    <div
-                      key={p.id || idx}
-                      className="border border-border bg-card rounded-none overflow-hidden"
-                    >
-                      <div className="p-3 px-4 border-b border-border bg-muted/20 flex items-center justify-between">
-                        <h3 className="text-[13px] font-semibold text-foreground">
+                    <div key={p.id || idx} className="space-y-4">
+                      <div className="flex items-center justify-between border-b border-border pb-1.5">
+                        <h3 className="text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground">
                           {t('student.parentItemTitle', 'Phụ huynh #{{index}}', { index: idx + 1 })}
                         </h3>
 
@@ -1166,74 +1362,75 @@ export function StudentDrawer({
                           <button
                             type="button"
                             onClick={() => handleRemoveParent(idx)}
-                            className="size-7 flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-muted/80 rounded-none transition-colors cursor-pointer"
+                            className="size-6 flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-muted/80 rounded-none transition-colors cursor-pointer"
                             title={t('student.removeParentBtn', 'Xóa phụ huynh này')}
                             aria-label={t('student.removeParentBtn', 'Xóa phụ huynh này')}
                           >
-                            <HugeiconsIcon icon={Cancel01Icon} size={15} />
+                            <HugeiconsIcon icon={Cancel01Icon} size={14} />
                           </button>
                         ) : (
-                          <span
-                            className="text-[11px] text-muted-foreground italic px-2 font-medium"
-                            title={t('student.minOneParentHint', 'Mỗi học sinh bắt buộc có ít nhất 1 phụ huynh/người giám hộ')}
-                          >
-                            {t('student.minOneParentBadge', '(Tối thiểu 1 phụ huynh)')}
+                          <span className="text-[11px] text-muted-foreground font-normal">
+                            {t('student.minOneParentBadge', 'Bắt buộc ít nhất 1 phụ huynh')}
                           </span>
                         )}
                       </div>
 
-                      <div className="p-4 space-y-3.5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                          <div className="space-y-1.5">
-                            <Label className="text-[12px] font-medium text-foreground">
-                              {t('student.parentFullName', 'Họ và tên')} <span className="text-destructive">*</span>
-                            </Label>
-                            <Input
-                              value={p.fullName}
-                              onChange={(e) => handleUpdateParent(idx, 'fullName', e.target.value)}
-                              placeholder="Ví dụ: Nguyễn Văn A"
-                              className="h-9 text-[13px] rounded-none border-border"
-                            />
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <Label className="text-[12px] font-medium text-foreground">
-                              {t('student.relationship', 'Mối quan hệ')} <span className="text-destructive">*</span>
-                            </Label>
-                            <Input
-                              value={p.relationship}
-                              onChange={(e) => handleUpdateParent(idx, 'relationship', e.target.value)}
-                              placeholder="VD: Bố, Mẹ, Ông, Bà..."
-                              className="h-9 text-[13px] rounded-none border-border"
-                            />
-                          </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <Label className="text-[12px] font-medium text-foreground">
+                            {t('student.parentFullName', 'Họ và tên')}{' '}
+                            <span className="text-destructive">*</span>
+                          </Label>
+                          <Input
+                            value={p.fullName}
+                            onChange={(e) => handleUpdateParent(idx, 'fullName', e.target.value)}
+                            placeholder="Nguyễn Văn A"
+                            className="h-9 text-[13px] rounded-none border-border"
+                          />
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                          <div className="space-y-1.5">
-                            <Label className="text-[12px] font-medium text-foreground">
-                              {t('student.parentPhone', 'Số điện thoại')} <span className="text-destructive">*</span>
-                            </Label>
-                            <Input
-                              value={p.phone}
-                              onChange={(e) => handleUpdateParent(idx, 'phone', e.target.value)}
-                              placeholder="Ví dụ: 0901234567"
-                              className="h-9 text-[13px] rounded-none border-border font-mono"
-                            />
-                          </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-[12px] font-medium text-foreground">
+                            {t('student.relationship', 'Mối quan hệ')}{' '}
+                            <span className="text-destructive">*</span>
+                          </Label>
+                          <Input
+                            value={p.relationship}
+                            onChange={(e) =>
+                              handleUpdateParent(idx, 'relationship', e.target.value)
+                            }
+                            placeholder="Bố, Mẹ, Ông, Bà..."
+                            className="h-9 text-[13px] rounded-none border-border"
+                          />
+                        </div>
+                      </div>
 
-                          <div className="space-y-1.5">
-                            <Label className="text-[12px] font-medium text-foreground">
-                              {t('student.citizenIdLabel', 'Số CCCD / Định danh')} <span className="text-destructive">*</span>
-                            </Label>
-                            <Input
-                              value={p.citizenId || ''}
-                              onChange={(e) => handleUpdateParent(idx, 'citizenId', e.target.value)}
-                              placeholder="Ví dụ: 079185001111 (12 số)"
-                              maxLength={12}
-                              className="h-9 text-[13px] rounded-none border-border font-mono"
-                            />
-                          </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <Label className="text-[12px] font-medium text-foreground">
+                            {t('student.parentPhone', 'Số điện thoại')}{' '}
+                            <span className="text-destructive">*</span>
+                          </Label>
+                          <Input
+                            value={p.phone}
+                            onChange={(e) => handleUpdateParent(idx, 'phone', e.target.value)}
+                            placeholder="0901234567"
+                            className="h-9 text-[13px] rounded-none border-border font-mono"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <Label className="text-[12px] font-medium text-foreground">
+                            {t('student.citizenIdLabel', 'Số CCCD / Định danh')}{' '}
+                            <span className="text-destructive">*</span>
+                          </Label>
+                          <Input
+                            value={p.citizenId || ''}
+                            onChange={(e) => handleUpdateParent(idx, 'citizenId', e.target.value)}
+                            placeholder="079185001111 (12 số)"
+                            maxLength={12}
+                            className="h-9 text-[13px] rounded-none border-border font-mono"
+                          />
                         </div>
                       </div>
                     </div>
@@ -1247,7 +1444,7 @@ export function StudentDrawer({
                       className="w-full h-9 text-[13px] rounded-none border border-dashed border-border hover:bg-muted text-foreground flex items-center justify-center gap-1.5 cursor-pointer font-medium"
                     >
                       <HugeiconsIcon icon={Add01Icon} size={15} />
-                      <span>{t('student.addParentBtn', '+ Thêm phụ huynh')}</span>
+                      <span>{t('student.addParentBtn', 'Thêm phụ huynh')}</span>
                     </Button>
                   )}
                 </>
@@ -1257,74 +1454,58 @@ export function StudentDrawer({
 
           {/* TAB 3: HEALTH & NOTES */}
           {activeTab === 'health' && (
-            <>
-              {/* Card 1: Thông tin sức khỏe */}
-              <div className="border border-border bg-card rounded-none overflow-hidden">
-                <div className="p-4 border-b border-border bg-muted/20">
-                  <h3 className="text-[14px] font-semibold text-foreground">
-                    {t('student.healthTrackTitle', 'Theo dõi sức khỏe & Thể trạng')}
-                  </h3>
-                  <p className="text-[12px] text-muted-foreground font-normal">
-                    {t('student.healthTrackSub', 'Dị ứng thức ăn và tiền sử bệnh lý cần lưu ý')}
-                  </p>
+            <div className="space-y-6">
+              <div className="space-y-4">
+                <h3 className="text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1.5">
+                  {t('student.healthTrackTitle', 'Sức khỏe & Thể trạng')}
+                </h3>
+
+                <div className="space-y-1.5">
+                  <Label className="text-[12px] font-medium text-foreground">
+                    {t('student.allergiesLabel', 'Dị ứng thực phẩm / Thuốc')}
+                  </Label>
+                  <textarea
+                    rows={2}
+                    value={allergyNotes}
+                    onChange={(e) => setAllergyNotes(e.target.value)}
+                    placeholder="VD: Dị ứng hải sản, dị ứng kháng sinh Penicillin..."
+                    className="w-full p-2.5 bg-background border border-border rounded-none text-[13px] text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+                  />
                 </div>
 
-                <div className="p-4 space-y-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-[12px] font-medium text-foreground">
-                      {t('student.allergiesLabel', 'Dị ứng thực phẩm / Thuốc')}
-                    </Label>
-                    <textarea
-                      rows={2}
-                      value={allergyNotes}
-                      onChange={(e) => setAllergyNotes(e.target.value)}
-                      placeholder="VD: Dị ứng hải sản, dị ứng kháng sinh Penicillin..."
-                      className="w-full p-2.5 bg-background border border-border rounded-none text-[13px] text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-[12px] font-medium text-foreground">
-                      {t('student.medicalHistoryLabel', 'Tiền sử bệnh lý / Lưu ý chăm sóc')}
-                    </Label>
-                    <textarea
-                      rows={2}
-                      value={medicalNotes}
-                      onChange={(e) => setMedicalNotes(e.target.value)}
-                      placeholder="VD: Tiền sử co giật khi sốt cao, hen suyễn..."
-                      className="w-full p-2.5 bg-background border border-border rounded-none text-[13px] text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                    />
-                  </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[12px] font-medium text-foreground">
+                    {t('student.medicalHistoryLabel', 'Tiền sử bệnh lý / Lưu ý chăm sóc')}
+                  </Label>
+                  <textarea
+                    rows={2}
+                    value={medicalNotes}
+                    onChange={(e) => setMedicalNotes(e.target.value)}
+                    placeholder="VD: Tiền sử co giật khi sốt cao, hen suyễn..."
+                    className="w-full p-2.5 bg-background border border-border rounded-none text-[13px] text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+                  />
                 </div>
               </div>
 
-              {/* Card 2: Trường mầm non trước đây */}
-              <div className="border border-border bg-card rounded-none overflow-hidden">
-                <div className="p-4 border-b border-border bg-muted/20">
-                  <h3 className="text-[14px] font-semibold text-foreground">
-                    {t('student.transferSchoolTitle', 'Hồ sơ chuyển trường')}
-                  </h3>
-                  <p className="text-[12px] text-muted-foreground font-normal">
-                    {t('student.transferSchoolSub', 'Trường mầm non bé từng theo học trước đây')}
-                  </p>
-                </div>
+              <div className="space-y-4">
+                <h3 className="text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1.5">
+                  {t('student.transferSchoolTitle', 'Thông tin khác')}
+                </h3>
 
-                <div className="p-4 space-y-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-[12px] font-medium text-foreground">
-                      {t('student.previousSchoolTitle', 'Trường mầm non trước đây')}
-                    </Label>
-                    <input
-                      type="text"
-                      value={previousSchool}
-                      onChange={(e) => setPreviousSchool(e.target.value)}
-                      placeholder="Nếu không có, để trống"
-                      className="w-full h-9 px-3 bg-background border border-border rounded-none text-[13px] text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                    />
-                  </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[12px] font-medium text-foreground">
+                    {t('student.previousSchoolTitle', 'Trường mầm non trước đây')}
+                  </Label>
+                  <input
+                    type="text"
+                    value={previousSchool}
+                    onChange={(e) => setPreviousSchool(e.target.value)}
+                    placeholder="Nếu không có, để trống"
+                    className="w-full h-9 px-3 bg-background border border-border rounded-none text-[13px] text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+                  />
                 </div>
               </div>
-            </>
+            </div>
           )}
         </form>
 
@@ -1341,16 +1522,6 @@ export function StudentDrawer({
                 {t('student.btnBack', 'Quay lại')}
               </Button>
             )}
-            {activeTab !== 'health' && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleNextTab}
-                className="h-8 px-3 text-[13px] rounded-none border-border cursor-pointer"
-              >
-                {t('student.btnNext', 'Tiếp theo')}
-              </Button>
-            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -1362,23 +1533,41 @@ export function StudentDrawer({
             >
               {t('common.cancel', 'Hủy')}
             </Button>
-            {!(isTeacher && drawerMode === 'edit' && activeTab !== 'health') && (
+
+            {drawerMode !== 'edit' && activeTab !== 'health' ? (
               <Button
                 type="button"
-                disabled={isStudentGraduated}
-                onClick={handleSubmit}
-                className={cn(
-                  'h-8 px-4 text-[13px] rounded-none bg-[#1447e6] hover:bg-[#1447e6]/90 text-white cursor-pointer',
-                  isStudentGraduated && 'opacity-40 cursor-not-allowed hover:bg-[#1447e6]'
-                )}
-                title={isStudentGraduated ? t('student.graduatedCannotEdit', 'Học sinh đã tốt nghiệp, không thể chỉnh sửa') : undefined}
+                onClick={handleNextTab}
+                className="h-8 px-4 text-[13px] rounded-none bg-[#1447e6] hover:bg-[#1447e6]/90 text-white cursor-pointer"
               >
-                {isTeacher && activeTab === 'health'
-                  ? t('student.btnSaveHealthOnly', 'Lưu chỉ số sức khỏe')
-                  : drawerMode === 'edit'
-                    ? t('common.saveChanges', 'Lưu thay đổi')
-                    : t('student.createSubmit', 'Thêm học sinh')}
+                {t('student.btnNext', 'Tiếp theo')}
               </Button>
+            ) : (
+              !(isTeacher && drawerMode === 'edit' && activeTab !== 'health') && (
+                <Button
+                  type="button"
+                  disabled={isStudentGraduated}
+                  onClick={handleSubmit}
+                  className={cn(
+                    'h-8 px-4 text-[13px] rounded-none bg-[#1447e6] hover:bg-[#1447e6]/90 text-white cursor-pointer',
+                    isStudentGraduated && 'opacity-40 cursor-not-allowed hover:bg-[#1447e6]',
+                  )}
+                  title={
+                    isStudentGraduated
+                      ? t(
+                          'student.graduatedCannotEdit',
+                          'Học sinh đã tốt nghiệp, không thể chỉnh sửa',
+                        )
+                      : undefined
+                  }
+                >
+                  {isTeacher && activeTab === 'health'
+                    ? t('student.btnSaveHealthOnly', 'Lưu chỉ số sức khỏe')
+                    : drawerMode === 'edit'
+                      ? t('common.saveChanges', 'Lưu thay đổi')
+                      : t('student.createSubmit', 'Thêm học sinh')}
+                </Button>
+              )
             )}
           </div>
         </div>

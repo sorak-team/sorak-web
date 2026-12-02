@@ -21,12 +21,14 @@ import {
 import { useStudentStore, getStudentAvatarUrl, toDisplayDate } from '../students.store';
 import { useAuthStore } from '@/features/auth';
 import { cn } from '@/shared/lib/utils';
+import { translateGender } from '@/shared/lib/i18n';
 
 export function StudentTable({ paginatedStudents, hideClassColumn = false, classId = null }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
-  const isTeacher = user?.role === 'TEACHER_GV' || user?.role === 'TEACHER' || user?.role === 'teacher';
+  const isTeacher =
+    user?.role === 'TEACHER_GV' || user?.role === 'TEACHER' || user?.role === 'teacher';
 
   const visibleColumns = useStudentStore((state) => state.visibleColumns);
   const isLoading = useStudentStore((state) => state.isLoading);
@@ -36,7 +38,9 @@ export function StudentTable({ paginatedStudents, hideClassColumn = false, class
 
   const resolveStudentEnrollment = (student) => {
     if (!classId) return null;
-    return (student.enrollmentHistory || []).find((e) => String(e.classId) === String(classId)) || null;
+    return (
+      (student.enrollmentHistory || []).find((e) => String(e.classId) === String(classId)) || null
+    );
   };
 
   const resolveStudentStatus = (student) => {
@@ -45,18 +49,43 @@ export function StudentTable({ paginatedStudents, hideClassColumn = false, class
     if (enr?.status) {
       const s = String(enr.status).toUpperCase();
       if (s === 'ENROLLED') return { status: 'studying', reason: null };
-      if (s === 'COMPLETED') return { status: 'completed', reason: enr.leaveReason || t('student.reasonCompletedYear', 'Hoàn thành năm học') };
-      if (s === 'GRADUATED') return { status: 'graduated', reason: enr.leaveReason || t('student.statusGraduated', 'Đã tốt nghiệp') };
-      if (s === 'TRANSFERRED_CLASS') return { status: 'transferred_class', reason: enr.leaveReason || t('student.transferClass', 'Chuyển lớp') };
-      if (s === 'TRANSFERRED_SCHOOL') return { status: 'transferred', reason: enr.leaveReason || t('student.statusTransferred', 'Chuyển trường') };
-      if (s === 'RESERVED') return { status: 'reserved', reason: enr.leaveReason || t('student.statusReserved', 'Bảo lưu') };
-      if (s === 'DROPPED_OUT') return { status: 'dropped_out', reason: enr.leaveReason || t('student.statusDroppedOut', 'Thôi học') };
+      if (s === 'COMPLETED')
+        return {
+          status: 'completed',
+          reason: enr.leaveReason || t('student.reasonCompletedYear', 'Hoàn thành năm học'),
+        };
+      if (s === 'GRADUATED')
+        return {
+          status: 'graduated',
+          reason: enr.leaveReason || t('student.statusGraduated', 'Đã tốt nghiệp'),
+        };
+      if (s === 'TRANSFERRED_CLASS')
+        return {
+          status: 'transferred_class',
+          reason: enr.leaveReason || t('student.transferClass', 'Chuyển lớp'),
+        };
+      if (s === 'TRANSFERRED_SCHOOL')
+        return {
+          status: 'transferred',
+          reason: enr.leaveReason || t('student.statusTransferred', 'Chuyển trường'),
+        };
+      if (s === 'RESERVED')
+        return {
+          status: 'reserved',
+          reason: enr.leaveReason || t('student.statusReserved', 'Bảo lưu'),
+        };
+      if (s === 'DROPPED_OUT')
+        return {
+          status: 'dropped_out',
+          reason: enr.leaveReason || t('student.statusDroppedOut', 'Thôi học'),
+        };
     }
     return { status: student.status || 'studying', reason: null };
   };
 
   const getStatusBadge = (statusObj) => {
-    const status = typeof statusObj === 'object' && statusObj !== null ? statusObj.status : statusObj;
+    const status =
+      typeof statusObj === 'object' && statusObj !== null ? statusObj.status : statusObj;
     const reason = typeof statusObj === 'object' && statusObj !== null ? statusObj.reason : null;
 
     switch (status) {
@@ -129,11 +158,12 @@ export function StudentTable({ paginatedStudents, hideClassColumn = false, class
     }
   };
 
-
   if (!isLoading && (!paginatedStudents || paginatedStudents.length === 0)) {
     return (
       <div className="w-full border border-border bg-card p-12 text-center text-muted-foreground rounded-none">
-        <p className="text-[14px]">{t('student.notFound', 'Không tìm thấy học sinh nào phù hợp.')}</p>
+        <p className="text-[14px]">
+          {t('student.notFound', 'Không tìm thấy học sinh nào phù hợp.')}
+        </p>
       </div>
     );
   }
@@ -151,9 +181,7 @@ export function StudentTable({ paginatedStudents, hideClassColumn = false, class
               {t('student.colStudent', 'Học sinh')}
             </th>
             {visibleColumns.currentClass && !hideClassColumn && (
-              <th className="px-3 min-w-[120px] font-medium">
-                {t('student.colClass', 'Lớp học')}
-              </th>
+              <th className="px-3 min-w-[120px] font-medium">{t('student.colClass', 'Lớp học')}</th>
             )}
             {visibleColumns.status && (
               <th className="px-3 min-w-[110px] font-medium">
@@ -168,9 +196,7 @@ export function StudentTable({ paginatedStudents, hideClassColumn = false, class
               </th>
             )}
             {visibleColumns.age && (
-              <th className="px-3 min-w-[140px] font-medium">
-                {t('student.colDob', 'Ngày sinh')}
-              </th>
+              <th className="px-3 min-w-[140px] font-medium">{t('student.colDob', 'Ngày sinh')}</th>
             )}
             {visibleColumns.joinDate && (
               <th className="px-3 min-w-[120px] font-medium">
@@ -210,25 +236,39 @@ export function StudentTable({ paginatedStudents, hideClassColumn = false, class
                   </div>
                 </td>
                 {visibleColumns.currentClass && !hideClassColumn && (
-                  <td className="px-3"><div className="h-3.5 w-20 bg-muted/50 rounded-none" /></td>
+                  <td className="px-3">
+                    <div className="h-3.5 w-20 bg-muted/50 rounded-none" />
+                  </td>
                 )}
                 {visibleColumns.status && (
-                  <td className="px-3"><div className="h-5 w-20 bg-muted/50 rounded-none" /></td>
+                  <td className="px-3">
+                    <div className="h-5 w-20 bg-muted/50 rounded-none" />
+                  </td>
                 )}
                 {visibleColumns.gender && (
-                  <td className="px-3"><div className="h-3.5 w-10 bg-muted/50 rounded-none" /></td>
+                  <td className="px-3">
+                    <div className="h-3.5 w-10 bg-muted/50 rounded-none" />
+                  </td>
                 )}
                 {visibleColumns.age && (
-                  <td className="px-3"><div className="h-3.5 w-24 bg-muted/50 rounded-none" /></td>
+                  <td className="px-3">
+                    <div className="h-3.5 w-24 bg-muted/50 rounded-none" />
+                  </td>
                 )}
                 {visibleColumns.joinDate && (
-                  <td className="px-3"><div className="h-3.5 w-20 bg-muted/50 rounded-none" /></td>
+                  <td className="px-3">
+                    <div className="h-3.5 w-20 bg-muted/50 rounded-none" />
+                  </td>
                 )}
                 {classId && visibleColumns.leftAt && (
-                  <td className="px-3"><div className="h-3.5 w-20 bg-muted/50 rounded-none" /></td>
+                  <td className="px-3">
+                    <div className="h-3.5 w-20 bg-muted/50 rounded-none" />
+                  </td>
                 )}
                 {visibleColumns.notes && (
-                  <td className="px-3"><div className="h-3.5 w-28 bg-muted/50 rounded-none" /></td>
+                  <td className="px-3">
+                    <div className="h-3.5 w-28 bg-muted/50 rounded-none" />
+                  </td>
                 )}
                 <td className="px-3 text-right">
                   <div className="size-7 bg-muted/40 rounded-none ml-auto" />
@@ -237,202 +277,245 @@ export function StudentTable({ paginatedStudents, hideClassColumn = false, class
             ))
           ) : paginatedStudents.length === 0 ? (
             <tr>
-              <td colSpan={classId && visibleColumns.leftAt ? 9 : 8} className="py-12 text-center text-muted-foreground text-[13px]">
+              <td
+                colSpan={classId && visibleColumns.leftAt ? 9 : 8}
+                className="py-12 text-center text-muted-foreground text-[13px]"
+              >
                 {t('common.noData', 'Không có dữ liệu')}
               </td>
             </tr>
           ) : (
             paginatedStudents.map((student) => {
-            const classEnr = resolveStudentEnrollment(student);
-            return (
-              <tr
-                key={student.id}
-                className="h-[72px] hover:bg-muted/40 transition-colors group cursor-default"
-                data-node-id={`student-row-${student.id}`}
-              >
-                {/* Student Info (Avatar + Name + Subtitle) */}
-                <td className="px-3">
-                  <div
-                    onClick={() => navigate(classId ? `/classes/${classId}/students/${student.id}` : `/students/${student.id}`)}
-                    className="flex items-center gap-3 cursor-pointer group/name"
-                  >
-                    <div className="size-8 shrink-0 rounded-none overflow-hidden border border-border/80 bg-muted/40">
-                      <img
-                        src={getStudentAvatarUrl(student.avatar, student.studentCode || student.fullName)}
-                        alt={student.fullName}
-                        className="size-full object-cover"
-                        onError={(e) => {
-                          e.target.src = getStudentAvatarUrl(null, student.studentCode || student.fullName);
-                        }}
-                      />
-                    </div>
-                    <div className="flex flex-col min-w-0 leading-tight">
-                      <span className="text-[14px] font-medium text-foreground group-hover/name:text-primary transition-colors truncate">
-                        {student.fullName}
-                      </span>
-                      <span className="text-[12px] text-muted-foreground truncate font-mono">
-                        {student.studentCode || '—'}
-                      </span>
-                    </div>
-                  </div>
-                </td>
-
-                {/* Current Class */}
-                {visibleColumns.currentClass && !hideClassColumn && (
-                  <td className="px-3 whitespace-nowrap">
-                    {student.currentClass ? (
-                      <span className="text-[14px] text-foreground font-normal">
-                        {student.currentClass.className}
-                      </span>
-                    ) : (
-                      <span className="text-[13px] text-muted-foreground italic">
-                        {t('student.notAssigned', 'Chưa phân lớp')}
-                      </span>
-                    )}
-                  </td>
-                )}
-
-                {/* Status Badge */}
-                {visibleColumns.status && (
-                  <td className="px-3 whitespace-nowrap">
-                    {getStatusBadge(resolveStudentStatus(student))}
-                  </td>
-                )}
-
-                {/* Gender */}
-                {visibleColumns.gender && (
-                  <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
-                    {student.gender || '—'}
-                  </td>
-                )}
-
-                {/* Date of Birth */}
-                {visibleColumns.age && (
-                  <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
-                    {student.dob || '—'}
-                  </td>
-                )}
-
-                {/* Join Date / Date Entered Class */}
-                {visibleColumns.joinDate && (
-                  <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
-                    {classId
-                      ? (classEnr?.enrolledAt ? toDisplayDate(classEnr.enrolledAt) : (student.joinDate || '—'))
-                      : (student.joinDate || '—')}
-                  </td>
-                )}
-
-                {/* Left At / Date Left Class */}
-                {classId && visibleColumns.leftAt && (
-                  <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
-                    {classEnr?.leftAt ? (
-                      <span
-                        title={classEnr.leaveReason || undefined}
-                        className={classEnr.leaveReason ? 'cursor-help border-b border-dashed border-muted-foreground/60' : ''}
-                      >
-                        {toDisplayDate(classEnr.leftAt)}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </td>
-                )}
-
-                {/* Notes */}
-                {visibleColumns.notes && (
-                  <td
-                    className="px-3 text-[13px] text-muted-foreground truncate max-w-[180px]"
-                    title={student.previousSchool || student.notes}
-                  >
-                    {student.previousSchool || student.notes || '—'}
-                  </td>
-                )}
-
-                {/* Actions Dropdown matching TeacherTable */}
-                <td className="px-3 min-w-[95px] w-[95px] text-right whitespace-nowrap">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        className="size-7 inline-flex items-center justify-center rounded-none text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
-                        title={t('common.actions', 'Thao tác')}
-                        data-name="Actions · More"
-                      >
-                        <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                      align="end"
-                      className="w-40 p-1 rounded-none border border-border bg-card shadow-xl z-50 text-foreground"
+              const classEnr = resolveStudentEnrollment(student);
+              return (
+                <tr
+                  key={student.id}
+                  className="h-[72px] hover:bg-muted/40 transition-colors group cursor-default"
+                  data-node-id={`student-row-${student.id}`}
+                >
+                  {/* Student Info (Avatar + Name + Subtitle) */}
+                  <td className="px-3">
+                    <div
+                      onClick={() =>
+                        navigate(
+                          classId
+                            ? `/classes/${classId}/students/${student.id}`
+                            : `/students/${student.id}`,
+                        )
+                      }
+                      className="flex items-center gap-3 cursor-pointer group/name"
                     >
-                      <DropdownMenuItem
-                        onClick={() => navigate(classId ? `/classes/${classId}/students/${student.id}` : `/students/${student.id}`)}
-                        className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
-                      >
-                        <HugeiconsIcon icon={ViewIcon} size={15} />
-                        <span>{t('common.viewDetails', 'Xem chi tiết')}</span>
-                      </DropdownMenuItem>
-
-                      <DropdownMenuItem
-                        onClick={() => {
-                          const targetClassId = classId || student.currentClass?.classId || student.classId;
-                          if (targetClassId) {
-                            navigate(`/classes/${targetClassId}/students/${student.id}?tab=health`);
-                          } else {
-                            toast.info(t('student.noClassForReport', 'Học sinh chưa được phân lớp nên chưa có dữ liệu báo cáo'));
-                          }
-                        }}
-                        className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
-                      >
-                        <HugeiconsIcon icon={DashboardSquare01Icon} size={15} />
-                        <span>{t('classes.reports', 'Xem báo cáo')}</span>
-                      </DropdownMenuItem>
-
-                      {!isTeacher && (
-                        <DropdownMenuItem
-                          disabled={student.status === 'graduated'}
-                          onClick={() => {
-                            if (student.status === 'graduated') return;
-                            openEditDrawer(student.id);
-                          }}
-                          className={cn(
-                            'flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60',
-                            student.status === 'graduated' && 'opacity-40 cursor-not-allowed hover:bg-transparent'
+                      <div className="size-8 shrink-0 rounded-none overflow-hidden border border-border/80 bg-muted/40">
+                        <img
+                          src={getStudentAvatarUrl(
+                            student.avatar,
+                            student.studentCode || student.fullName,
                           )}
-                          title={student.status === 'graduated' ? t('student.graduatedCannotEdit', 'Học sinh đã tốt nghiệp, không thể chỉnh sửa') : undefined}
+                          alt={student.fullName}
+                          className="size-full object-cover"
+                          onError={(e) => {
+                            e.target.src = getStudentAvatarUrl(
+                              null,
+                              student.studentCode || student.fullName,
+                            );
+                          }}
+                        />
+                      </div>
+                      <div className="flex flex-col min-w-0 leading-tight">
+                        <span className="text-[14px] font-medium text-foreground group-hover/name:text-primary transition-colors truncate">
+                          {student.fullName}
+                        </span>
+                        <span className="text-[12px] text-muted-foreground truncate font-mono">
+                          {student.studentCode || '—'}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+
+                  {/* Current Class */}
+                  {visibleColumns.currentClass && !hideClassColumn && (
+                    <td className="px-3 whitespace-nowrap">
+                      {student.currentClass ? (
+                        <span className="text-[14px] text-foreground font-normal">
+                          {student.currentClass.className}
+                        </span>
+                      ) : (
+                        <span className="text-[13px] text-muted-foreground italic">
+                          {t('student.notAssigned', 'Chưa phân lớp')}
+                        </span>
+                      )}
+                    </td>
+                  )}
+
+                  {/* Status Badge */}
+                  {visibleColumns.status && (
+                    <td className="px-3 whitespace-nowrap">
+                      {getStatusBadge(resolveStudentStatus(student))}
+                    </td>
+                  )}
+
+                  {/* Gender */}
+                  {visibleColumns.gender && (
+                    <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
+                      {translateGender(student.gender, t)}
+                    </td>
+                  )}
+
+                  {/* Date of Birth */}
+                  {visibleColumns.age && (
+                    <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
+                      {student.dob || '—'}
+                    </td>
+                  )}
+
+                  {/* Join Date / Date Entered Class */}
+                  {visibleColumns.joinDate && (
+                    <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
+                      {classId
+                        ? classEnr?.enrolledAt
+                          ? toDisplayDate(classEnr.enrolledAt)
+                          : student.joinDate || '—'
+                        : student.joinDate || '—'}
+                    </td>
+                  )}
+
+                  {/* Left At / Date Left Class */}
+                  {classId && visibleColumns.leftAt && (
+                    <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
+                      {classEnr?.leftAt ? (
+                        <span
+                          title={classEnr.leaveReason || undefined}
+                          className={
+                            classEnr.leaveReason
+                              ? 'cursor-help border-b border-dashed border-muted-foreground/60'
+                              : ''
+                          }
                         >
-                          <HugeiconsIcon icon={PencilEdit02Icon} size={15} />
-                          <span>{t('common.edit', 'Chỉnh sửa')}</span>
-                        </DropdownMenuItem>
+                          {toDisplayDate(classEnr.leftAt)}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
                       )}
+                    </td>
+                  )}
 
-                      <DropdownMenuItem
-                        onClick={() => openTransferDialog(student)}
-                        className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
+                  {/* Notes */}
+                  {visibleColumns.notes && (
+                    <td
+                      className="px-3 text-[13px] text-muted-foreground truncate max-w-[180px]"
+                      title={student.previousSchool || student.notes}
+                    >
+                      {student.previousSchool || student.notes || '—'}
+                    </td>
+                  )}
+
+                  {/* Actions Dropdown matching TeacherTable */}
+                  <td className="px-3 min-w-[95px] w-[95px] text-right whitespace-nowrap">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          className="size-7 inline-flex items-center justify-center rounded-none text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                          title={t('common.actions', 'Thao tác')}
+                          data-name="Actions · More"
+                        >
+                          <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent
+                        align="end"
+                        className="w-40 p-1 rounded-none border border-border bg-card shadow-xl z-50 text-foreground"
                       >
-                        <HugeiconsIcon icon={ArrowDataTransferHorizontalIcon} size={15} />
-                        <span>{t('student.transferRequestAction', 'Yêu cầu chuyển lớp')}</span>
-                      </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() =>
+                            navigate(
+                              classId
+                                ? `/classes/${classId}/students/${student.id}`
+                                : `/students/${student.id}`,
+                            )
+                          }
+                          className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
+                        >
+                          <HugeiconsIcon icon={ViewIcon} size={15} />
+                          <span>{t('common.viewDetails', 'Xem chi tiết')}</span>
+                        </DropdownMenuItem>
 
-                      {!isTeacher && (
-                        <>
-                          <DropdownMenuSeparator className="my-1 border-t border-border" />
+                        <DropdownMenuItem
+                          onClick={() => {
+                            const targetClassId =
+                              classId || student.currentClass?.classId || student.classId;
+                            if (targetClassId) {
+                              navigate(
+                                `/classes/${targetClassId}/students/${student.id}?tab=health`,
+                              );
+                            } else {
+                              toast.info(
+                                t(
+                                  'student.noClassForReport',
+                                  'Học sinh chưa được phân lớp nên chưa có dữ liệu báo cáo',
+                                ),
+                              );
+                            }
+                          }}
+                          className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
+                        >
+                          <HugeiconsIcon icon={DashboardSquare01Icon} size={15} />
+                          <span>{t('classes.reports', 'Xem báo cáo')}</span>
+                        </DropdownMenuItem>
+
+                        {!isTeacher && (
                           <DropdownMenuItem
-                            onClick={() => openDeleteDialog(student)}
-                            className="flex items-center gap-2 h-8 px-2 text-[13px] text-destructive hover:text-destructive hover:bg-destructive/10 focus:text-destructive focus:bg-destructive/10 cursor-pointer rounded-none"
+                            disabled={student.status === 'graduated'}
+                            onClick={() => {
+                              if (student.status === 'graduated') return;
+                              openEditDrawer(student.id);
+                            }}
+                            className={cn(
+                              'flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60',
+                              student.status === 'graduated' &&
+                                'opacity-40 cursor-not-allowed hover:bg-transparent',
+                            )}
+                            title={
+                              student.status === 'graduated'
+                                ? t(
+                                    'student.graduatedCannotEdit',
+                                    'Học sinh đã tốt nghiệp, không thể chỉnh sửa',
+                                  )
+                                : undefined
+                            }
                           >
-                            <HugeiconsIcon icon={Delete02Icon} size={15} />
-                            <span>{t('common.delete', 'Xóa')}</span>
+                            <HugeiconsIcon icon={PencilEdit02Icon} size={15} />
+                            <span>{t('common.edit', 'Chỉnh sửa')}</span>
                           </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </td>
-              </tr>
-            );
-          })
-        )}
+                        )}
+
+                        <DropdownMenuItem
+                          onClick={() => openTransferDialog(student)}
+                          className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
+                        >
+                          <HugeiconsIcon icon={ArrowDataTransferHorizontalIcon} size={15} />
+                          <span>{t('student.transferRequestAction', 'Yêu cầu chuyển lớp')}</span>
+                        </DropdownMenuItem>
+
+                        {!isTeacher && (
+                          <>
+                            <DropdownMenuSeparator className="my-1 border-t border-border" />
+                            <DropdownMenuItem
+                              onClick={() => openDeleteDialog(student)}
+                              className="flex items-center gap-2 h-8 px-2 text-[13px] text-destructive hover:text-destructive hover:bg-destructive/10 focus:text-destructive focus:bg-destructive/10 cursor-pointer rounded-none"
+                            >
+                              <HugeiconsIcon icon={Delete02Icon} size={15} />
+                              <span>{t('common.delete', 'Xóa')}</span>
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </td>
+                </tr>
+              );
+            })
+          )}
         </tbody>
       </table>
     </div>

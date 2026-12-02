@@ -65,9 +65,49 @@ export function triggerDownload(dataUrl, fileName) {
   document.body.removeChild(link);
 }
 
+function formatDobDmy(raw) {
+  if (!raw || raw === '—') return '—';
+  const str = String(raw).trim();
+  if (str.includes('T')) {
+    const [y, m, d] = str.split('T')[0].split('-');
+    if (y && m && d) return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
+  }
+  if (str.includes('-')) {
+    const parts = str.split('-');
+    if (parts.length === 3 && parts[0].length === 4) {
+      return `${parts[2].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[0]}`;
+    }
+  }
+  if (str.includes('/')) {
+    const parts = str.split('/');
+    if (parts.length === 3) {
+      return `${parts[0].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[2]}`;
+    }
+  }
+  return str;
+}
+
+function getWhoClassification(type, z) {
+  const isHeight = type === 'height';
+  if (z == null || Number.isNaN(Number(z))) {
+    return { label: isHeight ? 'Chiều cao bình thường' : 'Cân nặng bình thường', color: '#047857' };
+  }
+  const num = Number(z);
+  if (isHeight) {
+    if (num < -3) return { label: 'Thấp còi độ 2', color: '#BE123C' };
+    if (num < -2) return { label: 'Thấp còi độ 1', color: '#B45309' };
+    if (num > 2) return { label: 'Cao hơn tuổi', color: '#A16207' };
+    return { label: 'Chiều cao bình thường', color: '#047857' };
+  }
+  if (num < -3) return { label: 'Suy dinh dưỡng nặng', color: '#BE123C' };
+  if (num < -2) return { label: 'Suy dinh dưỡng vừa', color: '#B45309' };
+  if (num > 2) return { label: 'Cân nặng cao hơn tuổi', color: '#A16207' };
+  return { label: 'Cân nặng bình thường', color: '#047857' };
+}
+
 /**
- * Exports a single WHO growth chart (Height or Weight) directly to high-resolution PNG.
- * Includes complete official header banner, student information, and WHO color legend.
+ * Exports a single WHO growth chart (Height or Weight) as a print-ready official A4 report PNG
+ * suitable for Ministry of Education (BGD&ĐT) submission.
  */
 export async function exportSingleChartPng({
   svgElement,
@@ -82,8 +122,22 @@ export async function exportSingleChartPng({
   const svgString = serializeSvgElement(svgElement);
   const chartImg = await svgToImage(svgString);
 
-  const canvasWidth = 1400;
-  const canvasHeight = 680;
+  const isHeight = type === 'height';
+  const typeTitle = isHeight ? 'CHIỀU CAO THEO TUỔI' : 'CÂN NẶNG THEO TUỔI';
+  const typeCode = isHeight ? 'ChieuCao' : 'CanNang';
+  const unitLabel = isHeight ? 'cm' : 'kg';
+
+  const rowHeight = 32;
+  const visibleRows = studentPoints.slice(-10);
+  const tableHeaderH = 34;
+  const tableH = visibleRows.length > 0 ? tableHeaderH + visibleRows.length * rowHeight + 24 : 0;
+
+  const canvasWidth = 1654; // A4 width @ 200 DPI (or crisp print proportions)
+  const marginX = 90;
+  const contentW = canvasWidth - marginX * 2;
+  const chartH = 440;
+  const canvasHeight = Math.max(1280, 420 + chartH + tableH + 250);
+
   const canvas = document.createElement('canvas');
   canvas.width = canvasWidth;
   canvas.height = canvasHeight;
@@ -92,149 +146,260 @@ export async function exportSingleChartPng({
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  // 1. Background
+  // 1. Clean White Paper Background (no web card border)
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
-  // 2. Outer Border Card
-  ctx.strokeStyle = '#E2E8F0';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(20, 20, canvasWidth - 40, canvasHeight - 40);
+  const fontSans = '"Segoe UI", Arial, system-ui, -apple-system, sans-serif';
+  const fontSerif = '"Times New Roman", Georgia, serif';
 
-  // 3. Header
-  const isHeight = type === 'height';
-  const typeTitle = isHeight ? 'CHIỀU CAO THEO TUỔI' : 'CÂN NẶNG THEO TUỔI';
-  const typeCode = isHeight ? 'ChieuCao' : 'CanNang';
-  const unitLabel = isHeight ? 'cm' : 'kg';
-
-  ctx.font = '600 11px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = '#64748B';
-  ctx.fillText('TRƯỜNG MẦM NON HÒN TRE · SORAK', 40, 52);
-
-  ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
+  // 2. Official Vietnamese Administrative Header (Quốc hiệu & Tiêu ngữ)
   ctx.fillStyle = '#0F172A';
-  ctx.fillText(`BIỂU ĐỒ ${typeTitle} (CHUẨN TĂNG TRƯỞNG WHO)`, 40, 78);
+  ctx.textAlign = 'center';
 
-  ctx.font = '500 12px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = '#475569';
+  const leftHeaderX = marginX + 210;
+  ctx.font = `600 16px ${fontSans}`;
+  ctx.fillText('PHÒNG GIÁO DỤC VÀ ĐÀO TẠO', leftHeaderX, 72);
+  ctx.font = `bold 17px ${fontSans}`;
+  ctx.fillText('TRƯỜNG MẦM NON HÒN TRE', leftHeaderX, 98);
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(leftHeaderX - 95, 108);
+  ctx.lineTo(leftHeaderX + 95, 108);
+  ctx.stroke();
+
+  const rightHeaderX = canvasWidth - marginX - 240;
+  ctx.font = `bold 16px ${fontSans}`;
+  ctx.fillText('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', rightHeaderX, 72);
+  ctx.font = `bold 15.5px ${fontSans}`;
+  ctx.fillText('Độc lập - Tự do - Hạnh phúc', rightHeaderX, 98);
+  ctx.beginPath();
+  ctx.moveTo(rightHeaderX - 105, 108);
+  ctx.lineTo(rightHeaderX + 105, 108);
+  ctx.stroke();
+
+  // 3. Centered Document Title
+  ctx.font = `bold 24px ${fontSans}`;
+  ctx.fillStyle = '#0F172A';
+  ctx.fillText('PHIẾU THEO DÕI TĂNG TRƯỞNG TRẺ EM', canvasWidth / 2, 168);
+
+  ctx.font = `600 16px ${fontSans}`;
+  ctx.fillStyle = '#1E293B';
   ctx.fillText(
-    `Tham chiếu WHO · ${isGirl ? 'Bé gái' : 'Bé trai'} (24–72 tháng tuổi) · Hiển thị đầy đủ ${studentPoints.length} đợt đo định kỳ`,
-    40,
-    98
+    `Biểu đồ ${typeTitle} · ${isGirl ? 'Bé gái' : 'Bé trai'} (Chuẩn WHO 2006/2007)`,
+    canvasWidth / 2,
+    198,
   );
+  ctx.textAlign = 'left';
 
-  // 4. Student Info Strip
+  // 4. Student Administrative Info Box (clean 2-row grid)
+  const infoY = 228;
+  const infoH = 74;
   ctx.fillStyle = '#F8FAFC';
-  ctx.fillRect(40, 112, canvasWidth - 80, 42);
-  ctx.strokeStyle = '#E2E8F0';
-  ctx.strokeRect(40, 112, canvasWidth - 80, 42);
+  ctx.fillRect(marginX, infoY, contentW, infoH);
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(marginX, infoY, contentW, infoH);
 
-  ctx.font = '500 12px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = '#334155';
   const fullName = student?.fullName || 'Học sinh';
-  const studentCode = student?.studentCode || 'HS';
-  const dob = student?.dob || student?.dateOfBirth || '—';
-  const className = student?.className || student?.currentClass?.className || 'Nhà trẻ 1';
-  ctx.fillText(`Họ và tên: `, 55, 138);
-  ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = '#0F172A';
-  ctx.fillText(fullName, 115, 138);
+  const studentCode = student?.studentCode || '—';
+  const dob = formatDobDmy(student?.dob || student?.dateOfBirth);
+  const className = student?.className || student?.currentClass?.className || '—';
+  const genderText = isGirl ? 'Nữ' : 'Nam';
 
-  ctx.font = '500 12px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = '#334155';
-  ctx.fillText(`Mã HS: `, 320, 138);
-  ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
-  ctx.fillText(studentCode, 370, 138);
+  const drawField = (label, value, x, y) => {
+    ctx.font = `500 13.5px ${fontSans}`;
+    ctx.fillStyle = '#475569';
+    ctx.fillText(label, x, y);
+    const lw = ctx.measureText(label).width;
+    ctx.font = `bold 14px ${fontSans}`;
+    ctx.fillStyle = '#0F172A';
+    ctx.fillText(value, x + lw + 6, y);
+  };
 
-  ctx.font = '500 12px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`Ngày sinh: `, 480, 138);
-  ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
-  ctx.fillText(dob, 550, 138);
+  drawField('Họ và tên:', fullName, marginX + 20, infoY + 28);
+  drawField('Mã học sinh:', studentCode, marginX + 470, infoY + 28);
+  drawField('Giới tính:', genderText, marginX + 790, infoY + 28);
+  drawField('Ngày sinh:', dob, marginX + 1020, infoY + 28);
 
-  ctx.font = '500 12px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`Lớp: `, 660, 138);
-  ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
-  ctx.fillText(className, 695, 138);
-
+  drawField('Lớp:', className, marginX + 20, infoY + 56);
+  drawField('Số đợt đo:', `${studentPoints.length} đợt`, marginX + 470, infoY + 56);
   if (latestPoint) {
     const latestVal = isHeight ? latestPoint.height : latestPoint.weight;
     const latestDate = latestPoint.dateFormatted || latestPoint.date || '—';
-    ctx.font = '500 12px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`Đo gần nhất: `, 820, 138);
-    ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
-    ctx.fillStyle = '#2563EB';
-    ctx.fillText(`${latestDate} · ${latestVal} ${unitLabel} (${latestPoint.ageInMonths} tháng)`, 900, 138);
+    const latestAge = Math.round(latestPoint.ageInMonths);
+    const rawZ = isHeight
+      ? (latestPoint.heightZscore ?? latestPoint.zscoreHeight)
+      : (latestPoint.weightZscore ?? latestPoint.zscoreWeight);
+    const clsInfo = getWhoClassification(type, rawZ);
+    drawField(
+      'Đo gần nhất:',
+      `${latestDate} — ${latestVal} ${unitLabel} (${latestAge} tháng · ${clsInfo.label})`,
+      marginX + 790,
+      infoY + 56,
+    );
   }
 
-  // 5. WHO Legend Bar
-  const legendY = 175;
+  // 5. WHO Classification Legend Bar
+  const legendY = infoY + infoH + 26;
   const drawLegendItem = (x, color, border, label, isLine = false) => {
     if (isLine) {
       ctx.fillStyle = color;
-      ctx.fillRect(x, legendY + 4, 18, 3);
+      ctx.fillRect(x, legendY + 5, 22, 3);
     } else {
       ctx.fillStyle = color;
-      ctx.fillRect(x, legendY, 13, 13);
+      ctx.fillRect(x, legendY, 14, 14);
       if (border) {
         ctx.strokeStyle = border;
-        ctx.strokeRect(x, legendY, 13, 13);
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, legendY, 14, 14);
       }
     }
-    ctx.font = '500 11px system-ui, -apple-system, sans-serif';
+    ctx.font = `500 13px ${fontSans}`;
     ctx.fillStyle = '#334155';
-    ctx.fillText(label, x + 20, legendY + 10.5);
+    ctx.fillText(label, x + (isLine ? 28 : 20), legendY + 11.5);
   };
 
-  const l1Label = isHeight ? 'Cao hơn so với tuổi' : 'Cân nặng cao hơn tuổi';
-  const l2Label = isHeight ? 'Chiều cao bình thường' : 'Cân nặng bình thường';
-  const l3Label = isHeight ? 'Thấp còi độ 1' : 'Suy dinh dưỡng vừa';
-  const l4Label = isHeight ? 'Thấp còi độ 2' : 'Suy dinh dưỡng nặng';
+  const l1Label = isHeight ? 'Cao hơn tuổi (> +2 SD)' : 'Cao hơn tuổi (> +2 SD)';
+  const l2Label = 'Bình thường (-2 đến +2 SD)';
+  const l3Label = isHeight ? 'Thấp còi độ 1 (-3 đến -2 SD)' : 'SDD vừa (-3 đến -2 SD)';
+  const l4Label = isHeight ? 'Thấp còi độ 2 (< -3 SD)' : 'SDD nặng (< -3 SD)';
 
-  drawLegendItem(40, '#FEF9C3', '#FDE047', l1Label);
-  drawLegendItem(220, '#D6F1FD', '#7DD3FC', l2Label);
-  drawLegendItem(420, '#FED7AA', '#FDBA74', l3Label);
-  drawLegendItem(580, '#EE7D8D', '#E11D48', l4Label);
-  drawLegendItem(750, '#16A34A', null, 'Đường trung vị (0 SD)', true);
+  drawLegendItem(marginX, '#FEF9C3', '#EAB308', l1Label);
+  drawLegendItem(marginX + 250, '#E0F2FE', '#38BDF8', l2Label);
+  drawLegendItem(marginX + 515, '#FED7AA', '#FB923C', l3Label);
+  drawLegendItem(marginX + 795, '#FECDD3', '#F43F5E', l4Label);
+  drawLegendItem(marginX + 1060, '#16A34A', null, 'Trung vị WHO (0 SD)', true);
 
-  // Student dot legend
-  ctx.fillStyle = '#2563EB';
-  ctx.beginPath();
-  ctx.arc(940, legendY + 6.5, 5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.font = 'bold 11px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = '#2563EB';
-  ctx.fillText(`${fullName} (${studentPoints.length} đợt: Đ1 → Đ${studentPoints.length})`, 955, legendY + 10.5);
+  // 6. Draw High-Res Chart
+  const chartY = legendY + 26;
+  ctx.drawImage(chartImg, marginX, chartY, contentW, chartH);
 
-  // 6. Draw Chart
-  const chartX = 40;
-  const chartY = 195;
-  const chartW = canvasWidth - 80;
-  const chartH = 425;
-  ctx.drawImage(chartImg, chartX, chartY, chartW, chartH);
+  // 7. Measurement History Table (Official printable data table)
+  let currentY = chartY + chartH + 24;
+  if (visibleRows.length > 0) {
+    ctx.font = `bold 14px ${fontSans}`;
+    ctx.fillStyle = '#0F172A';
+    ctx.fillText('BẢNG TỔNG HỢP SỐ LIỆU ĐO ĐỊNH KỲ', marginX, currentY);
+    currentY += 12;
 
-  // 7. Footer
-  ctx.strokeStyle = '#E2E8F0';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(40, 635);
-  ctx.lineTo(canvasWidth - 40, 635);
-  ctx.stroke();
+    const colWidths = [160, 220, 180, 220, 220, contentW - 1000];
+    const headers = [
+      'Đợt đo',
+      'Ngày đo',
+      'Tuổi (tháng)',
+      isHeight ? 'Chiều cao (cm)' : 'Cân nặng (kg)',
+      'Chỉ số Z-score',
+      'Phân loại theo chuẩn WHO',
+    ];
 
+    // Table header
+    ctx.fillStyle = '#F1F5F9';
+    ctx.fillRect(marginX, currentY, contentW, tableHeaderH);
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(marginX, currentY, contentW, tableHeaderH);
+
+    ctx.font = `bold 12.5px ${fontSans}`;
+    ctx.fillStyle = '#0F172A';
+    let colX = marginX;
+    headers.forEach((h, i) => {
+      ctx.fillText(h, colX + 12, currentY + 22);
+      if (i > 0) {
+        ctx.beginPath();
+        ctx.moveTo(colX, currentY);
+        ctx.lineTo(colX, currentY + tableHeaderH);
+        ctx.stroke();
+      }
+      colX += colWidths[i];
+    });
+    currentY += tableHeaderH;
+
+    // Table rows
+    visibleRows.forEach((pt, idx) => {
+      ctx.fillStyle = idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+      ctx.fillRect(marginX, currentY, contentW, rowHeight);
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.strokeRect(marginX, currentY, contentW, rowHeight);
+
+      const rawZ = isHeight
+        ? (pt.heightZscore ?? pt.zscoreHeight)
+        : (pt.weightZscore ?? pt.zscoreWeight);
+      const zNum = rawZ != null && !Number.isNaN(Number(rawZ)) ? Number(rawZ) : null;
+      const zText = zNum !== null ? `${zNum > 0 ? '+' : ''}${zNum.toFixed(2)} SD` : '—';
+      const clsInfo = getWhoClassification(type, rawZ);
+      const valText = isHeight ? `${pt.height ?? '—'} cm` : `${pt.weight ?? '—'} kg`;
+
+      const rowVals = [
+        pt.roundName || `Đợt ${pt.roundIndex || idx + 1}`,
+        pt.dateFormatted || pt.date || '—',
+        `${Math.round(pt.ageInMonths)} tháng`,
+        valText,
+        zText,
+        clsInfo.label,
+      ];
+
+      colX = marginX;
+      rowVals.forEach((val, i) => {
+        ctx.font = i === 3 || i === 5 ? `600 12.5px ${fontSans}` : `400 12.5px ${fontSans}`;
+        ctx.fillStyle = i === 5 ? clsInfo.color : '#1E293B';
+        ctx.fillText(val, colX + 12, currentY + 21);
+        if (i > 0) {
+          ctx.strokeStyle = '#CBD5E1';
+          ctx.beginPath();
+          ctx.moveTo(colX, currentY);
+          ctx.lineTo(colX, currentY + rowHeight);
+          ctx.stroke();
+        }
+        colX += colWidths[i];
+      });
+
+      currentY += rowHeight;
+    });
+  }
+
+  // 8. Signature Block & Legal Footer
+  const sigY = currentY + 40;
   const now = new Date();
-  const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
-  ctx.font = '400 10.5px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = '#64748B';
-  ctx.fillText('Quy chuẩn: WHO Child Growth Standards 2006/2007 & Thông tư 13/2016/TTLT-BYT-BGDĐT', 40, 652);
-  ctx.textAlign = 'right';
-  ctx.fillText(`Xuất ngày: ${dateStr}`, canvasWidth - 40, 652);
-  ctx.textAlign = 'left';
+  const day = String(now.getDate()).padStart(2, '0');
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const year = now.getFullYear();
 
-  // 8. Download
+  ctx.textAlign = 'center';
+  const leftSigX = marginX + 240;
+  const rightSigX = canvasWidth - marginX - 240;
+
+  ctx.font = `bold 14px ${fontSans}`;
+  ctx.fillStyle = '#0F172A';
+  ctx.fillText('NHÂN VIÊN Y TẾ / GIÁO VIÊN', leftSigX, sigY + 24);
+  ctx.font = `italic 12.5px ${fontSerif}`;
+  ctx.fillStyle = '#475569';
+  ctx.fillText('(Ký và ghi rõ họ tên)', leftSigX, sigY + 46);
+
+  ctx.font = `italic 13px ${fontSerif}`;
+  ctx.fillStyle = '#334155';
+  ctx.fillText(`Hòn Tre, ngày ${day} tháng ${month} năm ${year}`, rightSigX, sigY);
+  ctx.font = `bold 14px ${fontSans}`;
+  ctx.fillStyle = '#0F172A';
+  ctx.fillText('HIỆU TRƯỞNG', rightSigX, sigY + 24);
+  ctx.font = `italic 12.5px ${fontSerif}`;
+  ctx.fillStyle = '#475569';
+  ctx.fillText('(Ký tên, đóng dấu)', rightSigX, sigY + 46);
+
+  // Legal reference at bottom
+  ctx.textAlign = 'left';
+  ctx.font = `italic 11.5px ${fontSans}`;
+  ctx.fillStyle = '#64748B';
+  ctx.fillText(
+    'Căn cứ: Chuẩn tăng trưởng trẻ em WHO 2006/2007 & Thông tư liên tịch 13/2016/TTLT-BYT-BGDĐT.',
+    marginX,
+    canvasHeight - 32,
+  );
+
+  // 9. Download
   const safeName = fullName.replace(/\s+/g, '_');
-  const fileName = `BieuDo_${typeCode}_WHO_${studentCode}_${safeName}.png`;
+  const fileName = `PhieuTheoDoi_${typeCode}_WHO_${studentCode}_${safeName}.png`;
   const dataUrl = canvas.toDataURL('image/png');
   triggerDownload(dataUrl, fileName);
   return fileName;
@@ -325,7 +490,7 @@ export async function exportA4GrowthReportPng({
   ctx.fillText(
     '(Đánh giá định kỳ 4 đợt trong năm học theo Chuẩn tăng trưởng WHO & Bộ Y tế Việt Nam)',
     canvasWidth / 2,
-    162
+    162,
   );
 
   ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
@@ -408,7 +573,16 @@ export async function exportA4GrowthReportPng({
   const tX = 55;
   const tW = canvasWidth - 110;
   const startY = tableY + 12;
-  const colWidths = [120, 160, 140, 180, 240, 180, 240, tW - (120 + 160 + 140 + 180 + 240 + 180 + 240)];
+  const colWidths = [
+    120,
+    160,
+    140,
+    180,
+    240,
+    180,
+    240,
+    tW - (120 + 160 + 140 + 180 + 240 + 180 + 240),
+  ];
   const headers = [
     'Đợt đo',
     'Ngày đo',
@@ -442,7 +616,7 @@ export async function exportA4GrowthReportPng({
   });
 
   // Table Body Rows (4 rounds)
-  const rows = studentPoints.length > 0 ? studentPoints : (healthData?.history || []);
+  const rows = studentPoints.length > 0 ? studentPoints : healthData?.history || [];
   const maxRows = Math.max(4, rows.length);
   const rowHeight = 26;
 
@@ -516,7 +690,7 @@ export async function exportA4GrowthReportPng({
   ctx.fillText(
     'II. BIỂU ĐỒ TĂNG TRƯỞNG CHUẨN WHO (24 – 72 THÁNG TUỔI - ĐỘ TUỔI MẦM NON)',
     55,
-    chartsHeaderY
+    chartsHeaderY,
   );
 
   const chartAreaY = chartsHeaderY + 12;
@@ -566,7 +740,7 @@ export async function exportA4GrowthReportPng({
   ctx.fillText(
     'Chú giải màu chuẩn WHO: [Vàng] Cao hơn tuổi · [Xanh dương] Bình thường (Chuẩn) · [Cam] Thấp còi độ 1 / Suy dinh dưỡng vừa · [Hồng] Thấp còi độ 2 / Suy dinh dưỡng nặng · [Xanh lá] Đường trung vị 0 SD',
     55,
-    bottomLegendY
+    bottomLegendY,
   );
 
   // 7. Section III: Medical Notes & Signatures
@@ -580,12 +754,12 @@ export async function exportA4GrowthReportPng({
   ctx.fillText(
     '• Kết luận: Học sinh có chỉ số thể lực chiều cao và cân nặng phát triển cân đối, đạt tiêu chuẩn sức khỏe theo độ tuổi mầm non.',
     55,
-    footerSecY + 22
+    footerSecY + 22,
   );
   ctx.fillText(
     '• Hướng dẫn phối hợp: Nhà trường và phụ huynh tiếp tục duy trì chế độ dinh dưỡng khoa học, khuyến khích vận động ngoài trời.',
     55,
-    footerSecY + 40
+    footerSecY + 40,
   );
 
   // Signatures
@@ -631,4 +805,3 @@ export async function exportA4GrowthReportPng({
   triggerDownload(dataUrl, fileName);
   return fileName;
 }
-
