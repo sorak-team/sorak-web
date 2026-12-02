@@ -53,17 +53,23 @@ export function TeachersPage() {
 
   const handleExportExcel = async () => {
     if (filteredTeachers.length === 0) {
-      toast.warning(t('teacher.noDataToExport', 'Không có dữ liệu cán bộ phù hợp để xuất file Excel.'));
+      toast.warning(
+        t('teacher.noDataToExport', 'Không có dữ liệu cán bộ phù hợp để xuất file Excel.'),
+      );
       return;
     }
     try {
       setIsExporting(true);
-      const normStatus = statusFilter !== 'all' ? (
-        statusFilter === 'active' ? 'WORKING' :
-        statusFilter === 'on_leave' ? 'LEAVE_OF_ABSENCE' :
-        statusFilter === 'resigned' ? 'RESIGNED' :
-        statusFilter.toUpperCase()
-      ) : undefined;
+      const normStatus =
+        statusFilter !== 'all'
+          ? statusFilter === 'active'
+            ? 'WORKING'
+            : statusFilter === 'on_leave'
+              ? 'LEAVE_OF_ABSENCE'
+              : statusFilter === 'resigned'
+                ? 'RESIGNED'
+                : statusFilter.toUpperCase()
+          : undefined;
       const blob = await teachersApi.exportExcel({
         workStatus: normStatus,
         search: searchQuery || undefined,
@@ -71,14 +77,20 @@ export function TeachersPage() {
       });
       const filename = `Danh_Sach_Giao_Vien_${new Date().toISOString().slice(0, 10)}.xlsx`;
       downloadBlob(blob, filename);
-      toast.success(t('teacher.toastExportSuccess', 'Đã xuất danh sách cán bộ giáo viên ra file Excel thành công.'));
+      toast.success(
+        t(
+          'teacher.toastExportSuccess',
+          'Đã xuất danh sách cán bộ giáo viên ra file Excel thành công.',
+        ),
+      );
     } catch (err) {
-      toast.error(t('teacher.toastExportError', 'Không thể xuất file Excel. Vui lòng thử lại sau.'));
+      toast.error(
+        t('teacher.toastExportError', 'Không thể xuất file Excel. Vui lòng thử lại sau.'),
+      );
     } finally {
       setIsExporting(false);
     }
   };
-
 
   // Filtered Teachers
   const filteredTeachers = useMemo(() => {
@@ -94,7 +106,7 @@ export function TeachersPage() {
           (teacher.email && teacher.email.toLowerCase().includes(q)) ||
           (teacher.phone && teacher.phone.includes(q)) ||
           (teacher.account?.username && teacher.account.username.toLowerCase().includes(q)) ||
-          ((teacher.role || teacher.position || '').toLowerCase().includes(q)),
+          (teacher.role || teacher.position || '').toLowerCase().includes(q),
       );
     }
 
@@ -136,10 +148,7 @@ export function TeachersPage() {
             {t('teacher.title', 'Cán bộ')}
           </h1>
           <p className="text-[12px] text-muted-foreground font-normal">
-            {t(
-              'teacher.subtitle',
-              'Quản lý hồ sơ, thông tin công tác và dữ liệu cán bộ',
-            )}
+            {t('teacher.subtitle', 'Quản lý hồ sơ, thông tin công tác và dữ liệu cán bộ')}
           </p>
         </div>
 
@@ -256,7 +265,10 @@ export function TeachersPage() {
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
         title={t('teacher.importTitle', 'Nhập cán bộ giáo viên từ Excel')}
-        description={t('teacher.importDesc', 'Tải file mẫu, điền thông tin nhân sự để nhập hàng loạt và tự động cấp tài khoản cho giáo viên.')}
+        description={t(
+          'teacher.importDesc',
+          'Tải file mẫu, điền thông tin nhân sự để nhập hàng loạt và tự động cấp tài khoản cho giáo viên.',
+        )}
         templateFileName="Mau_Nhap_Giao_Vien_Sorak.xlsx"
         onDownloadTemplate={teachersApi.getImportTemplate}
         onPreview={teachersApi.previewImport}

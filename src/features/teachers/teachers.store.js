@@ -36,7 +36,6 @@ export function getTeacherAvatarUrl(avatar, fullName) {
   return `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(seed)}`;
 }
 
-
 export function generateTeacherCode(existingTeachers = [], joinDate) {
   let joinYear;
   if (typeof joinDate === 'string' && joinDate.includes('/')) {
@@ -59,8 +58,10 @@ export function generateTeacherCode(existingTeachers = [], joinDate) {
   let maxSeq = 0;
   const regex = new RegExp(`^${prefix}(\\d{3,})$`, 'i');
   for (const t of existingTeachers) {
-    const code = typeof t === 'string' ? t : (t?.employeeCode || t?.code || t?.username);
-    const match = String(code || '').trim().match(regex);
+    const code = typeof t === 'string' ? t : t?.employeeCode || t?.code || t?.username;
+    const match = String(code || '')
+      .trim()
+      .match(regex);
     if (match) {
       const num = parseInt(match[1], 10);
       if (num > maxSeq) {
@@ -111,18 +112,17 @@ export function transformBackendTeacher(t) {
       ...ac,
       className: (ac.className || ac.class?.name || '').replace(/^Lớp\s+/i, '').trim(),
     })),
-    assignmentHistory: (
-      Array.isArray(t.assignmentHistory) && t.assignmentHistory.length > 0
-        ? t.assignmentHistory
-        : (t.assignedClasses || t.activeClasses || []).map((ac) => ({
-            allocationId: ac.allocationId,
-            classId: ac.classId,
-            className: ac.className,
-            schoolYear: ac.schoolYearName || ac.schoolYear,
-            assignedAt: ac.assignedAt,
-            leftAt: null,
-            isActive: true,
-          }))
+    assignmentHistory: (Array.isArray(t.assignmentHistory) && t.assignmentHistory.length > 0
+      ? t.assignmentHistory
+      : (t.assignedClasses || t.activeClasses || []).map((ac) => ({
+          allocationId: ac.allocationId,
+          classId: ac.classId,
+          className: ac.className,
+          schoolYear: ac.schoolYearName || ac.schoolYear,
+          assignedAt: ac.assignedAt,
+          leftAt: null,
+          isActive: true,
+        }))
     ).map((h) => ({
       ...h,
       className: (h.className || '').replace(/^Lớp\s+/i, '').trim(),
