@@ -13,7 +13,8 @@ import { Button } from '@/components/ui/button';
 import { useStudentStore } from '../students.store';
 
 export function DeleteStudentDialog({ onSuccess }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const isDeleteDialogOpen = useStudentStore((state) => state.isDeleteDialogOpen);
   const studentToDelete = useStudentStore((state) => state.studentToDelete);
   const closeDeleteDialog = useStudentStore((state) => state.closeDeleteDialog);
@@ -28,7 +29,10 @@ export function DeleteStudentDialog({ onSuccess }) {
       if (onSuccess) onSuccess();
     } catch (err) {
       console.error('Delete student failed:', err);
-      const msg = err.response?.data?.message || err.message || 'Xóa học sinh không thành công';
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        (isVi ? 'Xóa học sinh không thành công' : 'Failed to delete student');
       toast.error(msg);
     }
   };

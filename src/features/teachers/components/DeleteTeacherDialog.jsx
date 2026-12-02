@@ -15,15 +15,9 @@ import { useAuthStore } from '@/features/auth';
 
 export function DeleteTeacherDialog({ onSuccess }) {
   const { t } = useTranslation();
-  const isDeleteDialogOpen = useTeacherStore(
-    (state) => state.isDeleteDialogOpen,
-  );
-  const deletingTeacherId = useTeacherStore(
-    (state) => state.deletingTeacherId,
-  );
-  const closeDeleteDialog = useTeacherStore(
-    (state) => state.closeDeleteDialog,
-  );
+  const isDeleteDialogOpen = useTeacherStore((state) => state.isDeleteDialogOpen);
+  const deletingTeacherId = useTeacherStore((state) => state.deletingTeacherId);
+  const closeDeleteDialog = useTeacherStore((state) => state.closeDeleteDialog);
   const deleteTeacher = useTeacherStore((state) => state.deleteTeacher);
   const teachers = useTeacherStore((state) => state.teachers);
 
@@ -32,12 +26,15 @@ export function DeleteTeacherDialog({ onSuccess }) {
 
   const isSelf = Boolean(
     teacher &&
-      currentUser &&
-      ((currentUser.teacherId && String(teacher.id) === String(currentUser.teacherId)) ||
-        (currentUser.teacher?.id && String(teacher.id) === String(currentUser.teacher.id)) ||
-        (currentUser.employeeCode && teacher.employeeCode?.toLowerCase() === currentUser.employeeCode?.toLowerCase()) ||
-        (currentUser.email && teacher.email?.toLowerCase() === currentUser.email?.toLowerCase()) ||
-        (currentUser.id && teacher.accountId && String(teacher.accountId) === String(currentUser.id)))
+    currentUser &&
+    ((currentUser.teacherId && String(teacher.id) === String(currentUser.teacherId)) ||
+      (currentUser.teacher?.id && String(teacher.id) === String(currentUser.teacher.id)) ||
+      (currentUser.employeeCode &&
+        teacher.employeeCode?.toLowerCase() === currentUser.employeeCode?.toLowerCase()) ||
+      (currentUser.email && teacher.email?.toLowerCase() === currentUser.email?.toLowerCase()) ||
+      (currentUser.id &&
+        teacher.accountId &&
+        String(teacher.accountId) === String(currentUser.id))),
   );
 
   const handleConfirm = async () => {
@@ -53,7 +50,10 @@ export function DeleteTeacherDialog({ onSuccess }) {
         if (onSuccess) onSuccess();
       } catch (err) {
         console.error('Delete teacher failed:', err);
-        const msg = err.response?.data?.message || err.message || t('teacher.deleteFailed', 'Xóa giáo viên không thành công');
+        const msg =
+          err.response?.data?.message ||
+          err.message ||
+          t('teacher.deleteFailed', 'Xóa giáo viên không thành công');
         toast.error(msg);
       }
     }

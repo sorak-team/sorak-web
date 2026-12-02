@@ -17,6 +17,7 @@ import { DeleteTeacherDialog } from './components/DeleteTeacherDialog';
 import { uploadApi } from '@/shared/api/upload.api';
 import { NotFoundPage } from '@/features/error';
 import { cn } from '@/shared/lib/utils';
+import { translateGender, translateTeacherPosition } from '@/shared/lib/i18n';
 
 const toDisplayDate = (val) => {
   if (!val) return '—';
@@ -91,9 +92,10 @@ export function TeacherOverviewPage() {
       assignmentHistory: (() => {
         if (detailTeacher.assignmentHistory?.length > 0) return detailTeacher.assignmentHistory;
         if (listTeacher.assignmentHistory?.length > 0) return listTeacher.assignmentHistory;
-        const classesToMap = detailTeacher.assignedClasses?.length > 0
-          ? detailTeacher.assignedClasses
-          : listTeacher.assignedClasses || [];
+        const classesToMap =
+          detailTeacher.assignedClasses?.length > 0
+            ? detailTeacher.assignedClasses
+            : listTeacher.assignedClasses || [];
         return classesToMap.map((ac, idx) => ({
           allocationId: ac.allocationId || `alloc-${idx}`,
           classId: ac.classId,
@@ -176,7 +178,11 @@ export function TeacherOverviewPage() {
       }
     } catch (err) {
       console.error('Avatar upload failed:', err);
-      toast.error(err.response?.data?.message || err.message || t('teacher.avatarUploadFailed', 'Tải ảnh thất bại'));
+      toast.error(
+        err.response?.data?.message ||
+          err.message ||
+          t('teacher.avatarUploadFailed', 'Tải ảnh thất bại'),
+      );
     } finally {
       setIsUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -226,7 +232,11 @@ export function TeacherOverviewPage() {
             />
             {isUploadingAvatar ? (
               <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white">
-                <HugeiconsIcon icon={ArrowReloadHorizontalIcon} size={18} className="animate-spin" />
+                <HugeiconsIcon
+                  icon={ArrowReloadHorizontalIcon}
+                  size={18}
+                  className="animate-spin"
+                />
               </div>
             ) : (
               <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-1">
@@ -260,7 +270,8 @@ export function TeacherOverviewPage() {
               {getStatusBadge(teacher.status)}
             </div>
             <p className="text-[13px] text-muted-foreground font-normal truncate">
-              {teacher.position || teacher.role || t('teacher.colTeacher', 'Cán bộ')} · <span className="font-mono">{teacher.employeeCode || '—'}</span>
+              {translateTeacherPosition(teacher.position || teacher.role, t)} ·{' '}
+              <span className="font-mono">{teacher.employeeCode || '—'}</span>
               {teacher.email && ` · ${teacher.email}`}
             </p>
           </div>
@@ -325,9 +336,7 @@ export function TeacherOverviewPage() {
               <span className="text-[14px] text-foreground/80 font-normal">
                 {t('teacher.fullName', 'Họ tên')}
               </span>
-              <span className="text-[14px] text-foreground font-medium">
-                {teacher.fullName}
-              </span>
+              <span className="text-[14px] text-foreground font-medium">{teacher.fullName}</span>
             </div>
 
             {/* Số CCCD / CMND */}
@@ -366,7 +375,7 @@ export function TeacherOverviewPage() {
                 {t('teacher.gender', 'Giới tính')}
               </span>
               <span className="text-[14px] text-foreground font-medium">
-                {teacher.gender || '—'}
+                {translateGender(teacher.gender, t)}
               </span>
             </div>
 
@@ -375,9 +384,7 @@ export function TeacherOverviewPage() {
               <span className="text-[14px] text-foreground/80 font-normal">
                 {t('teacher.dob', 'Ngày sinh')}
               </span>
-              <span className="text-[14px] text-foreground font-normal">
-                {teacher.dob || '—'}
-              </span>
+              <span className="text-[14px] text-foreground font-normal">{teacher.dob || '—'}</span>
             </div>
 
             {/* Địa chỉ thường trú */}
@@ -403,10 +410,7 @@ export function TeacherOverviewPage() {
               {t('teacher.workInfo', 'Thông tin công tác')}
             </h2>
             <p className="text-[12px] text-muted-foreground font-normal">
-              {t(
-                'teacher.workInfoSub',
-                'Trình độ và thời gian làm việc tại Sorak',
-              )}
+              {t('teacher.workInfoSub', 'Trình độ và thời gian làm việc tại Sorak')}
             </p>
           </div>
 
@@ -458,7 +462,7 @@ export function TeacherOverviewPage() {
                 {t('teacher.position', 'Chức vụ')}
               </span>
               <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-[12px] font-medium bg-secondary text-secondary-foreground rounded-none">
-                {teacher.role || teacher.position || t('teacher.roleTeacher', 'Giáo viên')}
+                {translateTeacherPosition(teacher.role || teacher.position, t)}
               </span>
             </div>
 
@@ -485,11 +489,15 @@ export function TeacherOverviewPage() {
                     </span>
                   ) : (
                     <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                      {t('teacher.accountActiveWithUser', 'Đang hoạt động ({{username}})', { username: teacher.account.username })}
+                      {t('teacher.accountActiveWithUser', 'Đang hoạt động ({{username}})', {
+                        username: teacher.account.username,
+                      })}
                     </span>
                   )
                 ) : (
-                  <span className="text-muted-foreground">{t('teacher.accountNotLinked', 'Chưa liên kết tài khoản')}</span>
+                  <span className="text-muted-foreground">
+                    {t('teacher.accountNotLinked', 'Chưa liên kết tài khoản')}
+                  </span>
                 )}
               </span>
             </div>
@@ -504,11 +512,16 @@ export function TeacherOverviewPage() {
                 {t('teacher.assignmentHistory', 'Lịch sử phân công & giảng dạy')}
               </h3>
               <p className="text-[12px] text-muted-foreground font-normal">
-                {t('teacher.assignmentHistorySub', 'Toàn bộ các lớp học và niên khóa giáo viên đã hoặc đang phụ trách')}
+                {t(
+                  'teacher.assignmentHistorySub',
+                  'Toàn bộ các lớp học và niên khóa giáo viên đã hoặc đang phụ trách',
+                )}
               </p>
             </div>
             <span className="text-[12px] font-mono text-muted-foreground">
-              {t('teacher.assignmentRecordsCount', '{{count}} bản ghi', { count: teacher.assignmentHistory?.length || 0 })}
+              {t('teacher.assignmentRecordsCount', '{{count}} bản ghi', {
+                count: teacher.assignmentHistory?.length || 0,
+              })}
             </span>
           </div>
 
@@ -520,28 +533,29 @@ export function TeacherOverviewPage() {
                   <th className="py-2.5 px-4">{t('teacher.colSchoolYear', 'Năm học')}</th>
                   <th className="py-2.5 px-4">{t('teacher.colStartDate', 'Ngày nhận lớp')}</th>
                   <th className="py-2.5 px-4">{t('teacher.colEndDate', 'Ngày kết thúc')}</th>
-                  <th className="py-2.5 px-4">{t('teacher.colAssignmentStatus', 'Trạng thái phân công')}</th>
+                  <th className="py-2.5 px-4">
+                    {t('teacher.colAssignmentStatus', 'Trạng thái phân công')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
                 {!teacher.assignmentHistory || teacher.assignmentHistory.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-6 text-center text-muted-foreground text-[13px]">
-                      {t('teacher.noAssignmentHistory', 'Chưa có lịch sử phân công lớp học nào được ghi nhận.')}
+                      {t(
+                        'teacher.noAssignmentHistory',
+                        'Chưa có lịch sử phân công lớp học nào được ghi nhận.',
+                      )}
                     </td>
                   </tr>
                 ) : (
                   teacher.assignmentHistory.map((item, idx) => (
                     <tr key={idx} className="hover:bg-muted/10 transition-colors">
-                      <td className="py-2.5 px-4 font-medium text-foreground">
-                        {item.className}
-                      </td>
+                      <td className="py-2.5 px-4 font-medium text-foreground">{item.className}</td>
                       <td className="py-2.5 px-4 text-muted-foreground font-mono">
                         {item.schoolYear || '—'}
                       </td>
-                      <td className="py-2.5 px-4 font-mono">
-                        {item.assignedAtFormatted}
-                      </td>
+                      <td className="py-2.5 px-4 font-mono">{item.assignedAtFormatted}</td>
                       <td className="py-2.5 px-4 font-mono text-muted-foreground">
                         {item.leftAtFormatted}
                       </td>
@@ -552,7 +566,9 @@ export function TeacherOverviewPage() {
                           </span>
                         ) : (
                           <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-none bg-muted text-muted-foreground border border-border">
-                            {item.leaveReason === 'RESIGNED' ? t('teacher.statusResignedRecord', 'Đã thôi việc') : t('teacher.statusEndedRecord', 'Đã kết thúc')}
+                            {item.leaveReason === 'RESIGNED'
+                              ? t('teacher.statusResignedRecord', 'Đã thôi việc')
+                              : t('teacher.statusEndedRecord', 'Đã kết thúc')}
                           </span>
                         )}
                       </td>

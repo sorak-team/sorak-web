@@ -46,7 +46,7 @@ export function StudentsPage() {
     ) ||
     academicYears?.find((y) => y.active) ||
     {};
-  const isYearCompleted = currentYearObj?.status === 'COMPLETED';
+  const isYearCompleted = false;
 
   const {
     students,
@@ -68,14 +68,16 @@ export function StudentsPage() {
 
   const handleExportExcel = async () => {
     if (filteredStudents.length === 0) {
-      toast.warning(t('student.toastNoDataExport', 'Không có dữ liệu học sinh phù hợp để xuất file Excel.'));
+      toast.warning(
+        t('student.toastNoDataExport', 'Không có dữ liệu học sinh phù hợp để xuất file Excel.'),
+      );
       return;
     }
 
     try {
       setIsExporting(true);
       const blob = await studentsApi.exportExcel({
-        schoolYearId: selectedYearId,
+        allYears: true,
         classId: classFilter !== 'all' ? classFilter : undefined,
         status: statusFilter !== 'all' ? statusFilter : undefined,
         gender: genderFilter !== 'all' ? genderFilter : undefined,
@@ -83,23 +85,26 @@ export function StudentsPage() {
       });
       const filename = `Danh_Sach_Hoc_Sinh_${new Date().toISOString().slice(0, 10)}.xlsx`;
       downloadBlob(blob, filename);
-      toast.success(t('student.toastExportSuccess', 'Đã xuất danh sách học sinh ra file Excel thành công.'));
+      toast.success(
+        t('student.toastExportSuccess', 'Đã xuất danh sách học sinh ra file Excel thành công.'),
+      );
     } catch (err) {
-      toast.error(t('student.toastExportError', 'Không thể xuất file Excel. Vui lòng thử lại sau.'));
+      toast.error(
+        t('student.toastExportError', 'Không thể xuất file Excel. Vui lòng thử lại sau.'),
+      );
     } finally {
       setIsExporting(false);
     }
   };
 
   useEffect(() => {
-    fetchStudents(selectedYearId ? { schoolYearId: selectedYearId } : {});
-  }, [fetchStudents, selectedYearId]);
+    fetchStudents({ allYears: true });
+  }, [fetchStudents]);
 
   const isTeacher =
     user?.role === 'TEACHER_GV' ||
     user?.role === 'TEACHER' ||
     user?.role?.toLowerCase()?.includes('teacher');
-
 
   // Filtered Students
   const filteredStudents = useMemo(() => {
@@ -112,9 +117,11 @@ export function StudentsPage() {
         (student) =>
           student.fullName.toLowerCase().includes(q) ||
           student.studentCode.toLowerCase().includes(q) ||
-          (student.currentClass?.className && student.currentClass.className.toLowerCase().includes(q)) ||
-          (student.primaryParent?.fullName && student.primaryParent.fullName.toLowerCase().includes(q)) ||
-          (student.primaryParent?.phone && student.primaryParent.phone.includes(q))
+          (student.currentClass?.className &&
+            student.currentClass.className.toLowerCase().includes(q)) ||
+          (student.primaryParent?.fullName &&
+            student.primaryParent.fullName.toLowerCase().includes(q)) ||
+          (student.primaryParent?.phone && student.primaryParent.phone.includes(q)),
       );
     }
 
@@ -166,7 +173,7 @@ export function StudentsPage() {
           <p className="text-[12px] text-muted-foreground font-normal">
             {t(
               'student.subtitle',
-              'Quản lý hồ sơ học sinh, thông tin người giám hộ và dữ liệu học vụ'
+              'Quản lý hồ sơ học sinh, thông tin người giám hộ và dữ liệu học vụ',
             )}
           </p>
         </div>
@@ -248,7 +255,7 @@ export function StudentsPage() {
             </Button>
           ) : (
             <div className="h-8 px-2.5 text-[12px] font-medium bg-muted text-muted-foreground border border-border flex items-center gap-1.5">
-              <span>Năm học đã kết thúc (Chỉ xem)</span>
+              <span>{t('classes.yearCompleted', 'Năm học đã kết thúc')}</span>
             </div>
           )}
         </div>
@@ -291,7 +298,10 @@ export function StudentsPage() {
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
         title={t('student.importTitle', 'Nhập danh sách học sinh từ Excel')}
-        description={t('student.importDesc', 'Tải file mẫu, điền thông tin học sinh và phụ huynh để nhập hàng loạt vào trường.')}
+        description={t(
+          'student.importDesc',
+          'Tải file mẫu, điền thông tin học sinh và phụ huynh để nhập hàng loạt vào trường.',
+        )}
         templateFileName="Mau_Nhap_Hoc_Sinh_Sorak.xlsx"
         onDownloadTemplate={studentsApi.getImportTemplate}
         onPreview={studentsApi.previewImport}

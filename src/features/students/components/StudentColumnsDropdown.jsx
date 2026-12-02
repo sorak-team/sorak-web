@@ -1,10 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  ArrowDown01Icon,
-  CheckmarkSquare02Icon,
-} from '@hugeicons/core-free-icons';
+import { ArrowDown01Icon, CheckmarkSquare02Icon } from '@hugeicons/core-free-icons';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -38,9 +35,7 @@ export function StudentColumnsDropdown({ hideClassOption = false, isClassContext
         ? t('student.colClassEnrolledAt', 'Ngày vào lớp')
         : t('student.colJoinDate', 'Ngày nhập học'),
     },
-    ...(isClass
-      ? [{ key: 'leftAt', label: t('student.colClassLeftAt', 'Ngày rời lớp') }]
-      : []),
+    ...(isClass ? [{ key: 'leftAt', label: t('student.colClassLeftAt', 'Ngày rời lớp') }] : []),
     { key: 'notes', label: t('student.colPreviousSchool', 'Trường cũ / Chuyển đến') },
   ].filter((col) => !isClass || col.key !== 'currentClass');
 

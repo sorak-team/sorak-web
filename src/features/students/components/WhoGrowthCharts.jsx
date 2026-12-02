@@ -11,8 +11,8 @@ import { exportSingleChartPng } from '../services/who-growth-export.service';
 const WHO_DATA = {
   girl: {
     height: [
-      { month: 0,  sd_n3: 43.6, sd_n2: 45.4, med: 49.1, sd_p2: 52.9, sd_p3: 54.7 },
-      { month: 6,  sd_n3: 59.5, sd_n2: 61.5, med: 65.7, sd_p2: 70.0, sd_p3: 72.1 },
+      { month: 0, sd_n3: 43.6, sd_n2: 45.4, med: 49.1, sd_p2: 52.9, sd_p3: 54.7 },
+      { month: 6, sd_n3: 59.5, sd_n2: 61.5, med: 65.7, sd_p2: 70.0, sd_p3: 72.1 },
       { month: 12, sd_n3: 66.3, sd_n2: 68.9, med: 74.0, sd_p2: 79.2, sd_p3: 81.7 },
       { month: 18, sd_n3: 72.8, sd_n2: 74.9, med: 80.7, sd_p2: 85.7, sd_p3: 88.2 },
       { month: 24, sd_n3: 77.5, sd_n2: 80.0, med: 86.4, sd_p2: 92.0, sd_p3: 94.6 },
@@ -26,12 +26,12 @@ const WHO_DATA = {
       { month: 72, sd_n3: 108.0, sd_n2: 111.0, med: 115.5, sd_p2: 123.5, sd_p3: 127.4 },
     ],
     weight: [
-      { month: 0,  sd_n3: 2.0,  sd_n2: 2.4,  med: 3.2,  sd_p2: 4.2,  sd_p3: 4.8 },
-      { month: 6,  sd_n3: 5.4,  sd_n2: 5.9,  med: 7.3,  sd_p2: 9.3,  sd_p3: 10.4 },
-      { month: 12, sd_n3: 6.3,  sd_n2: 7.0,  med: 8.9,  sd_p2: 11.5, sd_p3: 12.8 },
-      { month: 18, sd_n3: 7.4,  sd_n2: 8.1,  med: 10.2, sd_p2: 13.2, sd_p3: 14.8 },
-      { month: 24, sd_n3: 8.5,  sd_n2: 9.2,  med: 11.5, sd_p2: 14.8, sd_p3: 16.5 },
-      { month: 30, sd_n3: 9.4,  sd_n2: 10.2, med: 12.7, sd_p2: 16.4, sd_p3: 18.4 },
+      { month: 0, sd_n3: 2.0, sd_n2: 2.4, med: 3.2, sd_p2: 4.2, sd_p3: 4.8 },
+      { month: 6, sd_n3: 5.4, sd_n2: 5.9, med: 7.3, sd_p2: 9.3, sd_p3: 10.4 },
+      { month: 12, sd_n3: 6.3, sd_n2: 7.0, med: 8.9, sd_p2: 11.5, sd_p3: 12.8 },
+      { month: 18, sd_n3: 7.4, sd_n2: 8.1, med: 10.2, sd_p2: 13.2, sd_p3: 14.8 },
+      { month: 24, sd_n3: 8.5, sd_n2: 9.2, med: 11.5, sd_p2: 14.8, sd_p3: 16.5 },
+      { month: 30, sd_n3: 9.4, sd_n2: 10.2, med: 12.7, sd_p2: 16.4, sd_p3: 18.4 },
       { month: 36, sd_n3: 10.3, sd_n2: 11.3, med: 13.9, sd_p2: 18.1, sd_p3: 20.2 },
       { month: 42, sd_n3: 11.2, sd_n2: 12.2, med: 15.0, sd_p2: 19.8, sd_p3: 22.1 },
       { month: 48, sd_n3: 12.0, sd_n2: 13.0, med: 16.1, sd_p2: 21.5, sd_p3: 24.2 },
@@ -43,8 +43,8 @@ const WHO_DATA = {
   },
   boy: {
     height: [
-      { month: 0,  sd_n3: 44.2, sd_n2: 46.1, med: 49.9, sd_p2: 53.7, sd_p3: 55.6 },
-      { month: 6,  sd_n3: 61.2, sd_n2: 63.3, med: 67.6, sd_p2: 71.9, sd_p3: 74.0 },
+      { month: 0, sd_n3: 44.2, sd_n2: 46.1, med: 49.9, sd_p2: 53.7, sd_p3: 55.6 },
+      { month: 6, sd_n3: 61.2, sd_n2: 63.3, med: 67.6, sd_p2: 71.9, sd_p3: 74.0 },
       { month: 12, sd_n3: 68.6, sd_n2: 71.0, med: 75.7, sd_p2: 80.5, sd_p3: 82.9 },
       { month: 18, sd_n3: 74.9, sd_n2: 77.2, med: 82.3, sd_p2: 87.3, sd_p3: 89.8 },
       { month: 24, sd_n3: 80.0, sd_n2: 82.5, med: 87.8, sd_p2: 93.2, sd_p3: 95.8 },
@@ -58,12 +58,12 @@ const WHO_DATA = {
       { month: 72, sd_n3: 108.3, sd_n2: 111.8, med: 116.5, sd_p2: 125.0, sd_p3: 128.7 },
     ],
     weight: [
-      { month: 0,  sd_n3: 2.1,  sd_n2: 2.5,  med: 3.3,  sd_p2: 4.4,  sd_p3: 5.0 },
-      { month: 6,  sd_n3: 5.9,  sd_n2: 6.4,  med: 7.9,  sd_p2: 9.8,  sd_p3: 10.9 },
-      { month: 12, sd_n3: 7.1,  sd_n2: 7.7,  med: 9.6,  sd_p2: 12.0, sd_p3: 13.3 },
-      { month: 18, sd_n3: 8.2,  sd_n2: 8.8,  med: 10.9, sd_p2: 13.7, sd_p3: 15.3 },
-      { month: 24, sd_n3: 9.1,  sd_n2: 9.7,  med: 12.2, sd_p2: 15.3, sd_p3: 17.1 },
-      { month: 30, sd_n3: 9.9,  sd_n2: 10.7, med: 13.3, sd_p2: 16.9, sd_p3: 19.0 },
+      { month: 0, sd_n3: 2.1, sd_n2: 2.5, med: 3.3, sd_p2: 4.4, sd_p3: 5.0 },
+      { month: 6, sd_n3: 5.9, sd_n2: 6.4, med: 7.9, sd_p2: 9.8, sd_p3: 10.9 },
+      { month: 12, sd_n3: 7.1, sd_n2: 7.7, med: 9.6, sd_p2: 12.0, sd_p3: 13.3 },
+      { month: 18, sd_n3: 8.2, sd_n2: 8.8, med: 10.9, sd_p2: 13.7, sd_p3: 15.3 },
+      { month: 24, sd_n3: 9.1, sd_n2: 9.7, med: 12.2, sd_p2: 15.3, sd_p3: 17.1 },
+      { month: 30, sd_n3: 9.9, sd_n2: 10.7, med: 13.3, sd_p2: 16.9, sd_p3: 19.0 },
       { month: 36, sd_n3: 10.8, sd_n2: 11.6, med: 14.3, sd_p2: 18.3, sd_p3: 20.7 },
       { month: 42, sd_n3: 11.7, sd_n2: 12.5, med: 15.3, sd_p2: 19.7, sd_p3: 22.4 },
       { month: 48, sd_n3: 12.4, sd_n2: 13.3, med: 16.3, sd_p2: 21.2, sd_p3: 24.2 },
@@ -232,7 +232,8 @@ export function evaluateChildGrowth({ heightZ, weightZ, bmiZ, t }) {
 }
 
 export function WhoGrowthCharts({ student, healthData, hideCharts = false, highlightedId = null }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   // Determine standard reference: girl or boy
   const isGirl = useMemo(() => {
     const g = String(student?.gender || '').toLowerCase();
@@ -240,12 +241,40 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
   }, [student?.gender]);
 
   const [activeTooltip, setActiveTooltip] = useState(null);
+  const [zoomMode, setZoomMode] = useState('focus');
   const heightSvgRef = useRef(null);
   const weightSvgRef = useRef(null);
   const [exportingChart, setExportingChart] = useState(null);
 
-  const minMonth = 24;
-  const maxMonth = 72;
+  const getZScoreTone = (z) => {
+    if (z != null && !isNaN(z)) {
+      if (z < -3) {
+        return {
+          dot: '#E11D48',
+          badgeClass: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/40',
+        };
+      }
+      if (z < -2) {
+        return {
+          dot: '#D97706',
+          badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/40',
+        };
+      }
+      if (z > 2) {
+        return {
+          dot: '#CA8A04',
+          badgeClass: 'bg-yellow-50 text-yellow-700 border-yellow-200 dark:bg-yellow-950/50 dark:text-yellow-300 dark:border-yellow-800/40',
+        };
+      }
+    }
+    return {
+      dot: '#2563EB',
+      badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/40',
+    };
+  };
+
+  const baseMinMonth = 24;
+  const baseMaxMonth = 72;
   const data = isGirl ? WHO_DATA.girl : WHO_DATA.boy;
 
   // Chart dimensions & margins
@@ -255,7 +284,86 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
   const chartWidth = svgWidth - margin.left - margin.right;
   const chartHeight = svgHeight - margin.top - margin.bottom;
 
-  // X scale: 24 to 72 months (Preschool focus, cutting off infant 0-24m)
+  // Parse student measurements & true ageInMonths first (without artificial X-shifting)
+  const parsedMeasurements = useMemo(() => {
+    const history = healthData?.history || [];
+    if (!history.length) return [];
+
+    const dob = parseDateFlexible(student?.dateOfBirth || student?.dob);
+    const baseAge = 36;
+
+    const sorted = [...history]
+      .filter((r) => (Number(r.height) > 0 || Number(r.weight) > 0) && r.date !== 'Chưa đo')
+      .sort((a, b) => {
+        const da = parseDateFlexible(a.date || a.assessmentDate || a.dateFormatted);
+        const db = parseDateFlexible(b.date || b.assessmentDate || b.dateFormatted);
+        if (da && db) return da.getTime() - db.getTime();
+        return (a.roundIndex || 0) - (b.roundIndex || 0);
+      });
+
+    const oldestDate = parseDateFlexible(
+      sorted[0]?.date || sorted[0]?.assessmentDate || sorted[0]?.dateFormatted,
+    );
+
+    return sorted.map((record, idx) => {
+      const recordDate = parseDateFlexible(
+        record.date || record.assessmentDate || record.dateFormatted,
+      );
+      let ageInMonths;
+
+      if (dob && recordDate) {
+        const diffMs = recordDate.getTime() - dob.getTime();
+        const diffDays = diffMs / (1000 * 60 * 60 * 24);
+        ageInMonths = Math.max(
+          baseMinMonth,
+          Math.min(baseMaxMonth, Number((diffDays / 30.4375).toFixed(2))),
+        );
+      } else if (recordDate && oldestDate) {
+        const deltaMonths = (recordDate.getTime() - oldestDate.getTime()) / (86400000 * 30.4375);
+        ageInMonths = Math.max(
+          baseMinMonth,
+          Math.min(baseMaxMonth, Number((baseAge + deltaMonths).toFixed(2))),
+        );
+      } else {
+        ageInMonths = baseAge + idx * 1.5;
+      }
+
+      const rIndex = record.roundIndex != null ? record.roundIndex : idx + 1;
+      const roundName = record.roundName || (isVi ? `Đợt ${rIndex}` : `Checkup #${rIndex}`);
+
+      return {
+        ...record,
+        roundIndex: rIndex,
+        roundName,
+        ageInMonths,
+      };
+    });
+  }, [healthData?.history, student?.dateOfBirth, student?.dob]);
+
+  const { minMonth, maxMonth } = useMemo(() => {
+    if (zoomMode !== 'focus' || parsedMeasurements.length === 0) {
+      return { minMonth: baseMinMonth, maxMonth: baseMaxMonth };
+    }
+    const ages = parsedMeasurements.map((m) => m.ageInMonths);
+    const minAge = Math.min(...ages);
+    const maxAge = Math.max(...ages);
+
+    let fMin = Math.max(baseMinMonth, Math.floor((minAge - 4) / 6) * 6);
+    let fMax = Math.min(baseMaxMonth, Math.ceil((maxAge + 4) / 6) * 6);
+
+    if (fMax - fMin < 12) {
+      if (fMin === baseMinMonth) fMax = Math.min(baseMaxMonth, baseMinMonth + 12);
+      else if (fMax === baseMaxMonth) fMin = Math.max(baseMinMonth, baseMaxMonth - 12);
+      else {
+        fMin = Math.max(baseMinMonth, fMin - 6);
+        if (fMax - fMin < 12) fMax = Math.min(baseMaxMonth, fMax + 6);
+      }
+    }
+
+    return { minMonth: fMin, maxMonth: fMax };
+  }, [zoomMode, parsedMeasurements]);
+
+  // X scale: exact month mapping within [minMonth, maxMonth]
   const getX = (month) => {
     const clamped = Math.max(minMonth, Math.min(maxMonth, month));
     return margin.left + ((clamped - minMonth) / (maxMonth - minMonth)) * chartWidth;
@@ -276,85 +384,19 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
     return margin.top + (1 - (clamped - minW) / (maxW - minW)) * chartHeight;
   };
 
-  // Calculate student age in months for measurement points
+  // Map student measurement points at exact true ageInMonths coordinates
   const studentPoints = useMemo(() => {
-    const history = healthData?.history || [];
-    if (!history.length) return [];
-
-    const dob = parseDateFlexible(student?.dateOfBirth || student?.dob);
-    const baseAge = 36;
-
-    const sorted = [...history]
-      .filter((r) => (Number(r.height) > 0 || Number(r.weight) > 0) && r.date !== 'Chưa đo')
-      .sort((a, b) => {
-        const da = parseDateFlexible(a.date || a.assessmentDate || a.dateFormatted);
-        const db = parseDateFlexible(b.date || b.assessmentDate || b.dateFormatted);
-        if (da && db) return da.getTime() - db.getTime();
-        return (a.roundIndex || 0) - (b.roundIndex || 0);
-      });
-
-    const oldestDate = parseDateFlexible(sorted[0]?.date || sorted[0]?.assessmentDate || sorted[0]?.dateFormatted);
-
-    const mapped = sorted.map((record, idx) => {
-      const recordDate = parseDateFlexible(record.date || record.assessmentDate || record.dateFormatted);
-      let ageInMonths;
-
-      if (dob && recordDate) {
-        const diffMs = recordDate.getTime() - dob.getTime();
-        const diffDays = diffMs / (1000 * 60 * 60 * 24);
-        ageInMonths = Math.max(minMonth, Math.min(maxMonth, Number((diffDays / 30.4375).toFixed(2))));
-      } else if (recordDate && oldestDate) {
-        const deltaMonths = (recordDate.getTime() - oldestDate.getTime()) / (86400000 * 30.4375);
-        ageInMonths = Math.max(minMonth, Math.min(maxMonth, Number((baseAge + deltaMonths).toFixed(2))));
-      } else {
-        ageInMonths = baseAge + idx * 1.5;
-      }
-
-      const rIndex = record.roundIndex != null ? record.roundIndex : (idx + 1);
-      const roundName = record.roundName || `Đợt ${rIndex}`;
-      const rawX = getX(ageInMonths);
-
+    return parsedMeasurements.map((item) => {
+      const exactX = getX(item.ageInMonths);
       return {
-        ...record,
-        roundIndex: rIndex,
-        roundName,
-        ageInMonths,
-        rawX,
-        heightY: getYHeight(Number(record.height) || 90),
-        weightY: getYWeight(Number(record.weight) || 14),
+        ...item,
+        heightX: exactX,
+        weightX: exactX,
+        heightY: getYHeight(Number(item.height) || 90),
+        weightY: getYWeight(Number(item.weight) || 14),
       };
     });
-
-    const minSpacing = 24;
-    for (let i = 1; i < mapped.length; i++) {
-      if (mapped[i].rawX - mapped[i - 1].rawX < minSpacing) {
-        mapped[i].rawX = mapped[i - 1].rawX + minSpacing;
-      }
-    }
-
-    // Backward bounding pass: prevent points and badges at month 72 from overflowing past chart right edge
-    const minX = margin.left + 14;
-    const maxX = margin.left + chartWidth - 14;
-    if (mapped.length > 0 && mapped[mapped.length - 1].rawX > maxX) {
-      mapped[mapped.length - 1].rawX = maxX;
-      for (let i = mapped.length - 2; i >= 0; i--) {
-        if (mapped[i + 1].rawX - mapped[i].rawX < minSpacing) {
-          mapped[i].rawX = mapped[i + 1].rawX - minSpacing;
-        }
-      }
-    }
-
-    // Clamp all points within chart horizontal bounds
-    for (let i = 0; i < mapped.length; i++) {
-      mapped[i].rawX = Math.max(minX, Math.min(maxX, mapped[i].rawX));
-    }
-
-    return mapped.map((item) => ({
-      ...item,
-      heightX: item.rawX,
-      weightX: item.rawX,
-    }));
-  }, [healthData?.history, student?.dateOfBirth, student?.dob, chartWidth, chartHeight]);
+  }, [parsedMeasurements, minMonth, maxMonth, chartWidth, chartHeight]);
 
   const latestPoint = studentPoints[studentPoints.length - 1] || null;
 
@@ -365,11 +407,17 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
       toast.error(t('studentReport.exportPngChartNotReady', 'Chưa tải xong biểu đồ để xuất ảnh'));
       return;
     }
-    const typeLabel = type === 'height' ? t('whoGrowth.heightForAge', 'Chiều cao theo tuổi') : t('whoGrowth.weightForAge', 'Cân nặng theo tuổi');
+    const typeLabel =
+      type === 'height'
+        ? t('whoGrowth.heightForAge', 'Chiều cao theo tuổi')
+        : t('whoGrowth.weightForAge', 'Cân nặng theo tuổi');
 
     try {
       setExportingChart(type);
-      toast.loading(t('whoGrowth.exportChartLoading', 'Đang xuất ảnh biểu đồ {{type}}...', { type: typeLabel }), { id: `export-chart-${type}` });
+      toast.loading(
+        t('whoGrowth.exportChartLoading', 'Đang xuất ảnh biểu đồ {{type}}...', { type: typeLabel }),
+        { id: `export-chart-${type}` },
+      );
 
       await exportSingleChartPng({
         svgElement: svgEl,
@@ -380,21 +428,42 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
         isGirl,
       });
 
-      toast.success(t('whoGrowth.exportChartSuccess', 'Đã xuất ảnh biểu đồ {{type}} thành công!', { type: typeLabel }), { id: `export-chart-${type}` });
+      toast.success(
+        t('whoGrowth.exportChartSuccess', 'Đã xuất ảnh biểu đồ {{type}} thành công!', {
+          type: typeLabel,
+        }),
+        { id: `export-chart-${type}` },
+      );
     } catch (err) {
       console.error('Error exporting chart to PNG:', err);
-      toast.error(t('whoGrowth.exportChartError', 'Không thể xuất ảnh biểu đồ: {{error}}', { error: err.message || 'Lỗi xử lý' }), { id: `export-chart-${type}` });
+      toast.error(
+        t('whoGrowth.exportChartError', 'Không thể xuất ảnh biểu đồ: {{error}}', {
+          error: err.message || (isVi ? 'Lỗi xử lý' : 'Processing error'),
+        }),
+        { id: `export-chart-${type}` },
+      );
     } finally {
       setExportingChart(null);
     }
   };
 
-  // X ticks: 24, 30, 36, 42, 48, 54, 60, 66, 72 (every 6 months)
-  const xTicks = [24, 30, 36, 42, 48, 54, 60, 66, 72];
+  // Dynamic X ticks based on current [minMonth, maxMonth]
+  const xTicks = useMemo(() => {
+    const span = maxMonth - minMonth;
+    const step = span <= 24 ? 3 : 6;
+    const ticks = [];
+    for (let m = minMonth; m <= maxMonth; m += step) {
+      ticks.push(m);
+    }
+    if (ticks[ticks.length - 1] !== maxMonth) {
+      ticks.push(maxMonth);
+    }
+    return ticks;
+  }, [minMonth, maxMonth]);
 
   // Helper to render Height SVG chart with bulletproof explicit SVG attributes (zero black boxes)
   const renderHeightChart = () => {
-    const hData = data.height.filter((d) => d.month >= minMonth);
+    const hData = data.height.filter((d) => d.month >= minMonth && d.month <= maxMonth);
     const topCapPoints = hData.map((d) => ({ x: getX(d.month), y: margin.top }));
     const p3Points = hData.map((d) => ({ x: getX(d.month), y: getYHeight(d.sd_p3) }));
     const p2Points = hData.map((d) => ({ x: getX(d.month), y: getYHeight(d.sd_p2) }));
@@ -424,11 +493,11 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
         className="w-full h-auto select-none"
         style={{ minWidth: '760px' }}
       >
-        {/* Shaded WHO Bands */}
-        <path d={areaYellow} fill="#FEF9C3" fillOpacity="0.85" />
-        <path d={areaBlue} fill="#D6F1FD" fillOpacity="0.85" />
-        <path d={areaPink1} fill="#FED7AA" fillOpacity="0.85" />
-        <path d={areaPink2} fill="#EE7D8D" fillOpacity="0.85" />
+        {/* Shaded WHO Bands (Balanced, clear medical palette) */}
+        <path d={areaYellow} fill="#FEF08A" fillOpacity="0.45" />
+        <path d={areaBlue} fill="#BAE6FD" fillOpacity="0.52" />
+        <path d={areaPink1} fill="#FED7AA" fillOpacity="0.6" />
+        <path d={areaPink2} fill="#FDA4AF" fillOpacity="0.45" />
 
         {/* Horizontal gridlines */}
         {yTicks.map((val) => {
@@ -515,20 +584,52 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
         </text>
 
         {/* Curve boundary lines */}
-        <path d={pathP3} fill="none" stroke="#64748B" strokeWidth="0.9" strokeOpacity="0.45" />
-        <path d={pathP2} fill="none" stroke="#64748B" strokeWidth="0.9" strokeOpacity="0.45" />
-        <path d={pathN2} fill="none" stroke="#64748B" strokeWidth="0.9" strokeOpacity="0.45" />
-        <path d={pathN3} fill="none" stroke="#64748B" strokeWidth="0.9" strokeOpacity="0.45" />
+        <path
+          d={pathP3}
+          fill="none"
+          stroke="#94A3B8"
+          strokeWidth="0.9"
+          strokeOpacity="0.55"
+          strokeDasharray="3 3"
+        />
+        <path
+          d={pathP2}
+          fill="none"
+          stroke="#94A3B8"
+          strokeWidth="0.9"
+          strokeOpacity="0.55"
+          strokeDasharray="3 3"
+        />
+        <path
+          d={pathN2}
+          fill="none"
+          stroke="#94A3B8"
+          strokeWidth="0.9"
+          strokeOpacity="0.55"
+          strokeDasharray="3 3"
+        />
+        <path
+          d={pathN3}
+          fill="none"
+          stroke="#94A3B8"
+          strokeWidth="0.9"
+          strokeOpacity="0.55"
+          strokeDasharray="3 3"
+        />
 
         {/* Median Green Line (0 SD) */}
-        <path d={pathMed} fill="none" stroke="#16A34A" strokeWidth="1.8" />
+        <path d={pathMed} fill="none" stroke="#16A34A" strokeWidth="1.6" />
 
         {/* Right SD Labels at month 72 */}
         {(() => {
           const last = hData[hData.length - 1];
           const rx = margin.left + chartWidth + 7;
           return (
-            <g fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" fontSize="10px" fontWeight="600">
+            <g
+              fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace"
+              fontSize="10px"
+              fontWeight="600"
+            >
               <text x={rx} y={getYHeight(last.sd_p3) + 3.5} fill="#475569">
                 3
               </text>
@@ -548,16 +649,13 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
           );
         })()}
 
-        {/* Student Connecting Polyline */}
+        {/* Student Connecting Smooth Curve */}
         {studentPoints.length > 1 && (
           <path
-            d={studentPoints.reduce(
-              (acc, p, i) => `${acc} ${i === 0 ? 'M' : 'L'} ${p.heightX.toFixed(1)} ${p.heightY.toFixed(1)}`,
-              ''
-            )}
+            d={createSplinePath(studentPoints.map((p) => ({ x: p.heightX, y: p.heightY })))}
             fill="none"
             stroke="#2563EB"
-            strokeWidth="2.2"
+            strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -566,31 +664,47 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
         {/* Student Measurement Points */}
         {studentPoints.map((pt, idx) => {
           const isLatest = idx === studentPoints.length - 1;
-          const isHovered = activeTooltip?.id === `h-${pt.id}` || String(highlightedId) === String(pt.id);
+          const isHovered =
+            activeTooltip?.id === `h-${pt.id}` || String(highlightedId) === String(pt.id);
+          const rawHz = pt.heightZscore ?? pt.zscoreHeight;
+          const hz = rawHz != null ? Number(rawHz) : null;
+          const tone = getZScoreTone(hz);
+          const prevPt = idx > 0 ? studentPoints[idx - 1] : null;
+          const rawDelta =
+            prevPt && prevPt.height != null && pt.height != null
+              ? Number((Number(pt.height) - Number(prevPt.height)).toFixed(1))
+              : null;
+          const deltaText =
+            rawDelta !== null && rawDelta !== 0
+              ? `${rawDelta > 0 ? '+' : ''}${rawDelta} cm`
+              : null;
+
           return (
             <g
               key={`h-${pt.id}`}
               className="cursor-pointer"
               onMouseEnter={() => {
-                const rawHz = pt.heightZscore ?? pt.zscoreHeight;
-                const hz = rawHz != null ? Number(rawHz) : null;
-                let heightStatus = 'Chiều cao chuẩn';
+                let heightStatus = t('whoGrowth.heightStandard', 'Chiều cao bình thường');
                 if (hz != null && !isNaN(hz)) {
-                  if (hz < -3) heightStatus = 'Thấp còi độ 2';
-                  else if (hz < -2) heightStatus = 'Thấp còi độ 1';
-                  else if (hz > 2) heightStatus = 'Cao hơn tuổi';
+                  if (hz < -3) heightStatus = t('whoGrowth.evalStunted2', 'Thấp còi độ 2');
+                  else if (hz < -2) heightStatus = t('whoGrowth.evalStunted1', 'Thấp còi độ 1');
+                  else if (hz > 2) heightStatus = t('whoGrowth.evalTaller', 'Cao hơn tuổi');
                 }
                 setActiveTooltip({
                   chart: 'height',
                   id: `h-${pt.id}`,
                   x: pt.heightX,
                   y: pt.heightY,
-                  roundName: pt.roundName || `Đợt ${idx + 1}`,
+                  roundName: pt.roundName || (isVi ? `Đợt ${idx + 1}` : `Checkup #${idx + 1}`),
                   date: pt.dateFormatted || pt.date || '',
                   value: `${pt.height} cm`,
-                  age: `${pt.ageInMonths} tháng`,
+                  delta: deltaText,
+                  deltaPositive: rawDelta > 0,
+                  age: `${Math.round(pt.ageInMonths)} ${t('common.monthsUnit', 'tháng')}`,
                   classification: heightStatus,
-                  zscore: hz != null && !isNaN(hz) ? `Z: ${hz > 0 ? '+' : ''}${hz.toFixed(2)} SD` : null,
+                  badgeClass: tone.badgeClass,
+                  zscore:
+                    hz != null && !isNaN(hz) ? `Z: ${hz > 0 ? '+' : ''}${hz.toFixed(2)} SD` : null,
                   isLatest,
                 });
               }}
@@ -598,62 +712,37 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
             >
               <circle cx={pt.heightX} cy={pt.heightY} r="14" fill="transparent" />
 
-              {isLatest && !isHovered && (
-                <circle
-                  cx={pt.heightX}
-                  cy={pt.heightY}
-                  r="7.5"
-                  fill="none"
-                  stroke="#2563EB"
-                  strokeWidth="1.2"
-                  strokeDasharray="2.5 2"
-                  strokeOpacity="0.75"
-                />
-              )}
-
               {isHovered && (
-                <circle
-                  cx={pt.heightX}
-                  cy={pt.heightY}
-                  r="9.5"
-                  fill="#2563EB"
-                  fillOpacity="0.2"
+                <line
+                  x1={pt.heightX}
+                  y1={margin.top}
+                  x2={pt.heightX}
+                  y2={svgHeight - margin.bottom}
+                  stroke="#94A3B8"
+                  strokeWidth="1"
+                  strokeDasharray="3 3"
+                  className="pointer-events-none"
                 />
               )}
 
-              {/* Dot label badge: Đ1, Đ2, ... (Explicit SVG attributes prevent black box fallback) */}
-              <g className="select-none pointer-events-none">
-                <rect
-                  x={pt.heightX - 12}
-                  y={pt.heightY - 21}
-                  width="24"
-                  height="13"
-                  rx="2"
-                  fill={isHovered ? '#2563EB' : isLatest ? '#0F172A' : '#FFFFFF'}
-                  stroke={isHovered ? '#2563EB' : isLatest ? '#0F172A' : '#CBD5E1'}
-                  strokeWidth="1"
+              {(isLatest || isHovered) && (
+                <circle
+                  cx={pt.heightX}
+                  cy={pt.heightY}
+                  r={isHovered ? 9.5 : 8}
+                  fill={tone.dot}
+                  fillOpacity={isHovered ? '0.18' : '0.12'}
                 />
-                <text
-                  x={pt.heightX}
-                  y={pt.heightY - 11}
-                  textAnchor="middle"
-                  fill={isHovered || isLatest ? '#FFFFFF' : '#334155'}
-                  fontSize="9px"
-                  fontWeight="700"
-                  fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
-                >
-                  Đ{pt.roundIndex || idx + 1}
-                </text>
-              </g>
+              )}
 
-              {/* Crisp solid blue dot with clean white border */}
+              {/* Hollow ring for past measurements, solid semantic dot for latest/hovered */}
               <circle
                 cx={pt.heightX}
                 cy={pt.heightY}
-                r={isHovered ? 5.5 : 4}
-                fill={isLatest ? '#2563EB' : '#3B82F6'}
-                stroke="#FFFFFF"
-                strokeWidth={isHovered ? 2.5 : 2}
+                r={isHovered ? 5.2 : isLatest ? 4.5 : 3.4}
+                fill={isLatest || isHovered ? tone.dot : '#FFFFFF'}
+                stroke={isLatest || isHovered ? '#FFFFFF' : tone.dot}
+                strokeWidth={isLatest || isHovered ? '1.75' : '2'}
               />
             </g>
           );
@@ -664,7 +753,7 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
 
   // Helper to render Weight SVG chart with bulletproof explicit SVG attributes (zero black boxes)
   const renderWeightChart = () => {
-    const wData = data.weight.filter((d) => d.month >= minMonth);
+    const wData = data.weight.filter((d) => d.month >= minMonth && d.month <= maxMonth);
     const topCapPoints = wData.map((d) => ({ x: getX(d.month), y: margin.top }));
     const p3Points = wData.map((d) => ({ x: getX(d.month), y: getYWeight(d.sd_p3) }));
     const p2Points = wData.map((d) => ({ x: getX(d.month), y: getYWeight(d.sd_p2) }));
@@ -694,11 +783,11 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
         className="w-full h-auto select-none"
         style={{ minWidth: '760px' }}
       >
-        {/* Shaded WHO Bands */}
-        <path d={areaYellow} fill="#FEF9C3" fillOpacity="0.85" />
-        <path d={areaBlue} fill="#D6F1FD" fillOpacity="0.85" />
-        <path d={areaPink1} fill="#FED7AA" fillOpacity="0.85" />
-        <path d={areaPink2} fill="#EE7D8D" fillOpacity="0.85" />
+        {/* Shaded WHO Bands (Balanced, clear medical palette) */}
+        <path d={areaYellow} fill="#FEF08A" fillOpacity="0.45" />
+        <path d={areaBlue} fill="#BAE6FD" fillOpacity="0.52" />
+        <path d={areaPink1} fill="#FED7AA" fillOpacity="0.6" />
+        <path d={areaPink2} fill="#FDA4AF" fillOpacity="0.45" />
 
         {/* Horizontal gridlines */}
         {yTicks.map((val) => {
@@ -785,20 +874,52 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
         </text>
 
         {/* Curve boundary lines */}
-        <path d={pathP3} fill="none" stroke="#64748B" strokeWidth="0.9" strokeOpacity="0.45" />
-        <path d={pathP2} fill="none" stroke="#64748B" strokeWidth="0.9" strokeOpacity="0.45" />
-        <path d={pathN2} fill="none" stroke="#64748B" strokeWidth="0.9" strokeOpacity="0.45" />
-        <path d={pathN3} fill="none" stroke="#64748B" strokeWidth="0.9" strokeOpacity="0.45" />
+        <path
+          d={pathP3}
+          fill="none"
+          stroke="#94A3B8"
+          strokeWidth="0.9"
+          strokeOpacity="0.55"
+          strokeDasharray="3 3"
+        />
+        <path
+          d={pathP2}
+          fill="none"
+          stroke="#94A3B8"
+          strokeWidth="0.9"
+          strokeOpacity="0.55"
+          strokeDasharray="3 3"
+        />
+        <path
+          d={pathN2}
+          fill="none"
+          stroke="#94A3B8"
+          strokeWidth="0.9"
+          strokeOpacity="0.55"
+          strokeDasharray="3 3"
+        />
+        <path
+          d={pathN3}
+          fill="none"
+          stroke="#94A3B8"
+          strokeWidth="0.9"
+          strokeOpacity="0.55"
+          strokeDasharray="3 3"
+        />
 
         {/* Median Green Line (0 SD) */}
-        <path d={pathMed} fill="none" stroke="#16A34A" strokeWidth="1.8" />
+        <path d={pathMed} fill="none" stroke="#16A34A" strokeWidth="1.6" />
 
         {/* Right SD Labels at month 72 */}
         {(() => {
           const last = wData[wData.length - 1];
           const rx = margin.left + chartWidth + 7;
           return (
-            <g fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" fontSize="10px" fontWeight="600">
+            <g
+              fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace"
+              fontSize="10px"
+              fontWeight="600"
+            >
               <text x={rx} y={getYWeight(last.sd_p3) + 3.5} fill="#475569">
                 3
               </text>
@@ -818,16 +939,13 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
           );
         })()}
 
-        {/* Student Connecting Polyline */}
+        {/* Student Connecting Smooth Curve */}
         {studentPoints.length > 1 && (
           <path
-            d={studentPoints.reduce(
-              (acc, p, i) => `${acc} ${i === 0 ? 'M' : 'L'} ${p.weightX.toFixed(1)} ${p.weightY.toFixed(1)}`,
-              ''
-            )}
+            d={createSplinePath(studentPoints.map((p) => ({ x: p.weightX, y: p.weightY })))}
             fill="none"
             stroke="#2563EB"
-            strokeWidth="2.2"
+            strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -836,31 +954,47 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
         {/* Student Measurement Points */}
         {studentPoints.map((pt, idx) => {
           const isLatest = idx === studentPoints.length - 1;
-          const isHovered = activeTooltip?.id === `w-${pt.id}` || String(highlightedId) === String(pt.id);
+          const isHovered =
+            activeTooltip?.id === `w-${pt.id}` || String(highlightedId) === String(pt.id);
+          const rawWz = pt.weightZscore ?? pt.zscoreWeight;
+          const wz = rawWz != null ? Number(rawWz) : null;
+          const tone = getZScoreTone(wz);
+          const prevPt = idx > 0 ? studentPoints[idx - 1] : null;
+          const rawDelta =
+            prevPt && prevPt.weight != null && pt.weight != null
+              ? Number((Number(pt.weight) - Number(prevPt.weight)).toFixed(1))
+              : null;
+          const deltaText =
+            rawDelta !== null && rawDelta !== 0
+              ? `${rawDelta > 0 ? '+' : ''}${rawDelta} kg`
+              : null;
+
           return (
             <g
               key={`w-${pt.id}`}
               className="cursor-pointer"
               onMouseEnter={() => {
-                const rawWz = pt.weightZscore ?? pt.zscoreWeight;
-                const wz = rawWz != null ? Number(rawWz) : null;
-                let weightStatus = 'Cân nặng chuẩn';
+                let weightStatus = t('whoGrowth.weightStandard', 'Cân nặng bình thường');
                 if (wz != null && !isNaN(wz)) {
-                  if (wz < -3) weightStatus = 'Suy dinh dưỡng nặng';
-                  else if (wz < -2) weightStatus = 'Suy dinh dưỡng vừa';
-                  else if (wz > 2) weightStatus = 'Cân nặng cao hơn tuổi';
+                  if (wz < -3) weightStatus = t('whoGrowth.evalUnderweightSevere', 'Suy dinh dưỡng nặng');
+                  else if (wz < -2) weightStatus = t('whoGrowth.evalUnderweight', 'Suy dinh dưỡng vừa');
+                  else if (wz > 2) weightStatus = t('whoGrowth.evalHeavyForAge', 'Cân nặng cao hơn tuổi');
                 }
                 setActiveTooltip({
                   chart: 'weight',
                   id: `w-${pt.id}`,
                   x: pt.weightX,
                   y: pt.weightY,
-                  roundName: pt.roundName || `Đợt ${idx + 1}`,
+                  roundName: pt.roundName || (isVi ? `Đợt ${idx + 1}` : `Checkup #${idx + 1}`),
                   date: pt.dateFormatted || pt.date || '',
                   value: `${pt.weight} kg`,
-                  age: `${pt.ageInMonths} tháng`,
+                  delta: deltaText,
+                  deltaPositive: rawDelta > 0,
+                  age: `${Math.round(pt.ageInMonths)} ${t('common.monthsUnit', 'tháng')}`,
                   classification: weightStatus,
-                  zscore: wz != null && !isNaN(wz) ? `Z: ${wz > 0 ? '+' : ''}${wz.toFixed(2)} SD` : null,
+                  badgeClass: tone.badgeClass,
+                  zscore:
+                    wz != null && !isNaN(wz) ? `Z: ${wz > 0 ? '+' : ''}${wz.toFixed(2)} SD` : null,
                   isLatest,
                 });
               }}
@@ -868,62 +1002,37 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
             >
               <circle cx={pt.weightX} cy={pt.weightY} r="14" fill="transparent" />
 
-              {isLatest && !isHovered && (
-                <circle
-                  cx={pt.weightX}
-                  cy={pt.weightY}
-                  r="7.5"
-                  fill="none"
-                  stroke="#2563EB"
-                  strokeWidth="1.2"
-                  strokeDasharray="2.5 2"
-                  strokeOpacity="0.75"
-                />
-              )}
-
               {isHovered && (
-                <circle
-                  cx={pt.weightX}
-                  cy={pt.weightY}
-                  r="9.5"
-                  fill="#2563EB"
-                  fillOpacity="0.2"
+                <line
+                  x1={pt.weightX}
+                  y1={margin.top}
+                  x2={pt.weightX}
+                  y2={svgHeight - margin.bottom}
+                  stroke="#94A3B8"
+                  strokeWidth="1"
+                  strokeDasharray="3 3"
+                  className="pointer-events-none"
                 />
               )}
 
-              {/* Dot label badge: Đ1, Đ2, ... (Explicit SVG attributes prevent black box fallback) */}
-              <g className="select-none pointer-events-none">
-                <rect
-                  x={pt.weightX - 12}
-                  y={pt.weightY - 21}
-                  width="24"
-                  height="13"
-                  rx="2"
-                  fill={isHovered ? '#2563EB' : isLatest ? '#0F172A' : '#FFFFFF'}
-                  stroke={isHovered ? '#2563EB' : isLatest ? '#0F172A' : '#CBD5E1'}
-                  strokeWidth="1"
+              {(isLatest || isHovered) && (
+                <circle
+                  cx={pt.weightX}
+                  cy={pt.weightY}
+                  r={isHovered ? 9.5 : 8}
+                  fill={tone.dot}
+                  fillOpacity={isHovered ? '0.18' : '0.12'}
                 />
-                <text
-                  x={pt.weightX}
-                  y={pt.weightY - 11}
-                  textAnchor="middle"
-                  fill={isHovered || isLatest ? '#FFFFFF' : '#334155'}
-                  fontSize="9px"
-                  fontWeight="700"
-                  fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
-                >
-                  Đ{pt.roundIndex || idx + 1}
-                </text>
-              </g>
+              )}
 
-              {/* Crisp solid blue dot with clean white border */}
+              {/* Hollow ring for past measurements, solid semantic dot for latest/hovered */}
               <circle
                 cx={pt.weightX}
                 cy={pt.weightY}
-                r={isHovered ? 5.5 : 4}
-                fill={isLatest ? '#2563EB' : '#3B82F6'}
-                stroke="#FFFFFF"
-                strokeWidth={isHovered ? 2.5 : 2}
+                r={isHovered ? 5.2 : isLatest ? 4.5 : 3.4}
+                fill={isLatest || isHovered ? tone.dot : '#FFFFFF'}
+                stroke={isLatest || isHovered ? '#FFFFFF' : tone.dot}
+                strokeWidth={isLatest || isHovered ? '1.75' : '2'}
               />
             </g>
           );
@@ -950,9 +1059,8 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
       caretLeft = '82%';
     }
 
-    const cleanClassification = (tooltip.classification || '')
-      .replace(/\s*\([^)]*\)/g, '')
-      .trim() || 'Bình thường';
+    const cleanClassification =
+      (tooltip.classification || '').replace(/\s*\([^)]*\)/g, '').trim() || 'Bình thường';
 
     const cleanAge = (tooltip.age || '').replace(/\s*tuổi/g, '').trim();
 
@@ -962,44 +1070,46 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
           left: `${pctX}%`,
           top: `${pctY}%`,
         }}
-        className={`absolute z-30 pointer-events-none select-none transition-all duration-75 ${translateX} ${
-          isNearTop ? 'translate-y-2.5' : '-translate-y-full -mt-2.5'
-        }`}
+        className={`absolute z-30 pointer-events-none select-none transition-all duration-75 ${translateX} ${isNearTop ? 'translate-y-2.5' : '-translate-y-full -mt-2.5'
+          }`}
       >
-        <div className="relative w-[215px] bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-md shadow-lg border border-slate-200/90 dark:border-slate-800 px-3 py-2 text-left font-sans">
-          <div
-            style={{ left: caretLeft }}
-            className={`absolute size-2 bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 rotate-45 -translate-x-1/2 ${
-              isNearTop
-                ? '-top-1 border-l border-t'
-                : '-bottom-1 border-r border-b'
-            }`}
-          />
-
-          <div className="flex items-center justify-between pb-1 border-b border-slate-100 dark:border-slate-800 text-[10px]">
-            <span className="font-semibold text-slate-700 dark:text-slate-300">
-              {tooltip.roundName}
-            </span>
-            <span className="font-mono text-slate-400 dark:text-slate-500">
-              {tooltip.date}
-            </span>
+        <div className="relative min-w-[215px] bg-card text-foreground rounded-none shadow-lg border border-border px-3 py-2.5 text-left font-sans">
+          <div className="flex items-center justify-between gap-3 text-[11px] text-muted-foreground pb-1.5 border-b border-border/60">
+            <span className="font-semibold text-foreground">{tooltip.roundName}</span>
+            <span className="font-mono">{tooltip.date}</span>
           </div>
 
-          <div className="pt-1.5 flex items-baseline justify-between">
-            <span className="text-[14px] font-bold font-mono text-slate-900 dark:text-white tracking-tight">
-              {tooltip.value}
-            </span>
-            <span className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
+          <div className="mt-1.5 flex items-baseline justify-between gap-3">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-[16px] font-bold font-mono text-foreground tracking-tight">
+                {tooltip.value}
+              </span>
+              {tooltip.delta && (
+                <span
+                  className={`text-[11px] font-mono font-medium ${tooltip.deltaPositive
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-amber-600 dark:text-amber-400'
+                    }`}
+                >
+                  ({tooltip.delta})
+                </span>
+              )}
+            </div>
+            <span className="text-[11px] font-medium text-muted-foreground bg-muted/50 px-1.5 py-0.5 border border-border/60">
               {cleanAge}
             </span>
           </div>
 
-          <div className="pt-1 flex items-center justify-between gap-1.5 text-[10.5px]">
-            <span className="text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
+          <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
+            <span
+              className={`px-1.5 py-0.5 text-[10.5px] font-medium border whitespace-nowrap ${tooltip.badgeClass ||
+                'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/40'
+                }`}
+            >
               {cleanClassification}
             </span>
             {tooltip.zscore && (
-              <span className="font-mono text-[9.5px] text-slate-400 dark:text-slate-500 shrink-0">
+              <span className="font-mono text-[10.5px] text-muted-foreground shrink-0">
                 {tooltip.zscore}
               </span>
             )}
@@ -1009,89 +1119,168 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
     );
   };
 
+  const renderLatestSummary = (type) => {
+    if (!latestPoint) {
+      return (
+        <span className="text-[11.5px] text-muted-foreground">
+          {t('whoGrowth.noMeasurements', 'Chưa có số đo')}
+        </span>
+      );
+    }
+
+    const isHeight = type === 'height';
+    const value = isHeight ? latestPoint.height : latestPoint.weight;
+    const unit = isHeight ? 'cm' : 'kg';
+
+    return (
+      <div className="inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+        <span>{t('whoGrowth.latestLabel', 'Gần nhất:')}</span>
+        <span className="font-mono">{latestPoint.dateFormatted || latestPoint.date || '—'}</span>
+        <span className="text-border">·</span>
+        <span className="font-mono font-semibold text-foreground">
+          {value} {unit}
+        </span>
+        <span className="font-mono">
+          ({Math.round(latestPoint.ageInMonths)} {isVi ? 'tháng' : 'mos'})
+        </span>
+      </div>
+    );
+  };
+
+  const renderChartLegend = (zones) => (
+    <div className="px-4 py-2 border-b border-border/60 bg-muted/15 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[11px]">
+      {/* Vùng ngưỡng WHO */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/75">
+          {t('whoGrowth.whoClassification', 'Phân loại WHO')}
+        </span>
+        {zones.map((zone) => (
+          <div key={zone.label} className="flex items-center gap-1.5">
+            <span className={`size-2.5 rounded-none border ${zone.swatchClass}`} />
+            <span className="text-muted-foreground">{zone.label}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Đường dữ liệu trên biểu đồ */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        <div className="flex items-center gap-1.5">
+          <span className="w-4 h-0.5 bg-[#16A34A]" />
+          <span className="font-medium text-emerald-700 dark:text-emerald-400">
+            {t('whoGrowth.legendMedian', 'Trung vị WHO (0 SD)')}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="relative inline-flex items-center justify-center w-4">
+            <span className="w-full h-0.5 bg-[#2563EB]" />
+            <span className="absolute size-2 rounded-full bg-[#2563EB] ring-1 ring-white" />
+          </span>
+          <span className="text-[#2563EB] font-semibold">
+            {student?.fullName || t('common.student', 'Học sinh')}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderZoomToggle = () => (
+    <div className="inline-flex h-7 items-center border border-border bg-muted/30 p-0.5 rounded-none">
+      <button
+        type="button"
+        onClick={() => setZoomMode('focus')}
+        className={`h-full px-2.5 text-[11px] font-medium transition-colors cursor-pointer select-none whitespace-nowrap ${
+          zoomMode === 'focus'
+            ? 'bg-background text-foreground shadow-2xs font-semibold'
+            : 'text-muted-foreground hover:text-foreground'
+        }`}
+      >
+        {t('whoGrowth.zoomFocus', 'Tập trung')}
+      </button>
+      <button
+        type="button"
+        onClick={() => setZoomMode('full')}
+        className={`h-full px-2.5 text-[11px] font-medium transition-colors cursor-pointer select-none whitespace-nowrap ${
+          zoomMode === 'full'
+            ? 'bg-background text-foreground shadow-2xs font-semibold'
+            : 'text-muted-foreground hover:text-foreground'
+        }`}
+      >
+        {t('whoGrowth.zoomFull', '24–72 tháng')}
+      </button>
+    </div>
+  );
+
   return (
     <div className="space-y-4" data-name="WHO Growth Monitoring">
       {/* 2. WHO Growth Charts (Height & Weight) */}
       {!hideCharts && (
         <div className="space-y-4">
           {/* Chart 1: Height-for-age */}
-          <div className="border border-border bg-card shadow-xs overflow-hidden">
+          <div className="border border-border bg-card overflow-hidden">
             {/* Header */}
-            <div className="p-3.5 border-b border-border flex flex-wrap items-center justify-between gap-2 bg-card">
+            <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2 bg-card">
               <div>
-                <h4 className="text-[14px] font-semibold text-foreground">
-                  {t('whoGrowth.heightForAge', 'Chiều cao theo tuổi')} · {isGirl ? t('whoGrowth.girl', 'Bé gái') : t('whoGrowth.boy', 'Bé trai')}
+                <h4 className="text-[13.5px] font-semibold text-foreground">
+                  {t('whoGrowth.heightForAge', 'Chiều cao theo tuổi')} ·{' '}
+                  {isGirl ? t('whoGrowth.girl', 'Bé gái') : t('whoGrowth.boy', 'Bé trai')}
                 </h4>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {t('whoGrowth.whoRefHeight', 'Tham chiếu WHO · Chiều cao (cm) · 24–72 tháng (Độ tuổi Mầm non)')}
-                  {studentPoints.length > 0 && (
-                    <span className="text-primary font-medium ml-1.5">
-                      {t('whoGrowth.displayAllRounds', '· Hiển thị đầy đủ {{count}} đợt đo (Đ1 → Đ{{count}})', { count: studentPoints.length })}
-                    </span>
-                  )}
+                <p className="text-[11.5px] text-muted-foreground mt-0.5">
+                  {isVi
+                    ? `Đơn vị: cm (${minMonth}–${maxMonth} tháng tuổi)`
+                    : `Unit: cm (${minMonth}–${maxMonth} months of age)`}
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 text-[11px] font-medium bg-muted text-muted-foreground border border-border">
-                  {latestPoint
-                    ? t('whoGrowth.latestMeasurement', 'Đo gần nhất: {{date}} · {{value}} {{unit}} ({{age}} tháng)', {
-                        date: latestPoint.dateFormatted || latestPoint.date || '—',
-                        value: latestPoint.height,
-                        unit: 'cm',
-                        age: latestPoint.ageInMonths,
-                      })
-                    : t('whoGrowth.noMeasurements', 'Chưa có số đo')}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleExportChartPng('height')}
-                  disabled={exportingChart === 'height'}
-                  className="h-7 px-2.5 inline-flex items-center gap-1.5 text-[11px] font-medium border border-border bg-background hover:bg-muted text-foreground rounded-none transition-colors cursor-pointer select-none disabled:opacity-50"
-                  title={t('whoGrowth.exportChartPngTitle', 'Xuất ảnh biểu đồ {{type}} độ phân giải cao (PNG)', { type: t('whoGrowth.heightForAge', 'Chiều cao theo tuổi') })}
-                >
-                  <HugeiconsIcon icon={Download01Icon} size={13} className="text-muted-foreground" />
-                  <span>{exportingChart === 'height' ? t('whoGrowth.exporting', 'Đang xuất...') : t('whoGrowth.exportPng', 'Xuất ảnh PNG')}</span>
-                </button>
+              <div className="flex flex-wrap items-center gap-3">
+                {renderLatestSummary('height')}
+                <span className="hidden sm:inline-block h-4 w-px bg-border" />
+                <div className="flex items-center gap-2">
+                  {renderZoomToggle()}
+                  <button
+                    type="button"
+                    onClick={() => handleExportChartPng('height')}
+                    disabled={exportingChart === 'height'}
+                    className="h-7 px-2.5 inline-flex items-center gap-1.5 text-[11px] font-medium border border-border bg-background hover:bg-muted text-foreground rounded-none transition-colors cursor-pointer select-none disabled:opacity-50"
+                    title={t(
+                      'whoGrowth.exportChartPngTitle',
+                      'Xuất ảnh biểu đồ {{type}} độ phân giải cao (PNG)',
+                      { type: t('whoGrowth.heightForAge', 'Chiều cao theo tuổi') },
+                    )}
+                  >
+                    <HugeiconsIcon
+                      icon={Download01Icon}
+                      size={13}
+                      className="text-muted-foreground"
+                    />
+                    <span>
+                      {exportingChart === 'height'
+                        ? t('whoGrowth.exporting', 'Đang xuất...')
+                        : t('whoGrowth.exportImage', 'Xuất ảnh')}
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
 
             {/* Legend strip */}
-            <div className="px-3.5 py-2 border-b border-border/60 bg-muted/20 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px]">
-              <div className="flex items-center gap-1.5">
-                <span className="size-3 rounded-none bg-[#FEF9C3] border border-[#FDE047]" />
-                <span className="text-foreground/90">{t('whoGrowth.legendTaller', 'Cao hơn so với tuổi')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="size-3 rounded-none bg-[#D6F1FD] border border-[#7DD3FC]" />
-                <span className="text-foreground/90">{t('whoGrowth.legendNormalHeight', 'Chiều cao bình thường')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="size-3 rounded-none bg-[#FED7AA] border border-[#FDBA74]" />
-                <span className="text-foreground/90">{t('whoGrowth.legendStunted1', 'Thấp còi độ 1')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="size-3 rounded-none bg-[#EE7D8D] border border-[#E11D48]" />
-                <span className="text-foreground/90">{t('whoGrowth.legendStunted2', 'Thấp còi độ 2')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-4 h-0.5 bg-[#16A34A]" />
-                <span className="text-foreground/90 font-medium text-emerald-700 dark:text-emerald-400">
-                  {t('whoGrowth.legendMedian', 'Trung vị (0)')}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-[#2563EB]" />
-                <span className="text-[#2563EB] font-semibold">
-                  {student?.fullName || t('common.student', 'Học sinh')}
-                </span>
-                {studentPoints.length > 0 && (
-                  <span className="font-mono text-muted-foreground ml-1">
-                    {t('whoGrowth.roundsCountSummary', '({{count}} đợt đo: Đ1 → Đ{{count}})', { count: studentPoints.length })}
-                  </span>
-                )}
-              </div>
-            </div>
+            {renderChartLegend([
+              {
+                label: t('whoGrowth.legendTaller', 'Cao hơn tuổi (> +2 SD)'),
+                swatchClass: 'bg-[#FEF08A]/80 border-[#EAB308]/50',
+              },
+              {
+                label: t('whoGrowth.legendNormalHeight', 'Bình thường (-2 đến +2 SD)'),
+                swatchClass: 'bg-[#BAE6FD]/80 border-[#38BDF8]/60',
+              },
+              {
+                label: t('whoGrowth.legendStunted1', 'Thấp còi độ 1 (-3 đến -2 SD)'),
+                swatchClass: 'bg-[#FED7AA] border-[#FB923C]/60',
+              },
+              {
+                label: t('whoGrowth.legendStunted2', 'Thấp còi độ 2 (< -3 SD)'),
+                swatchClass: 'bg-[#FDA4AF]/70 border-[#F43F5E]/60',
+              },
+            ])}
 
             {/* SVG Canvas Container with HTML Tooltip Overlay */}
             <div className="p-2 sm:p-3 overflow-x-auto bg-card">
@@ -1103,83 +1292,71 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
           </div>
 
           {/* Chart 2: Weight-for-age */}
-          <div className="border border-border bg-card shadow-xs overflow-hidden">
+          <div className="border border-border bg-card overflow-hidden">
             {/* Header */}
-            <div className="p-3.5 border-b border-border flex flex-wrap items-center justify-between gap-2 bg-card">
+            <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2 bg-card">
               <div>
-                <h4 className="text-[14px] font-semibold text-foreground">
-                  {t('whoGrowth.weightForAge', 'Cân nặng theo tuổi')} · {isGirl ? t('whoGrowth.girl', 'Bé gái') : t('whoGrowth.boy', 'Bé trai')}
+                <h4 className="text-[13.5px] font-semibold text-foreground">
+                  {t('whoGrowth.weightForAge', 'Cân nặng theo tuổi')} ·{' '}
+                  {isGirl ? t('whoGrowth.girl', 'Bé gái') : t('whoGrowth.boy', 'Bé trai')}
                 </h4>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {t('whoGrowth.whoRefWeight', 'Tham chiếu WHO · Cân nặng (kg) · 24–72 tháng (Độ tuổi Mầm non)')}
-                  {studentPoints.length > 0 && (
-                    <span className="text-primary font-medium ml-1.5">
-                      {t('whoGrowth.displayAllRounds', '· Hiển thị đầy đủ {{count}} đợt đo (Đ1 → Đ{{count}})', { count: studentPoints.length })}
-                    </span>
-                  )}
+                <p className="text-[11.5px] text-muted-foreground mt-0.5">
+                  {isVi
+                    ? `Đơn vị: kg (${minMonth}–${maxMonth} tháng tuổi)`
+                    : `Unit: kg (${minMonth}–${maxMonth} months of age)`}
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 text-[11px] font-medium bg-muted text-muted-foreground border border-border">
-                  {latestPoint
-                    ? t('whoGrowth.latestMeasurement', 'Đo gần nhất: {{date}} · {{value}} {{unit}} ({{age}} tháng)', {
-                        date: latestPoint.dateFormatted || latestPoint.date || '—',
-                        value: latestPoint.weight,
-                        unit: 'kg',
-                        age: latestPoint.ageInMonths,
-                      })
-                    : t('whoGrowth.noMeasurements', 'Chưa có số đo')}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleExportChartPng('weight')}
-                  disabled={exportingChart === 'weight'}
-                  className="h-7 px-2.5 inline-flex items-center gap-1.5 text-[11px] font-medium border border-border bg-background hover:bg-muted text-foreground rounded-none transition-colors cursor-pointer select-none disabled:opacity-50"
-                  title={t('whoGrowth.exportChartPngTitle', 'Xuất ảnh biểu đồ {{type}} độ phân giải cao (PNG)', { type: t('whoGrowth.weightForAge', 'Cân nặng theo tuổi') })}
-                >
-                  <HugeiconsIcon icon={Download01Icon} size={13} className="text-muted-foreground" />
-                  <span>{exportingChart === 'weight' ? t('whoGrowth.exporting', 'Đang xuất...') : t('whoGrowth.exportPng', 'Xuất ảnh PNG')}</span>
-                </button>
+              <div className="flex flex-wrap items-center gap-3">
+                {renderLatestSummary('weight')}
+                <span className="hidden sm:inline-block h-4 w-px bg-border" />
+                <div className="flex items-center gap-2">
+                  {renderZoomToggle()}
+                  <button
+                    type="button"
+                    onClick={() => handleExportChartPng('weight')}
+                    disabled={exportingChart === 'weight'}
+                    className="h-7 px-2.5 inline-flex items-center gap-1.5 text-[11px] font-medium border border-border bg-background hover:bg-muted text-foreground rounded-none transition-colors cursor-pointer select-none disabled:opacity-50"
+                    title={t(
+                      'whoGrowth.exportChartPngTitle',
+                      'Xuất ảnh biểu đồ {{type}} độ phân giải cao (PNG)',
+                      { type: t('whoGrowth.weightForAge', 'Cân nặng theo tuổi') },
+                    )}
+                  >
+                    <HugeiconsIcon
+                      icon={Download01Icon}
+                      size={13}
+                      className="text-muted-foreground"
+                    />
+                    <span>
+                      {exportingChart === 'weight'
+                        ? t('whoGrowth.exporting', 'Đang xuất...')
+                        : t('whoGrowth.exportImage', 'Xuất ảnh')}
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
 
             {/* Legend strip */}
-            <div className="px-3.5 py-2 border-b border-border/60 bg-muted/20 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px]">
-              <div className="flex items-center gap-1.5">
-                <span className="size-3 rounded-none bg-[#FEF9C3] border border-[#FDE047]" />
-                <span className="text-foreground/90">{t('whoGrowth.legendHeavier', 'Cân nặng cao hơn so với tuổi')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="size-3 rounded-none bg-[#D6F1FD] border border-[#7DD3FC]" />
-                <span className="text-foreground/90">{t('whoGrowth.legendNormalWeight', 'Cân nặng bình thường')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="size-3 rounded-none bg-[#FED7AA] border border-[#FDBA74]" />
-                <span className="text-foreground/90">{t('whoGrowth.legendUnderweightModerate', 'Suy dinh dưỡng vừa')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="size-3 rounded-none bg-[#EE7D8D] border border-[#E11D48]" />
-                <span className="text-foreground/90">{t('whoGrowth.legendUnderweightSevere', 'Suy dinh dưỡng nặng')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-4 h-0.5 bg-[#16A34A]" />
-                <span className="text-foreground/90 font-medium text-emerald-700 dark:text-emerald-400">
-                  {t('whoGrowth.legendMedian', 'Trung vị (0)')}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-[#2563EB]" />
-                <span className="text-[#2563EB] font-semibold">
-                  {student?.fullName || t('common.student', 'Học sinh')}
-                </span>
-                {studentPoints.length > 0 && (
-                  <span className="font-mono text-muted-foreground ml-1">
-                    {t('whoGrowth.roundsCountSummary', '({{count}} đợt đo: Đ1 → Đ{{count}})', { count: studentPoints.length })}
-                  </span>
-                )}
-              </div>
-            </div>
+            {renderChartLegend([
+              {
+                label: t('whoGrowth.legendHeavier', 'Cao hơn tuổi (> +2 SD)'),
+                swatchClass: 'bg-[#FEF08A]/80 border-[#EAB308]/50',
+              },
+              {
+                label: t('whoGrowth.legendNormalWeight', 'Bình thường (-2 đến +2 SD)'),
+                swatchClass: 'bg-[#BAE6FD]/80 border-[#38BDF8]/60',
+              },
+              {
+                label: t('whoGrowth.legendUnderweightModerate', 'SDD vừa (-3 đến -2 SD)'),
+                swatchClass: 'bg-[#FED7AA] border-[#FB923C]/60',
+              },
+              {
+                label: t('whoGrowth.legendUnderweightSevere', 'SDD nặng (< -3 SD)'),
+                swatchClass: 'bg-[#FDA4AF]/70 border-[#F43F5E]/60',
+              },
+            ])}
 
             {/* SVG Canvas Container with HTML Tooltip Overlay */}
             <div className="p-2 sm:p-3 overflow-x-auto bg-card">
@@ -1191,28 +1368,6 @@ export function WhoGrowthCharts({ student, healthData, hideCharts = false, highl
           </div>
         </div>
       )}
-
-      {/* 3. Reference Standards Information */}
-      <div className="border border-border bg-card shadow-xs text-xs">
-        <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2 bg-card">
-          <span className="text-[13px] font-semibold text-foreground">
-            {t('whoGrowth.medicalBasisTitle', 'Căn cứ y tế & Tiêu chuẩn phát triển')}
-          </span>
-          <div className="text-[12px] text-muted-foreground font-mono">
-            <span>{t('whoGrowth.targetSubject', 'Đối tượng: ')}</span>
-            <span className="font-medium text-foreground">{isGirl ? t('whoGrowth.targetSubjectGirl', 'Bé gái (24–72 tháng)') : t('whoGrowth.targetSubjectBoy', 'Bé trai (24–72 tháng)')}</span>
-          </div>
-        </div>
-
-        <div className="p-4 space-y-2 text-[12px] text-muted-foreground leading-relaxed">
-          <p>
-            <strong className="text-foreground font-medium">{t('whoGrowth.whoStandardLabel', '• Quy chuẩn WHO:')}</strong> {t('whoGrowth.whoStandardDesc', 'Bảng tăng trưởng Chiều cao và Cân nặng theo độ tuổi (24–60 tháng áp dụng WHO 2006; 61–72 tháng áp dụng WHO 2007).')}
-          </p>
-          <p>
-            <strong className="text-foreground font-medium">{t('whoGrowth.whoSchoolRegulationLabel', '• Quy định học đường:')}</strong> {t('whoGrowth.whoSchoolStandardDesc', 'Thông tư liên tịch 13/2016/TTLT-BYT-BGDĐT về quản lý, theo dõi thể lực định kỳ cho học sinh mầm non.')}
-          </p>
-        </div>
-      </div>
     </div>
   );
 }
