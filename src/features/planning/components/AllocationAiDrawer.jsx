@@ -1,12 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  Cancel01Icon,
-  SparklesIcon,
-  SentIcon,
-  PlusSignIcon,
-} from '@hugeicons/core-free-icons';
+import { Cancel01Icon, SparklesIcon, SentIcon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { planningApi } from '../planning.api';
@@ -94,9 +89,7 @@ export function AllocationAiDrawer({ isOpen, onClose, onApplyAiAllocation }) {
               <HugeiconsIcon icon={SparklesIcon} size={16} />
             </div>
             <div className="flex flex-col leading-tight">
-              <h2 className="text-[15px] font-semibold text-foreground tracking-tight">
-                Sorak AI
-              </h2>
+              <h2 className="text-[15px] font-semibold text-foreground tracking-tight">Sorak AI</h2>
               <span className="text-[11.5px] text-muted-foreground">
                 {t('planning.aiGoalAllocationSubtitle', 'Phân bổ mục tiêu · Giao thông')}
               </span>
@@ -144,7 +137,9 @@ export function AllocationAiDrawer({ isOpen, onClose, onApplyAiAllocation }) {
                     type="button"
                     onClick={() => {
                       if (onApplyAiAllocation) onApplyAiAllocation(m.proposals);
-                      toast.success(t('planning.aiAppliedToast', 'Đã áp dụng phân bổ AI vào các tuần học!'));
+                      toast.success(
+                        t('planning.aiAppliedToast', 'Đã áp dụng phân bổ AI vào các tuần học!'),
+                      );
                       onClose();
                     }}
                     className="w-full h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-[12.5px] rounded-none shadow-none cursor-pointer"
@@ -165,7 +160,11 @@ export function AllocationAiDrawer({ isOpen, onClose, onApplyAiAllocation }) {
               className="w-full h-9 bg-[#1447e6] hover:bg-[#1447e6]/90 text-white text-[13px] font-medium rounded-none shadow-none cursor-pointer flex items-center justify-center gap-2"
             >
               <HugeiconsIcon icon={SparklesIcon} size={15} />
-              <span>{isProcessing ? t('planning.aiAnalyzing', 'Đang phân tích...') : t('planning.aiAutoAllocateBtn', 'Tự động phân bổ bằng AI')}</span>
+              <span>
+                {isProcessing
+                  ? t('planning.aiAnalyzing', 'Đang phân tích...')
+                  : t('planning.aiAutoAllocateBtn', 'Tự động phân bổ bằng AI')}
+              </span>
             </Button>
           </div>
         </div>
@@ -173,7 +172,10 @@ export function AllocationAiDrawer({ isOpen, onClose, onApplyAiAllocation }) {
         {/* Footer with note & input */}
         <div className="p-4 border-t border-border bg-card space-y-2">
           <p className="text-[11px] text-muted-foreground text-center">
-            {t('planning.aiDisclaimer', 'AI chỉ đề xuất. Giáo viên cần xem trước và xác nhận trước khi áp dụng phân bổ.')}
+            {t(
+              'planning.aiDisclaimer',
+              'AI chỉ đề xuất. Giáo viên cần xem trước và xác nhận trước khi áp dụng phân bổ.',
+            )}
           </p>
 
           <div className="flex items-center gap-1.5 border border-border bg-background px-2 py-1">
@@ -188,7 +190,10 @@ export function AllocationAiDrawer({ isOpen, onClose, onApplyAiAllocation }) {
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-              placeholder={t('planning.aiInputPlaceholder', 'Hỏi Sorak AI về cách phân bổ mục tiêu...')}
+              placeholder={t(
+                'planning.aiInputPlaceholder',
+                'Hỏi Sorak AI về cách phân bổ mục tiêu...',
+              )}
               className="flex-1 h-7 bg-transparent text-[12.5px] text-foreground placeholder:text-muted-foreground outline-none"
             />
             <button

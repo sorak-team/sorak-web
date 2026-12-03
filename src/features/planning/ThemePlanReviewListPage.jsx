@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -6,10 +6,11 @@ import {
   Search01Icon,
   FilterHorizontalIcon,
   CheckmarkSquare02Icon,
-  RefreshIcon,
   Target01Icon,
   Calendar01Icon,
   ArrowDown01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
 } from '@hugeicons/core-free-icons';
 import { Input } from '@/components/ui/input';
 import {
@@ -41,17 +42,17 @@ const AGE_GROUPS = [
 const STATUS_OPTIONS = [
   { key: 'ALL', labelKey: 'planning.statusAll', defaultLabel: 'Tất cả trạng thái' },
   { key: 'PENDING_APPROVAL', labelKey: 'common.pending', defaultLabel: 'Chờ duyệt' },
-  { key: 'USED', labelKey: 'common.approved', defaultLabel: 'Đã phê duyệt' },
+  { key: 'APPROVED', labelKey: 'common.approved', defaultLabel: 'Đã phê duyệt' },
   { key: 'REJECTED', labelKey: 'planning.statusNeedsRevisionShort', defaultLabel: 'Cần sửa lại' },
 ];
 
 const getScopeLabels = (t) => ({
   COUNT_2: t('planning.scope2Themes', '2 chủ đề'),
-  COUNT_3: t('planning.scope3ThemesFocus', '3 chủ đề (Trọng tâm)'),
+  COUNT_3: t('planning.scope3ThemesFocus', '3 chủ đề'),
   COUNT_4: t('planning.scope4Themes', '4 chủ đề'),
-  SEMESTER_1: t('planning.scopeSem1', 'Học kỳ 1 (Chủ đề 1 – 5)'),
-  SEMESTER_2: t('planning.scopeSem2', 'Học kỳ 2 (Chủ đề 6 – 10)'),
-  FULL_YEAR: t('planning.scopeFullYear', 'Cả năm học (Tất cả Chủ đề)'),
+  SEMESTER_1: t('planning.scopeSem1', 'Học kỳ 1'),
+  SEMESTER_2: t('planning.scopeSem2', 'Học kỳ 2'),
+  FULL_YEAR: t('planning.scopeFullYear', 'Cả năm học'),
 });
 
 // Format short date helper (dd/mm)
@@ -91,6 +92,11 @@ function findActiveThemeIndex(cols) {
 
 export function ThemePlanReviewListPage() {
   const { t } = useTranslation();
+  const tableScrollRefs = useRef({});
+  const scrollGroupTable = (groupKey, delta) => {
+    const el = tableScrollRefs.current[groupKey];
+    if (el) el.scrollBy({ left: delta, behavior: 'smooth' });
+  };
   const SCOPE_LABELS = useMemo(() => getScopeLabels(t), [t]);
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -110,7 +116,14 @@ export function ThemePlanReviewListPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [matrixData, setMatrixData] = useState({
     schoolYear: null,
-    stats: { totalClasses: 0, totalPlans: 0, pendingCount: 0, approvedCount: 0, rejectedCount: 0, draftCount: 0 },
+    stats: {
+      totalClasses: 0,
+      totalPlans: 0,
+      pendingCount: 0,
+      approvedCount: 0,
+      rejectedCount: 0,
+      draftCount: 0,
+    },
     groups: [],
     matrix: {},
   });
@@ -214,7 +227,7 @@ export function ThemePlanReviewListPage() {
         isCurrent: c.idx === activeIdx,
       }));
     },
-    [viewScope]
+    [viewScope],
   );
 
   // Filtered Groups & Classes for Matrix View
@@ -236,7 +249,7 @@ export function ThemePlanReviewListPage() {
             (c) =>
               c.name.toLowerCase().includes(q) ||
               (c.roomNumber && c.roomNumber.toLowerCase().includes(q)) ||
-              (c.teachers && c.teachers.some((t) => t.toLowerCase().includes(q)))
+              (c.teachers && c.teachers.some((t) => t.toLowerCase().includes(q))),
           );
           return { ...g, classes: matched };
         })
@@ -251,7 +264,7 @@ export function ThemePlanReviewListPage() {
             g.themes.some((th) => {
               const plan = matrixData.matrix[`${c.id}_${th.id}`];
               return plan?.status === statusFilter;
-            })
+            }),
           );
           return { ...g, classes: matched };
         })
@@ -261,26 +274,12 @@ export function ThemePlanReviewListPage() {
     return groups;
   }, [matrixData, selectedAgeGroup, searchQuery, statusFilter]);
 
-  // Flattened array of active classes for sequential navigation in Drawer
-  const allActiveClasses = useMemo(() => {
-    return filteredGroups.flatMap((g) =>
-      g.classes.map((c) => ({
-        ...c,
-        groupKey: g.key,
-        groupLabel: g.label,
-      }))
-    );
-  }, [filteredGroups]);
-
   // Open Drawer on Item / Cell Click
-  const handleOpenDrawer = (cls, theme, colIdx = 0) => {
+  const handleOpenDrawer = (cls, theme) => {
     if (!theme) return;
-    const idx = allActiveClasses.findIndex((c) => c.id === cls.id);
     setSelectedDrawerData({
       classId: cls.id,
       themeId: theme.id,
-      classIndex: idx >= 0 ? idx : 0,
-      activeThemeIdx: colIdx,
     });
     setIsDrawerOpen(true);
   };
@@ -292,11 +291,13 @@ export function ThemePlanReviewListPage() {
     if (targetClassId && matrixData.groups?.length > 0 && !isDrawerOpen) {
       for (const g of matrixData.groups) {
         const cls = g.classes.find(
-          (c) => String(c.id) === String(targetClassId) || c.publicId === targetClassId
+          (c) => String(c.id) === String(targetClassId) || c.publicId === targetClassId,
         );
         if (cls) {
           const th = targetThemeId
-            ? g.themes.find((t) => String(t.id) === String(targetThemeId) || t.publicId === targetThemeId)
+            ? g.themes.find(
+                (t) => String(t.id) === String(targetThemeId) || t.publicId === targetThemeId,
+              )
             : g.themes[0];
           if (th) {
             handleOpenDrawer(cls, th);
@@ -306,44 +307,6 @@ export function ThemePlanReviewListPage() {
       }
     }
   }, [searchParams, matrixData.groups]);
-
-  // Sequential Navigation: Previous Class
-  const handlePrevClass = () => {
-    if (!selectedDrawerData || selectedDrawerData.classIndex <= 0) return;
-    const nextIdx = selectedDrawerData.classIndex - 1;
-    const nextClass = allActiveClasses[nextIdx];
-    if (!nextClass) return;
-
-    const group = matrixData.groups?.find((g) => g.key === nextClass.ageGroup);
-    const colIdx = selectedDrawerData.activeThemeIdx >= 0 ? selectedDrawerData.activeThemeIdx : 0;
-    const nextTheme = group?.themes?.[colIdx] || group?.themes?.[0];
-
-    setSelectedDrawerData({
-      classId: nextClass.id,
-      themeId: nextTheme?.id || selectedDrawerData.themeId,
-      classIndex: nextIdx,
-      activeThemeIdx: colIdx,
-    });
-  };
-
-  // Sequential Navigation: Next Class
-  const handleNextClass = () => {
-    if (!selectedDrawerData || selectedDrawerData.classIndex >= allActiveClasses.length - 1) return;
-    const nextIdx = selectedDrawerData.classIndex + 1;
-    const nextClass = allActiveClasses[nextIdx];
-    if (!nextClass) return;
-
-    const group = matrixData.groups?.find((g) => g.key === nextClass.ageGroup);
-    const colIdx = selectedDrawerData.activeThemeIdx >= 0 ? selectedDrawerData.activeThemeIdx : 0;
-    const nextTheme = group?.themes?.[colIdx] || group?.themes?.[0];
-
-    setSelectedDrawerData({
-      classId: nextClass.id,
-      themeId: nextTheme?.id || selectedDrawerData.themeId,
-      classIndex: nextIdx,
-      activeThemeIdx: colIdx,
-    });
-  };
 
   return (
     <div
@@ -358,7 +321,10 @@ export function ThemePlanReviewListPage() {
             {t('planning.reviewPlanTitle', 'Duyệt kế hoạch')}
           </h1>
           <p className="text-[12px] text-muted-foreground font-normal">
-            {t('planning.reviewPlanSubtitle', 'Thẩm định, đối chiếu mục tiêu và phê duyệt kế hoạch giáo dục theo chủ đề của các lớp')}
+            {t(
+              'planning.reviewPlanSubtitle',
+              'Thẩm định, đối chiếu mục tiêu và phê duyệt kế hoạch giáo dục theo chủ đề của các lớp',
+            )}
           </p>
         </div>
 
@@ -375,7 +341,10 @@ export function ThemePlanReviewListPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('planning.searchClassTeacherPlaceholder', 'Tìm kiếm lớp học, giáo viên...')}
+              placeholder={t(
+                'planning.searchClassTeacherPlaceholder',
+                'Tìm kiếm lớp học, giáo viên...',
+              )}
               className="h-8 pl-8 pr-2.5 text-[13px] bg-background border-border rounded-none shadow-none focus-visible:ring-1 focus-visible:ring-ring"
             />
           </div>
@@ -389,8 +358,14 @@ export function ThemePlanReviewListPage() {
                 data-name="Scope Dropdown"
                 title={t('planning.scopeFilterTitle', 'Phạm vi chủ đề hiển thị')}
               >
-                <span>{SCOPE_LABELS[viewScope] || t('planning.scope3ThemesFocus', '3 chủ đề (Trọng tâm)')}</span>
-                <HugeiconsIcon icon={ArrowDown01Icon} size={14} className="text-muted-foreground shrink-0" />
+                <span>
+                  {SCOPE_LABELS[viewScope] || t('planning.scope3ThemesFocus', '3 chủ đề')}
+                </span>
+                <HugeiconsIcon
+                  icon={ArrowDown01Icon}
+                  size={14}
+                  className="text-muted-foreground shrink-0"
+                />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -407,16 +382,24 @@ export function ThemePlanReviewListPage() {
               >
                 <span>{t('planning.scope2Themes', '2 chủ đề')}</span>
                 {viewScope === 'COUNT_2' && (
-                  <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} className="text-primary shrink-0" />
+                  <HugeiconsIcon
+                    icon={CheckmarkSquare02Icon}
+                    size={14}
+                    className="text-primary shrink-0"
+                  />
                 )}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => setViewScope('COUNT_3')}
                 className="flex items-center justify-between h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
               >
-                <span>{t('planning.scope3ThemesFocus', '3 chủ đề (Trọng tâm)')}</span>
+                <span>{t('planning.scope3ThemesFocus', '3 chủ đề')}</span>
                 {viewScope === 'COUNT_3' && (
-                  <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} className="text-primary shrink-0" />
+                  <HugeiconsIcon
+                    icon={CheckmarkSquare02Icon}
+                    size={14}
+                    className="text-primary shrink-0"
+                  />
                 )}
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -425,7 +408,11 @@ export function ThemePlanReviewListPage() {
               >
                 <span>{t('planning.scope4Themes', '4 chủ đề')}</span>
                 {viewScope === 'COUNT_4' && (
-                  <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} className="text-primary shrink-0" />
+                  <HugeiconsIcon
+                    icon={CheckmarkSquare02Icon}
+                    size={14}
+                    className="text-primary shrink-0"
+                  />
                 )}
               </DropdownMenuItem>
 
@@ -439,27 +426,39 @@ export function ThemePlanReviewListPage() {
                 onClick={() => setViewScope('SEMESTER_1')}
                 className="flex items-center justify-between h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
               >
-                <span>{t('planning.scopeSem1', 'Học kỳ 1 (Chủ đề 1 – 5)')}</span>
+                <span>{t('planning.scopeSem1', 'Học kỳ 1')}</span>
                 {viewScope === 'SEMESTER_1' && (
-                  <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} className="text-primary shrink-0" />
+                  <HugeiconsIcon
+                    icon={CheckmarkSquare02Icon}
+                    size={14}
+                    className="text-primary shrink-0"
+                  />
                 )}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => setViewScope('SEMESTER_2')}
                 className="flex items-center justify-between h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
               >
-                <span>{t('planning.scopeSem2', 'Học kỳ 2 (Chủ đề 6 – 10)')}</span>
+                <span>{t('planning.scopeSem2', 'Học kỳ 2')}</span>
                 {viewScope === 'SEMESTER_2' && (
-                  <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} className="text-primary shrink-0" />
+                  <HugeiconsIcon
+                    icon={CheckmarkSquare02Icon}
+                    size={14}
+                    className="text-primary shrink-0"
+                  />
                 )}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => setViewScope('FULL_YEAR')}
                 className="flex items-center justify-between h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
               >
-                <span>{t('planning.scopeFullYear', 'Cả năm học (Tất cả Chủ đề)')}</span>
+                <span>{t('planning.scopeFullYear', 'Cả năm học')}</span>
                 {viewScope === 'FULL_YEAR' && (
-                  <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} className="text-primary shrink-0" />
+                  <HugeiconsIcon
+                    icon={CheckmarkSquare02Icon}
+                    size={14}
+                    className="text-primary shrink-0"
+                  />
                 )}
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -529,28 +528,21 @@ export function ThemePlanReviewListPage() {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-
-          {/* Refresh Button */}
-          <button
-            type="button"
-            onClick={fetchData}
-            className="size-8 bg-background border border-border text-foreground hover:bg-muted/50 rounded-none flex items-center justify-center transition-colors cursor-pointer select-none"
-            title={t('planning.refreshTooltip', 'Làm mới dữ liệu')}
-            data-name="Button · Refresh"
-          >
-            <HugeiconsIcon icon={RefreshIcon} size={15} className={cn(isLoading && 'animate-spin')} />
-          </button>
         </div>
       </div>
 
       {/* 2. TABLE CONTENT - STACKED GRADE MATRICES */}
       {isLoading ? (
         <div className="w-full border border-border bg-card p-12 text-center text-muted-foreground rounded-none">
-          <p className="text-[13px]">{t('planning.loadingMatrix', 'Đang tải ma trận kế hoạch giáo dục...')}</p>
+          <p className="text-[13px]">
+            {t('planning.loadingMatrix', 'Đang tải ma trận kế hoạch giáo dục...')}
+          </p>
         </div>
       ) : filteredGroups.length === 0 ? (
         <div className="w-full border border-border bg-card p-12 text-center text-muted-foreground rounded-none">
-          <p className="text-[13px]">{t('planning.emptyFilteredPlans', 'Không có kế hoạch nào phù hợp với bộ lọc hiện tại.')}</p>
+          <p className="text-[13px]">
+            {t('planning.emptyFilteredPlans', 'Không có kế hoạch nào phù hợp với bộ lọc hiện tại.')}
+          </p>
         </div>
       ) : (
         <div className="space-y-6">
@@ -560,40 +552,79 @@ export function ThemePlanReviewListPage() {
             return (
               <div key={group.key} className="space-y-2">
                 {/* Khối Header Bar */}
-                <div className="flex items-center gap-2 px-1">
-                  <span className="font-semibold text-[13.5px] text-foreground uppercase tracking-wide">
-                    {group.key === 'NHA_TRE' ? t('classes.gradeNhaTre', group.label) :
-                     group.key === 'MAM' ? t('classes.gradeMam', group.label) :
-                     group.key === 'CHOI' ? t('classes.gradeChoi', group.label) :
-                     group.key === 'LA' ? t('classes.gradeLa', group.label) : group.label}
-                  </span>
-                  <span className="text-[12px] text-muted-foreground">
-                    {t('planning.classesAndThemesCount', {
-                      classCount: group.classes.length,
-                      themeCount: group.themes?.length || 0,
-                      defaultValue: `(${group.classes.length} lớp · ${group.themes?.length || 0} chủ đề)`,
-                    })}
-                  </span>
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-semibold text-[13.5px] text-foreground uppercase tracking-wide">
+                      {(group.key === 'NHA_TRE'
+                        ? t('classes.gradeNhaTre', group.label)
+                        : group.key === 'MAM'
+                          ? t('classes.gradeMam', group.label)
+                          : group.key === 'CHOI'
+                            ? t('classes.gradeChoi', group.label)
+                            : group.key === 'LA'
+                              ? t('classes.gradeLa', group.label)
+                              : group.label
+                      )
+                        .replace(/\s*\([^)]*\)/g, '')
+                        .trim()}
+                    </span>
+                    <span className="text-[12px] text-muted-foreground">
+                      {t('planning.classesAndThemesCount', {
+                        classCount: group.classes.length,
+                        themeCount: group.themes?.length || 0,
+                        defaultValue: `(${group.classes.length} lớp · ${group.themes?.length || 0} chủ đề)`,
+                      })}
+                    </span>
+                  </div>
+                  {groupCols.length > 3 && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => scrollGroupTable(group.key, -370)}
+                        title={t('common.scrollLeft', 'Cuộn sang trái')}
+                        className="size-6 flex items-center justify-center border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-none"
+                      >
+                        <HugeiconsIcon icon={ArrowLeft01Icon} size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => scrollGroupTable(group.key, 370)}
+                        title={t('common.scrollRight', 'Cuộn sang phải')}
+                        className="size-6 flex items-center justify-center border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-none"
+                      >
+                        <HugeiconsIcon icon={ArrowRight01Icon} size={13} />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
-                {/* Khối Table */}
-                <div className="w-full border border-border bg-card rounded-none overflow-x-auto shadow-2xs select-none">
+                <div
+                  ref={(el) => {
+                    if (el) tableScrollRefs.current[group.key] = el;
+                  }}
+                  className="w-full border border-border bg-card rounded-none overflow-x-auto shadow-2xs select-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                >
                   <table className="w-full text-left border-collapse min-w-[800px]">
                     <thead>
                       <tr className="border-b border-border bg-muted/30 text-[12.5px] font-medium text-foreground">
-                        <th className="py-2.5 px-3 w-[320px] min-w-[320px] max-w-[320px] font-medium sticky left-0 bg-background/95 backdrop-blur-xs z-10 border-r border-border/60">
+                        <th className="py-2.5 px-3 w-[260px] min-w-[260px] max-w-[260px] font-medium sticky left-0 bg-background/95 backdrop-blur-xs z-10 border-r border-border/60">
                           {t('planning.colClass', 'Lớp học')}
                         </th>
-                        {groupCols.map((col) => (
+                        {groupCols.length === 0 ? (
+                          <th className="py-2.5 px-4 text-center font-normal text-muted-foreground">
+                            {t('planning.colPlans', 'Kế hoạch theo chủ đề')}
+                          </th>
+                        ) : (
+                          groupCols.map((col) => (
                           <th
                             key={col.id || col.idx}
                             className={cn(
-                              'py-2 px-3 text-center min-w-[160px] font-medium select-none transition-colors border-r last:border-r-0 border-border/60',
-                              col.isCurrent && 'bg-blue-50/50'
+                              'py-2 px-3 text-center min-w-[185px] w-[185px] font-medium select-none transition-colors border-r last:border-r-0 border-border/60',
+                              col.isCurrent && 'bg-blue-50/50',
                             )}
                           >
                             {/* Dòng 1: Cột mốc lịch trình (Chủ đề X + Ngày tháng) */}
-                            <div className="text-[11px] text-muted-foreground font-normal flex items-center justify-center gap-1">
+                            <div className="text-[11px] text-muted-foreground font-normal flex items-center justify-center gap-1 whitespace-nowrap">
                               <span>{col.title}</span>
                               {col.dateRange && (
                                 <span className="font-mono">({col.dateRange})</span>
@@ -602,7 +633,7 @@ export function ThemePlanReviewListPage() {
 
                             {/* Dòng 2: Tên chủ đề chính (Chữ đậm màu đen text-foreground) */}
                             <div
-                              className="font-semibold text-[13px] text-foreground tracking-tight truncate max-w-[200px] mx-auto mt-0.5"
+                              className="font-semibold text-[13px] text-foreground tracking-tight truncate max-w-[170px] mx-auto mt-0.5"
                               title={
                                 col.themeName
                                   ? `${col.title}: ${col.themeName}${col.isCurrent ? t('planning.currentThemeTag', ' (Chủ đề hiện tại)') : ''}`
@@ -612,18 +643,19 @@ export function ThemePlanReviewListPage() {
                               <span>{col.themeName || col.title}</span>
                             </div>
                           </th>
-                        ))}
+                        ))
+                        )}
                       </tr>
                     </thead>
 
                     <tbody className="divide-y divide-border/60">
-                      {group.classes.map((cls) => (
+                      {group.classes.map((cls, clsIdx) => (
                         <tr
                           key={cls.id}
                           className="h-[54px] hover:bg-muted/40 transition-colors group cursor-default"
                         >
                           {/* Class Info Cell */}
-                          <td className="px-3 w-[320px] min-w-[320px] max-w-[320px] sticky left-0 bg-background/95 backdrop-blur-xs z-10 border-r border-border/60">
+                          <td className="px-3 w-[260px] min-w-[260px] max-w-[260px] sticky left-0 bg-background/95 backdrop-blur-xs z-10 border-r border-border/60">
                             <div className="flex items-center gap-3">
                               <div className="size-8 shrink-0 rounded-none overflow-hidden border border-border/80 bg-muted/40 flex items-center justify-center">
                                 <ClassVisual grade={cls.ageGroup} size={28} />
@@ -645,39 +677,53 @@ export function ThemePlanReviewListPage() {
                           </td>
 
                           {/* Theme Matrix Cells for this Class */}
-                          {groupCols.map((col) => {
+                          {groupCols.length === 0 ? (
+                            clsIdx === 0 && (
+                              <td
+                                rowSpan={group.classes.length}
+                                className="px-4 py-6 text-center align-middle text-[13px] text-muted-foreground"
+                              >
+                                {t(
+                                  'planning.emptyGroupPlans',
+                                  'Chưa có chủ đề hoặc kế hoạch nào trong khối này.',
+                                )}
+                              </td>
+                            )
+                          ) : (
+                            groupCols.map((col) => {
                             const theme = col.themeObj;
                             const key = theme ? `${cls.id}_${theme.id}` : null;
                             const plan = key ? matrixData.matrix[key] : null;
 
+                            const isVisiblePlan = Boolean(plan && plan.status !== 'DRAFT');
                             return (
                               <td
                                 key={col.id || col.idx}
                                 className={cn(
                                   'px-3 text-center align-middle transition-colors border-r last:border-r-0 border-border/60',
                                   col.isCurrent && 'bg-blue-50/25',
-                                  theme && plan && 'cursor-pointer hover:bg-muted/60'
+                                  theme && isVisiblePlan && 'cursor-pointer hover:bg-muted/60',
                                 )}
-                                onClick={() => theme && plan && handleOpenDrawer(cls, theme, col.idx)}
+                                onClick={() =>
+                                  theme && isVisiblePlan && handleOpenDrawer(cls, theme, col.idx)
+                                }
                                 title={
-                                  theme && plan
+                                  theme && isVisiblePlan
                                     ? `${cls.name} · ${theme.name} · ${
-                                        plan.status === 'USED'
+                                        plan.status === 'APPROVED'
                                           ? t('common.approved', 'Đã phê duyệt')
                                           : plan.status === 'PENDING_APPROVAL'
-                                          ? t('common.pending', 'Chờ duyệt')
-                                          : plan.status === 'REJECTED'
-                                          ? t('planning.statusNeedsRevision', 'Yêu cầu sửa')
-                                          : t('planning.statusDraft', 'Bản nháp')
+                                            ? t('common.pending', 'Chờ duyệt')
+                                            : t('planning.statusNeedsRevision', 'Yêu cầu sửa')
                                       }. ${t('planning.clickToReview', 'Bấm để thẩm định toàn cảnh.')}`
                                     : undefined
                                 }
                               >
-                                {!theme || !plan ? (
+                                {!theme || !isVisiblePlan ? (
                                   <span className="text-muted-foreground/30 text-[13px]">—</span>
                                 ) : (
                                   <div className="flex items-center justify-center">
-                                    {plan.status === 'USED' ? (
+                                    {plan.status === 'APPROVED' ? (
                                       <span className="inline-flex items-center justify-center px-2.5 py-1 text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-none hover:bg-emerald-100 transition-colors">
                                         {t('common.approved', 'Đã phê duyệt')}
                                       </span>
@@ -685,20 +731,17 @@ export function ThemePlanReviewListPage() {
                                       <span className="inline-flex items-center justify-center px-2.5 py-1 text-[11px] font-medium bg-blue-50 text-blue-800 border border-blue-300 rounded-none hover:bg-blue-100 transition-colors">
                                         {t('common.pending', 'Chờ duyệt')}
                                       </span>
-                                    ) : plan.status === 'REJECTED' ? (
+                                    ) : (
                                       <span className="inline-flex items-center justify-center px-2.5 py-1 text-[11px] font-medium bg-rose-50 text-rose-800 border border-rose-300 rounded-none hover:bg-rose-100 transition-colors">
                                         {t('planning.statusNeedsRevision', 'Yêu cầu sửa')}
-                                      </span>
-                                    ) : (
-                                      <span className="inline-flex items-center justify-center px-2.5 py-1 text-[11px] font-medium bg-muted text-muted-foreground border border-border rounded-none hover:bg-muted/80 transition-colors">
-                                        {t('planning.statusDraft', 'Bản nháp')}
                                       </span>
                                     )}
                                   </div>
                                 )}
                               </td>
                             );
-                          })}
+                          })
+                          )}
                         </tr>
                       ))}
                     </tbody>
@@ -716,15 +759,6 @@ export function ThemePlanReviewListPage() {
         onClose={() => setIsDrawerOpen(false)}
         classId={selectedDrawerData?.classId}
         themeId={selectedDrawerData?.themeId}
-        onPrevClass={handlePrevClass}
-        onNextClass={handleNextClass}
-        hasPrevClass={selectedDrawerData?.classIndex > 0}
-        hasNextClass={selectedDrawerData?.classIndex < allActiveClasses.length - 1}
-        classIndexText={t('planning.classIndexText', {
-          current: (selectedDrawerData?.classIndex ?? 0) + 1,
-          total: allActiveClasses.length,
-          defaultValue: `Lớp ${(selectedDrawerData?.classIndex ?? 0) + 1} / ${allActiveClasses.length}`,
-        })}
         onPlanStatusUpdated={fetchData}
       />
     </div>

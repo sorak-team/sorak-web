@@ -34,6 +34,7 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { planningApi } from '../planning.api';
 import { PlanningTabLoading } from './PlanningTabLoading';
+import { CurriculumUnpublishedState } from './CurriculumUnpublishedState';
 import {
   TeacherTimetableGrid,
   DEFAULT_DAYS,
@@ -42,6 +43,8 @@ import {
 import {
   WeekPickerCalendar,
   CALENDAR_WEEKS,
+  generateAcademicYearWeeks,
+  getAcademicStartYear,
 } from '@/shared/components/calendar/WeekPickerCalendar';
 import { ActivitySlotPopover } from './ActivitySlotPopover';
 import { ActivitySlotDrawer } from './ActivitySlotDrawer';
@@ -58,7 +61,6 @@ const ROUTINE_SLOT_SHORT_LABELS = {
   AFTERNOON_ACTIVITY: 'Chiều',
   RETURN_CHILD: 'Trả trẻ',
 };
-
 
 const formatGoalCode = (code) => {
   if (!code) return '';
@@ -90,7 +92,7 @@ export function resolveWeekForTheme(themeId, themesList = [], calendarWeeks = CA
       th.publicId === cleanId ||
       String(th.themeId) === cleanId ||
       th.code === cleanId ||
-      String(th.code).padStart(2, '0') === cleanId.padStart(2, '0')
+      String(th.code).padStart(2, '0') === cleanId.padStart(2, '0'),
   );
   if (!matchedTheme) return null;
 
@@ -105,7 +107,7 @@ export function resolveWeekForTheme(themeId, themesList = [], calendarWeeks = CA
   // -> Di chuyển tới tuần hiện tại (tuần chứa ngày hôm nay)
   const isCurrentTheme = Boolean(
     matchedTheme.isCurrent ||
-    (startDateStr && endDateStr && todayStr >= startDateStr && todayStr <= endDateStr)
+    (startDateStr && endDateStr && todayStr >= startDateStr && todayStr <= endDateStr),
   );
 
   if (isCurrentTheme) {
@@ -139,11 +141,13 @@ export function resolveWeekForTheme(themeId, themesList = [], calendarWeeks = CA
 
 export function WeeklyTimetableTab({
   classId = '1',
+  currentClass = null,
   isReadOnly: propReadOnly = false,
   selectedThemeId = null,
   onThemeChange = null,
   planStatus = null,
   themes = [],
+  isCurriculumPublished = null,
 }) {
   const { t } = useTranslation();
 
@@ -152,24 +156,40 @@ export function WeeklyTimetableTab({
     user?.role === 'PRINCIPAL_BGH' ||
     user?.role === 'PRINCIPAL' ||
     user?.role?.toLowerCase()?.includes('principal') ||
-    user?.role?.toLowerCase()?.includes('bgh')
+    user?.role?.toLowerCase()?.includes('bgh'),
   );
 
-  // Lấy năm học đang chọn từ store
+  // Lấy năm học đang chọn từ store hoặc ưu tiên theo lớp đang chọn
   const academicYears = useAcademicYearStore((state) => state.academicYears);
   const selectedYearId = useAcademicYearStore((state) => state.selectedYearId);
   const currentAcademicYear = useMemo(() => {
+    const classSyId =
+      currentClass?.schoolYearId ||
+      currentClass?.school_year_id ||
+      currentClass?.schoolYear?.id ||
+      currentClass?.school_year?.school_year_id;
+    if (classSyId) {
+      const match = academicYears.find((y) => String(y.id) === String(classSyId));
+      if (match) return match;
+    }
     return (
       academicYears.find((y) => String(y.id) === String(selectedYearId)) ||
       academicYears.find((y) => y.active) ||
       academicYears[0] ||
       null
     );
-  }, [academicYears, selectedYearId]);
+  }, [currentClass, academicYears, selectedYearId]);
+
+  // Tạo danh sách 39 tuần chuẩn theo năm học đang chọn
+  const calendarWeeks = useMemo(() => {
+    return generateAcademicYearWeeks(currentAcademicYear);
+  }, [currentAcademicYear]);
 
   const { academicStartCutoff, academicEndCutoff, academicStartDate } = useMemo(() => {
-    let startDate = new Date(2026, 8, 7); // Default: Thứ 2, 07/09/2026
-    let endDate = new Date(2027, 4, 31, 23, 59, 59);
+    const sy = getAcademicStartYear(currentAcademicYear);
+    const ey = sy + 1;
+    let startDate = new Date(sy, 8, 1);
+    let endDate = new Date(ey, 4, 31, 23, 59, 59);
 
     if (currentAcademicYear?.startDate) {
       const raw = currentAcademicYear.startDate;
@@ -201,17 +221,27 @@ export function WeeklyTimetableTab({
       }
     }
 
+    let cutoffStart = startDate;
+    if (calendarWeeks?.[0]?.startDate && calendarWeeks[0].startDate < cutoffStart) {
+      cutoffStart = calendarWeeks[0].startDate;
+    }
+    let cutoffEnd = endDate;
+    const lastWk = calendarWeeks?.[calendarWeeks.length - 1];
+    if (lastWk?.endDate && lastWk.endDate > cutoffEnd) {
+      cutoffEnd = lastWk.endDate;
+    }
+
     return {
-      academicStartCutoff: startDate,
-      academicEndCutoff: endDate,
+      academicStartCutoff: cutoffStart,
+      academicEndCutoff: cutoffEnd,
       academicStartDate: startDate,
     };
-  }, [currentAcademicYear]);
+  }, [currentAcademicYear, calendarWeeks]);
 
   // 1. Week Picker State (Đồng bộ chuẩn xác với DailyRoutinePage)
   const initialCurrentWeekId = useMemo(
-    () => CALENDAR_WEEKS.find((w) => w.isCurrentWeek)?.id || 'w-2',
-    []
+    () => calendarWeeks.find((w) => w.isCurrentWeek)?.id || calendarWeeks[0]?.id || 'w-1',
+    [calendarWeeks],
   );
 
   const updateUrlWeek = (weekId, themeId) => {
@@ -242,12 +272,12 @@ export function WeeklyTimetableTab({
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
       const urlWeekId = urlParams.get('weekId');
-      if (urlWeekId && CALENDAR_WEEKS.some((w) => w.id === urlWeekId)) {
+      if (urlWeekId && calendarWeeks.some((w) => w.id === urlWeekId)) {
         return urlWeekId;
       }
       try {
         const savedWeek = sessionStorage.getItem(`sorak_timetable_week_${classId}`);
-        if (savedWeek && CALENDAR_WEEKS.some((w) => w.id === savedWeek)) {
+        if (savedWeek && calendarWeeks.some((w) => w.id === savedWeek)) {
           return savedWeek;
         }
       } catch {}
@@ -255,19 +285,41 @@ export function WeeklyTimetableTab({
 
     const effectiveThemeId =
       selectedThemeId ||
-      (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('themeId') : null);
+      (typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('themeId')
+        : null);
     if (effectiveThemeId && themes?.length > 0) {
-      const resolved = resolveWeekForTheme(effectiveThemeId, themes, CALENDAR_WEEKS);
+      const resolved = resolveWeekForTheme(effectiveThemeId, themes, calendarWeeks);
       if (resolved) return resolved;
     }
     return initialCurrentWeekId;
-  }, [selectedThemeId, themes, initialCurrentWeekId, classId]);
+  }, [selectedThemeId, themes, initialCurrentWeekId, classId, calendarWeeks]);
 
   const [selectedWeekId, setSelectedWeekId] = useState(initialResolvedWeekId);
   const selectedWeekIdRef = React.useRef(selectedWeekId);
   selectedWeekIdRef.current = selectedWeekId;
   const lastResolvedThemeRef = React.useRef(selectedThemeId || null);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+
+  // Reset selectedWeekId when academic year changes
+  const prevYearIdRef = React.useRef(currentAcademicYear?.id || selectedYearId);
+  useEffect(() => {
+    const activeYearId = currentAcademicYear?.id || selectedYearId;
+    if (
+      activeYearId &&
+      prevYearIdRef.current &&
+      String(prevYearIdRef.current) !== String(activeYearId)
+    ) {
+      prevYearIdRef.current = activeYearId;
+      const curWeek = calendarWeeks.find((w) => w.isCurrentWeek) || calendarWeeks[0];
+      const newWeekId = curWeek?.id || 'w-1';
+      selectedWeekIdRef.current = newWeekId;
+      setSelectedWeekId(newWeekId);
+      updateUrlWeek(newWeekId);
+    } else {
+      prevYearIdRef.current = activeYearId;
+    }
+  }, [currentAcademicYear, selectedYearId, calendarWeeks]);
 
   // Lưu weekId vào URL và sessionStorage bất kỳ khi nào selectedWeekId thay đổi (đảm bảo F5 không bị mất)
   useEffect(() => {
@@ -276,44 +328,40 @@ export function WeeklyTimetableTab({
   }, [selectedWeekId]);
 
   // Đồng bộ tuần khi chuyển từ Phân bổ mục tiêu sang Kế hoạch tuần:
-  // - Nếu chủ đề được chọn là chủ đề hiện tại -> di chuyển tới tuần hiện tại
-  // - Nếu là chủ đề khác -> di chuyển tới tuần có ngày bắt đầu của chủ đề đó
-  // - ĐẶC BIỆT: Nếu URL đã có sẵn weekId hợp lệ (ví dụ người dùng vừa F5 lại trang), KHÔNG được tự ý reset tuần!
   useEffect(() => {
-    const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const urlParams =
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const urlWeekId = urlParams?.get('weekId');
 
-    if (urlWeekId && CALENDAR_WEEKS.some((w) => w.id === urlWeekId)) {
+    if (urlWeekId && calendarWeeks.some((w) => w.id === urlWeekId)) {
       lastResolvedThemeRef.current = selectedThemeId || urlParams?.get('themeId');
       return;
     }
 
-    const effectiveThemeId =
-      selectedThemeId ||
-      urlParams?.get('themeId');
+    const effectiveThemeId = selectedThemeId || urlParams?.get('themeId');
     if (!effectiveThemeId || !themes?.length) return;
 
     if (lastResolvedThemeRef.current === effectiveThemeId) return;
 
-    const targetWeekId = resolveWeekForTheme(effectiveThemeId, themes, CALENDAR_WEEKS);
+    const targetWeekId = resolveWeekForTheme(effectiveThemeId, themes, calendarWeeks);
     if (targetWeekId && targetWeekId !== selectedWeekIdRef.current) {
       lastResolvedThemeRef.current = effectiveThemeId;
       selectedWeekIdRef.current = targetWeekId;
       setSelectedWeekId(targetWeekId);
       updateUrlWeek(targetWeekId, effectiveThemeId);
     }
-  }, [selectedThemeId, themes]);
+  }, [selectedThemeId, themes, calendarWeeks]);
 
   const activeWeekObj =
-    CALENDAR_WEEKS.find((w) => w.id === selectedWeekId) ||
-    CALENDAR_WEEKS.find((w) => w.isCurrentWeek) ||
-    CALENDAR_WEEKS[0];
+    calendarWeeks.find((w) => w.id === selectedWeekId) ||
+    calendarWeeks.find((w) => w.isCurrentWeek) ||
+    calendarWeeks[0];
 
   const handlePrevWeek = () => {
     const currentId = selectedWeekIdRef.current || selectedWeekId;
-    const idx = CALENDAR_WEEKS.findIndex((w) => w.id === currentId);
+    const idx = calendarWeeks.findIndex((w) => w.id === currentId);
     if (idx > 0) {
-      const prevId = CALENDAR_WEEKS[idx - 1].id;
+      const prevId = calendarWeeks[idx - 1].id;
       selectedWeekIdRef.current = prevId;
       setSelectedWeekId(prevId);
       setSelectedSlotForPopover(null);
@@ -322,17 +370,22 @@ export function WeeklyTimetableTab({
 
   const handleNextWeek = () => {
     const currentId = selectedWeekIdRef.current || selectedWeekId;
-    const idx = CALENDAR_WEEKS.findIndex((w) => w.id === currentId);
-    if (idx >= 0 && idx < CALENDAR_WEEKS.length - 1) {
-      const nextId = CALENDAR_WEEKS[idx + 1].id;
+    const idx = calendarWeeks.findIndex((w) => w.id === currentId);
+    if (idx >= 0 && idx < calendarWeeks.length - 1) {
+      const nextId = calendarWeeks[idx + 1].id;
       selectedWeekIdRef.current = nextId;
       setSelectedWeekId(nextId);
       setSelectedSlotForPopover(null);
     }
   };
 
+  const hasCurrentWeekInYear = useMemo(
+    () => calendarWeeks.some((w) => w.isCurrentWeek),
+    [calendarWeeks],
+  );
+
   const handleGoToCurrentWeek = () => {
-    const curWeek = CALENDAR_WEEKS.find((w) => w.isCurrentWeek) || CALENDAR_WEEKS[0];
+    const curWeek = calendarWeeks.find((w) => w.isCurrentWeek) || calendarWeeks[0];
     if (curWeek) {
       selectedWeekIdRef.current = curWeek.id;
       setSelectedWeekId(curWeek.id);
@@ -350,9 +403,9 @@ export function WeeklyTimetableTab({
   const [isExportingExcel, setIsExportingExcel] = useState(false);
 
   const currentWeekNumber = useMemo(() => {
-    const idx = CALENDAR_WEEKS.findIndex((w) => w.id === selectedWeekId);
+    const idx = calendarWeeks.findIndex((w) => w.id === selectedWeekId);
     return idx >= 0 ? idx + 1 : 1;
-  }, [selectedWeekId]);
+  }, [selectedWeekId, calendarWeeks]);
 
   const handlePrintWeeklyPlan = () => {
     const printUrl = planningApi.getWeeklyTeachingPlanPrintUrl(classId, currentWeekNumber);
@@ -366,7 +419,12 @@ export function WeeklyTimetableTab({
       const subThemeName = timetableData?.selectedSubTheme?.name || `Tuan_${currentWeekNumber}`;
       const cleanSubTheme = subThemeName.replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1EA0-\u1EF9]/g, '_');
       downloadBlob(blob, `Ke_Hoach_Chi_Tiet_Tuan_${currentWeekNumber}_${cleanSubTheme}.xlsx`);
-      toast.success(t('planning.exportTimetableSuccess', { week: currentWeekNumber, defaultValue: `Đã xuất kế hoạch chi tiết tuần ${currentWeekNumber} ra file Excel thành công` }));
+      toast.success(
+        t('planning.exportTimetableSuccess', {
+          week: currentWeekNumber,
+          defaultValue: `Đã xuất kế hoạch chi tiết tuần ${currentWeekNumber} ra file Excel thành công`,
+        }),
+      );
     } catch (err) {
       console.error('Export weekly excel failed:', err);
       toast.error(t('planning.exportExcelError', 'Có lỗi xảy ra khi xuất file Excel'));
@@ -376,24 +434,32 @@ export function WeeklyTimetableTab({
   };
 
   // Trạng thái của kế hoạch tuần / chủ đề hiện tại
-  const currentPlanStatus = timetableData?.planStatus || (selectedThemeId === planStatus?.themeId ? planStatus?.status : null);
-  const isApproved = currentPlanStatus === 'USED';
-  const isPendingApproval = currentPlanStatus === 'PENDING_APPROVAL' || currentPlanStatus === 'SUBMITTED' || (Boolean(planStatus?.status === 'PENDING_APPROVAL' || planStatus?.status === 'SUBMITTED') && (!selectedThemeId || selectedThemeId === planStatus?.themeId));
+  const currentPlanStatus =
+    timetableData?.planStatus ||
+    (selectedThemeId === planStatus?.themeId ? planStatus?.status : null);
+  const isApproved = currentPlanStatus === 'APPROVED';
+  const isPendingApproval =
+    currentPlanStatus === 'PENDING_APPROVAL' ||
+    currentPlanStatus === 'SUBMITTED' ||
+    (Boolean(planStatus?.status === 'PENDING_APPROVAL' || planStatus?.status === 'SUBMITTED') &&
+      (!selectedThemeId || selectedThemeId === planStatus?.themeId));
   const isRejected = Boolean(
     currentPlanStatus === 'REJECTED' ||
-    (planStatus?.status === 'REJECTED' && (!selectedThemeId || selectedThemeId === planStatus?.themeId))
+    (planStatus?.status === 'REJECTED' &&
+      (!selectedThemeId || selectedThemeId === planStatus?.themeId)),
   );
   const rejectionReason = timetableData?.rejectionReason || planStatus?.rejectionReason || '';
 
   // Chỉ khóa nếu tuần này thuộc một chủ đề ĐÃ DUYỆT hoặc ĐANG CHỜ DUYỆT
   const isThemeReadOnly = Boolean(timetableData?.isReadOnly || isApproved || isPendingApproval);
-  const isReadOnly = isPrincipal || isThemeReadOnly || Boolean(currentAcademicYear?.status === 'COMPLETED');
+  const isReadOnly =
+    isPrincipal || isThemeReadOnly || Boolean(currentAcademicYear?.status === 'COMPLETED');
 
   // Format dynamic dates for timetable header according to active week (T2 - CN)
   const currentDays = useMemo(() => {
     const baseDays = DEFAULT_DAYS; // T2 to CN (All 7 days)
-    const currentWeekIdx = CALENDAR_WEEKS.findIndex((w) => w.isCurrentWeek);
-    const selectedWeekIdx = CALENDAR_WEEKS.findIndex((w) => w.id === selectedWeekId);
+    const currentWeekIdx = calendarWeeks.findIndex((w) => w.isCurrentWeek);
+    const selectedWeekIdx = calendarWeeks.findIndex((w) => w.id === selectedWeekId);
     const holidays = timetableData?.holidays || [];
     const classAgeGroup = timetableData?.classInfo?.ageGroup || 'NHA_TRE';
 
@@ -417,12 +483,14 @@ export function WeeklyTimetableTab({
 
       // 2. Saturday (T7): locked UNLESS configured as makeup day (is_teaching_allowed === true or holiday makeupDate)
       const isSaturday = day.key === 'T7';
-      const makeupHoliday = isSaturday && holidays.find((h) => {
-        const appliesToGrade = !h.targetGrades?.length || h.targetGrades.includes(classAgeGroup);
-        if (!appliesToGrade) return false;
-        if (h.makeupDate && dateIsoStr === h.makeupDate) return true;
-        return h.isTeachingAllowed && dateIsoStr >= h.startDate && dateIsoStr <= h.endDate;
-      });
+      const makeupHoliday =
+        isSaturday &&
+        holidays.find((h) => {
+          const appliesToGrade = !h.targetGrades?.length || h.targetGrades.includes(classAgeGroup);
+          if (!appliesToGrade) return false;
+          if (h.makeupDate && dateIsoStr === h.makeupDate) return true;
+          return h.isTeachingAllowed && dateIsoStr >= h.startDate && dateIsoStr <= h.endDate;
+        });
       const isSaturdayMakeup = Boolean(makeupHoliday);
 
       // 3. SchoolHoliday where is_teaching_allowed === false
@@ -434,7 +502,8 @@ export function WeeklyTimetableTab({
       if (dateIsoStr && holidays.length > 0) {
         for (const h of holidays) {
           if (!h.isTeachingAllowed) {
-            const appliesToGrade = !h.targetGrades?.length || h.targetGrades.includes(classAgeGroup);
+            const appliesToGrade =
+              !h.targetGrades?.length || h.targetGrades.includes(classAgeGroup);
             if (appliesToGrade) {
               if (dateIsoStr >= h.startDate && dateIsoStr <= h.endDate) {
                 isHolidayLocked = true;
@@ -508,7 +577,7 @@ export function WeeklyTimetableTab({
     const isWeekendStart = dayOfWeek === 6 || dayOfWeek === 0;
     if (!isWeekendStart) return false;
     return (activeWeekObj?.dayDetails || []).some(
-      (d) => d.dateStr === academicStartDate.toISOString().slice(0, 10)
+      (d) => d.dateStr === academicStartDate.toISOString().slice(0, 10),
     );
   }, [academicStartDate, activeWeekObj]);
 
@@ -537,7 +606,13 @@ export function WeeklyTimetableTab({
     } else {
       setShowWeekend(userPrefShowWeekend);
     }
-  }, [hasWeekendSlots, isStartWeekWithWeekend, hasSaturdayMakeup, selectedWeekId, userPrefShowWeekend]);
+  }, [
+    hasWeekendSlots,
+    isStartWeekWithWeekend,
+    hasSaturdayMakeup,
+    selectedWeekId,
+    userPrefShowWeekend,
+  ]);
 
   const handleToggleWeekend = (val) => {
     const nextVal = typeof val === 'boolean' ? val : !showWeekend;
@@ -578,7 +653,7 @@ export function WeeklyTimetableTab({
     setIsLoading(true);
     try {
       const targetWeek = overrideWeekId || selectedWeekIdRef.current || selectedWeekId;
-      const targetWeekObj = CALENDAR_WEEKS.find((w) => w.id === targetWeek) || activeWeekObj;
+      const targetWeekObj = calendarWeeks.find((w) => w.id === targetWeek) || activeWeekObj;
       const startDate = targetWeekObj?.dayDetails?.[0]?.dateStr;
       const endDate = targetWeekObj?.dayDetails?.[6]?.dateStr;
       const data = await planningApi.getWeeklyTimetable(classId, {
@@ -643,7 +718,7 @@ export function WeeklyTimetableTab({
               reason: targetDay.lockReason || t('planning.regulation', 'Quy định'),
               date: `${parts[2]}/${parts[1]}`,
               defaultValue: `Ngày ${targetDay.name} là ngày nghỉ (${targetDay.lockReason || 'Quy định'}). Ban Giám Hiệu đã bố trí dạy bù vào Thứ Bảy (${parts[2]}/${parts[1]}). Vui lòng xếp lịch vào Thứ Bảy.`,
-            })
+            }),
           );
         } else {
           toast.error(
@@ -652,7 +727,7 @@ export function WeeklyTimetableTab({
               date: targetDay.date,
               reason: targetDay.lockReason ? ` bởi "${targetDay.lockReason}"` : '',
               defaultValue: `Không thể xếp kế hoạch tuần vào ngày ${targetDay.name} (${targetDay.date}) vì ngày này đã bị khóa dạy${targetDay.lockReason ? ` bởi "${targetDay.lockReason}"` : ''}.`,
-            })
+            }),
           );
         }
         return;
@@ -664,13 +739,16 @@ export function WeeklyTimetableTab({
       const existingInCell = slots.filter(
         (s) =>
           s.day === dayKey &&
-          (s.routineSlot === routineSlotKey || s.routine_slot === routineSlotKey)
+          (s.routineSlot === routineSlotKey || s.routine_slot === routineSlotKey),
       );
 
       if (existingInCell.length > 0 && !replacingSlotId) {
         const confirmed = await confirmDialog({
           title: t('planning.replaceActivityConfirmTitle', 'Thay thế hoạt động'),
-          description: t('planning.replaceActivityConfirm', 'Khung giờ này đã có hoạt động. Bạn có muốn thay thế hoạt động hiện tại không?'),
+          description: t(
+            'planning.replaceActivityConfirm',
+            'Khung giờ này đã có hoạt động. Bạn có muốn thay thế hoạt động hiện tại không?',
+          ),
           confirmText: t('common.replace', 'Thay thế'),
           cancelText: t('common.cancel', 'Hủy'),
           variant: 'default',
@@ -696,16 +774,26 @@ export function WeeklyTimetableTab({
 
       toast.success(
         isAdd
-          ? t('planning.addedToSlot', { title: activity.title, day: dayKey, defaultValue: `Đã thêm "${activity.title}" vào slot ${dayKey}` })
-          : t('planning.scheduledInSlot', {
+          ? t('planning.addedToSlot', {
               title: activity.title,
               day: dayKey,
-              slot: ROUTINE_SLOT_SHORT_LABELS[routineSlotKey] || routineSlotKey,
-              defaultValue: `Đã xếp "${activity.title}" vào ${dayKey} (${ROUTINE_SLOT_SHORT_LABELS[routineSlotKey] || routineSlotKey})`,
+              defaultValue: `Đã thêm "${activity.title}" vào slot ${dayKey}`,
             })
+          : t('planning.scheduledInSlot', {
+              title: activity.title,
+              day: t(`days.${dayKey}.short`, dayKey),
+              slot: t(
+                `routineSlots.${routineSlotKey}.short`,
+                ROUTINE_SLOT_SHORT_LABELS[routineSlotKey] || routineSlotKey,
+              ),
+              defaultValue: `Đã xếp "${activity.title}" vào ${dayKey} (${ROUTINE_SLOT_SHORT_LABELS[routineSlotKey] || routineSlotKey})`,
+            }),
       );
     } catch (err) {
-      toast.error(err.response?.data?.message || t('planning.assignActivityError', 'Không thể gán hoạt động vào slot'));
+      toast.error(
+        err.response?.data?.message ||
+          t('planning.assignActivityError', 'Không thể gán hoạt động vào slot'),
+      );
     }
   };
 
@@ -717,11 +805,22 @@ export function WeeklyTimetableTab({
     const routineKey = targetSlot.routineSlot || targetSlot.routine_slot;
     return slots
       .filter(
-        (s) => s.day === targetDayKey && (s.routineSlot === routineKey || s.routine_slot === routineKey)
+        (s) =>
+          s.day === targetDayKey && (s.routineSlot === routineKey || s.routine_slot === routineKey),
       )
       .sort((a, b) => {
-        const orderA = a.orderIndex !== undefined ? Number(a.orderIndex) : (a.order_index !== undefined ? Number(a.order_index) : 1);
-        const orderB = b.orderIndex !== undefined ? Number(b.orderIndex) : (b.order_index !== undefined ? Number(b.order_index) : 1);
+        const orderA =
+          a.orderIndex !== undefined
+            ? Number(a.orderIndex)
+            : a.order_index !== undefined
+              ? Number(a.order_index)
+              : 1;
+        const orderB =
+          b.orderIndex !== undefined
+            ? Number(b.orderIndex)
+            : b.order_index !== undefined
+              ? Number(b.order_index)
+              : 1;
         return orderA - orderB;
       });
   }, [selectedSlotForPopover, slots]);
@@ -738,7 +837,12 @@ export function WeeklyTimetableTab({
       }
 
       await loadTimetable();
-      toast.success(t('planning.removeActivitySuccess', { title: slot.title, defaultValue: `Đã gỡ "${slot.title}" khỏi lịch tuần` }));
+      toast.success(
+        t('planning.removeActivitySuccess', {
+          title: slot.title,
+          defaultValue: `Đã gỡ "${slot.title}" khỏi lịch tuần`,
+        }),
+      );
     } catch {
       toast.error(t('planning.removeActivityError', 'Không thể gỡ hoạt động khỏi slot'));
     }
@@ -753,9 +857,7 @@ export function WeeklyTimetableTab({
     }));
 
     setSlots((prevSlots) => {
-      const otherSlots = prevSlots.filter(
-        (s) => !reorderedWithIndex.some((us) => us.id === s.id)
-      );
+      const otherSlots = prevSlots.filter((s) => !reorderedWithIndex.some((us) => us.id === s.id));
       return [...otherSlots, ...reorderedWithIndex];
     });
 
@@ -765,7 +867,7 @@ export function WeeklyTimetableTab({
         reorderedWithIndex.map((s) => ({
           id: s.id,
           orderIndex: s.orderIndex,
-        }))
+        })),
       );
     } catch (err) {
       console.error('Failed to save reordered activities:', err);
@@ -775,9 +877,7 @@ export function WeeklyTimetableTab({
 
   // Cập nhật nội dung bài dạy sau khi chỉnh sửa qua drawer
   const handleSaveEditedSlot = async (updatedSlot) => {
-    setSlots((prev) =>
-      prev.map((s) => (s.id === updatedSlot.id ? { ...s, ...updatedSlot } : s))
-    );
+    setSlots((prev) => prev.map((s) => (s.id === updatedSlot.id ? { ...s, ...updatedSlot } : s)));
     if (selectedSlotForPopover?.slot?.id === updatedSlot.id) {
       setSelectedSlotForPopover((prev) => ({
         ...prev,
@@ -787,7 +887,12 @@ export function WeeklyTimetableTab({
     setIsDrawerOpen(false);
     try {
       await planningApi.saveWeeklySlot(classId, updatedSlot);
-      toast.success(t('planning.updateSlotSuccess', { title: updatedSlot.title, defaultValue: `Đã cập nhật bài dạy "${updatedSlot.title}"` }));
+      toast.success(
+        t('planning.updateSlotSuccess', {
+          title: updatedSlot.title,
+          defaultValue: `Đã cập nhật bài dạy "${updatedSlot.title}"`,
+        }),
+      );
     } catch {
       toast.error(t('planning.updateSlotError', 'Không thể lưu thay đổi vào cơ sở dữ liệu'));
     }
@@ -808,14 +913,17 @@ export function WeeklyTimetableTab({
             date: targetDay.date,
             reason: targetDay.lockReason ? ` bởi "${targetDay.lockReason}"` : '',
             defaultValue: `Không thể nhân bản hoạt động sang ngày ${targetDay.name} (${targetDay.date}) vì ngày này đã bị khóa dạy${targetDay.lockReason ? ` bởi "${targetDay.lockReason}"` : ''}.`,
-          })
+          }),
         );
         return;
       }
       if (targetExistingSlots.length > 0) {
         const confirmed = await confirmDialog({
           title: t('planning.replaceActivityConfirmTitle', 'Thay thế hoạt động'),
-          description: t('planning.replaceActivityConfirm', 'Khung giờ này đã có hoạt động. Bạn có muốn thay thế hoạt động hiện tại không?'),
+          description: t(
+            'planning.replaceActivityConfirm',
+            'Khung giờ này đã có hoạt động. Bạn có muốn thay thế hoạt động hiện tại không?',
+          ),
           confirmText: t('common.replace', 'Thay thế'),
           cancelText: t('common.cancel', 'Hủy'),
           variant: 'default',
@@ -876,7 +984,7 @@ export function WeeklyTimetableTab({
           title: sourceSlot.title || sourceSlot.shortTitle,
           day: targetDay.name || targetDay.shortName,
           defaultValue: `Đã nhân bản "${sourceSlot.title || sourceSlot.shortTitle}" sang ${targetDay.name || targetDay.shortName}`,
-        })
+        }),
       );
     } catch (err) {
       console.error('Failed to duplicate slot:', err);
@@ -918,7 +1026,7 @@ export function WeeklyTimetableTab({
           date: targetDay.date,
           reason: targetDay.lockReason ? ` (${targetDay.lockReason})` : '',
           defaultValue: `Ngày ${targetDay.name} (${targetDay.date}) đã bị khóa dạy${targetDay.lockReason ? ` (${targetDay.lockReason})` : ''}, không thể dán vào ngày này.`,
-        })
+        }),
       );
       return;
     }
@@ -964,7 +1072,7 @@ export function WeeklyTimetableTab({
                 (c) =>
                   (c.weekId || currentWeek) === currentWeek &&
                   c.dayKey === dKey &&
-                  c.routineKey === routineKey
+                  c.routineKey === routineKey,
               )
             ) {
               next.push({ weekId: currentWeek, dayKey: dKey, routineKey });
@@ -984,7 +1092,7 @@ export function WeeklyTimetableTab({
         (c) =>
           (c.weekId || currentWeek) === currentWeek &&
           c.dayKey === dayKey &&
-          c.routineKey === routineKey
+          c.routineKey === routineKey,
       );
       if (exists) {
         return prev.filter(
@@ -993,7 +1101,7 @@ export function WeeklyTimetableTab({
               (c.weekId || currentWeek) === currentWeek &&
               c.dayKey === dayKey &&
               c.routineKey === routineKey
-            )
+            ),
         );
       } else {
         return [...prev, { weekId: currentWeek, dayKey, routineKey }];
@@ -1007,24 +1115,20 @@ export function WeeklyTimetableTab({
     const activeClipboard = clipboardSlotRef.current;
     if (!activeClipboard) return;
     const currentWeek = selectedWeekIdRef.current || selectedWeekId;
-    const routineKey =
-      activeClipboard.routineSlot ||
-      activeClipboard.routine_slot;
+    const routineKey = activeClipboard.routineSlot || activeClipboard.routine_slot;
     const isSameWeek = !activeClipboard.weekId || activeClipboard.weekId === currentWeek;
     const DAY_KEYS = showWeekend
       ? ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
       : ['T2', 'T3', 'T4', 'T5', 'T6'];
-    const allWeekCells = DAY_KEYS
-      .filter((dKey) => {
-        if (isSameWeek && dKey === activeClipboard.day) return false;
-        const dObj = currentDaysRef.current?.find((d) => d.key === dKey);
-        return !dObj?.isLocked;
-      })
-      .map((dKey) => ({
-        weekId: currentWeek,
-        dayKey: dKey,
-        routineKey,
-      }));
+    const allWeekCells = DAY_KEYS.filter((dKey) => {
+      if (isSameWeek && dKey === activeClipboard.day) return false;
+      const dObj = currentDaysRef.current?.find((d) => d.key === dKey);
+      return !dObj?.isLocked;
+    }).map((dKey) => ({
+      weekId: currentWeek,
+      dayKey: dKey,
+      routineKey,
+    }));
     setSelectedTargetCells((prev) => {
       const otherWeeks = prev.filter((c) => c.weekId && c.weekId !== currentWeek);
       return [...otherWeeks, ...allWeekCells];
@@ -1052,7 +1156,12 @@ export function WeeklyTimetableTab({
     });
 
     if (targets.length === 0) {
-      toast.error(t('planning.noValidPasteCells', 'Không có ô hợp lệ để dán (các ô đã chọn có thể đã bị khóa dạy hoặc nằm ngoài năm học)'));
+      toast.error(
+        t(
+          'planning.noValidPasteCells',
+          'Không có ô hợp lệ để dán (các ô đã chọn có thể đã bị khóa dạy hoặc nằm ngoài năm học)',
+        ),
+      );
       return;
     }
 
@@ -1060,7 +1169,7 @@ export function WeeklyTimetableTab({
       const DAY_KEYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
       const promises = targets.map(async (target) => {
         const targetWeek = target.weekId || currentWeek;
-        const targetWeekObj = CALENDAR_WEEKS.find((w) => w.id === targetWeek);
+        const targetWeekObj = calendarWeeks.find((w) => w.id === targetWeek);
         const dayIdx = DAY_KEYS.indexOf(target.dayKey);
         const dayDetail = targetWeekObj?.dayDetails?.[dayIdx];
         const targetDate = dayDetail
@@ -1071,13 +1180,16 @@ export function WeeklyTimetableTab({
         const existingInTarget = slots.filter(
           (s) =>
             s.day === target.dayKey &&
-            (s.routineSlot === target.routineKey || s.routine_slot === target.routineKey)
+            (s.routineSlot === target.routineKey || s.routine_slot === target.routineKey),
         );
 
         if (existingInTarget.length > 0) {
           const confirmed = await confirmDialog({
             title: t('planning.replaceActivityConfirmTitle', 'Thay thế hoạt động'),
-            description: t('planning.replaceActivityConfirm', 'Khung giờ này đã có hoạt động. Bạn có muốn thay thế hoạt động hiện tại không?'),
+            description: t(
+              'planning.replaceActivityConfirm',
+              'Khung giờ này đã có hoạt động. Bạn có muốn thay thế hoạt động hiện tại không?',
+            ),
             confirmText: t('common.replace', 'Thay thế'),
             cancelText: t('common.cancel', 'Hủy'),
             variant: 'default',
@@ -1133,7 +1245,7 @@ export function WeeklyTimetableTab({
           title: activeClipboard.title || activeClipboard.shortTitle,
           count: targets.length,
           defaultValue: `Đã dán "${activeClipboard.title || activeClipboard.shortTitle}" vào ${targets.length} ô thời khóa biểu`,
-        })
+        }),
       );
 
       setClipboardSlot(null);
@@ -1236,15 +1348,20 @@ export function WeeklyTimetableTab({
     if (!sourceSlot || !targetDay) return;
     if (targetDay?.isLocked) {
       toast.error(
-        t('planning.cannotMoveToLockedDay', 'Không thể chuyển hoạt động sang ngày {{day}} ({{date}}) vì ngày này đã bị khóa dạy{{reason}}.', {
-          day: targetDay.name,
-          date: targetDay.date,
-          reason: targetDay.lockReason ? ` bởi "${targetDay.lockReason}"` : '',
-        })
+        t(
+          'planning.cannotMoveToLockedDay',
+          'Không thể chuyển hoạt động sang ngày {{day}} ({{date}}) vì ngày này đã bị khóa dạy{{reason}}.',
+          {
+            day: targetDay.name,
+            date: targetDay.date,
+            reason: targetDay.lockReason ? ` bởi "${targetDay.lockReason}"` : '',
+          },
+        ),
       );
       return;
     }
-    if (!isDuplicate && sourceDay.key === targetDay.key && sourceSlotDef.key === targetSlotDef.key) return;
+    if (!isDuplicate && sourceDay.key === targetDay.key && sourceSlotDef.key === targetSlotDef.key)
+      return;
 
     // 0. Khi giữ phím Alt hoặc Ctrl -> Nhân bản (Duplicate mode)
     if (isDuplicate) {
@@ -1268,7 +1385,7 @@ export function WeeklyTimetableTab({
         (s) =>
           s.day === sourceDay.key &&
           (isSameRoutine(s, sourceSlotDef.key) ||
-            (sourceSlotDef.fallbackTime && s.startTime === sourceSlotDef.fallbackTime))
+            (sourceSlotDef.fallbackTime && s.startTime === sourceSlotDef.fallbackTime)),
       );
 
     const targetSlotsInCell =
@@ -1277,7 +1394,7 @@ export function WeeklyTimetableTab({
         (s) =>
           s.day === targetDay.key &&
           (isSameRoutine(s, targetSlotDef.key) ||
-            (targetSlotDef.fallbackTime && s.startTime === targetSlotDef.fallbackTime))
+            (targetSlotDef.fallbackTime && s.startTime === targetSlotDef.fallbackTime)),
       );
 
     const currentWeek = selectedWeekIdRef.current || selectedWeekId;
@@ -1287,8 +1404,12 @@ export function WeeklyTimetableTab({
       const targetSlot = targetSlotsInCell[0];
       if (sourceSlot.id === targetSlot.id) return;
 
-      const sourceName = sourceSlot.title || sourceSlot.shortTitle || t('planning.thisActivity', 'hoạt động này');
-      const targetName = targetSlot.title || targetSlot.shortTitle || t('planning.existingActivity', 'hoạt động đã có');
+      const sourceName =
+        sourceSlot.title || sourceSlot.shortTitle || t('planning.thisActivity', 'hoạt động này');
+      const targetName =
+        targetSlot.title ||
+        targetSlot.shortTitle ||
+        t('planning.existingActivity', 'hoạt động đã có');
       const cellName = `${targetDay.name} (${targetSlotDef.name})`;
 
       const confirmed = await confirmDialog({
@@ -1296,7 +1417,7 @@ export function WeeklyTimetableTab({
         description: t(
           'planning.swapConfirm',
           'Ô {{cellName}} đã có hoạt động "{{targetName}}".\n\nBạn có muốn đổi chỗ hai hoạt động này cho nhau không?',
-          { cellName, targetName }
+          { cellName, targetName },
         ),
         confirmText: t('planning.swap', 'Đổi chỗ'),
         cancelText: t('common.cancel', 'Hủy'),
@@ -1342,11 +1463,15 @@ export function WeeklyTimetableTab({
           t('planning.swapSuccess', 'Đã đổi chỗ "{{source}}" và "{{target}}"', {
             source: sourceName,
             target: targetName,
-          })
+          }),
         );
       } catch (err) {
         console.error('Swap slots error:', err);
-        toast.error(err.response?.data?.message || err.message || t('planning.swapError', 'Lỗi khi đổi chỗ hoạt động.'));
+        toast.error(
+          err.response?.data?.message ||
+            err.message ||
+            t('planning.swapError', 'Lỗi khi đổi chỗ hoạt động.'),
+        );
         await loadTimetable();
       }
       return;
@@ -1380,7 +1505,7 @@ export function WeeklyTimetableTab({
         t('planning.moveSuccess', 'Đã chuyển "{{name}}" sang {{targetDay}}', {
           name: sourceSlot.title || sourceSlot.shortTitle,
           targetDay: targetDay.name || targetDay.shortName,
-        })
+        }),
       );
     } catch (err) {
       console.warn('Failed to save moved slot:', err);
@@ -1394,8 +1519,16 @@ export function WeeklyTimetableTab({
     return selectedTargetCells.filter((c) => !c.weekId || c.weekId === selectedWeekId);
   }, [selectedTargetCells, selectedWeekId]);
 
+  if (isCurriculumPublished === false) {
+    return <CurriculumUnpublishedState />;
+  }
+
   if (isLoading && !timetableData) {
-    return <PlanningTabLoading message={t('planning.loadingWeeklyTimetable', 'Đang tải dữ liệu kế hoạch tuần...')} />;
+    return (
+      <PlanningTabLoading
+        message={t('planning.loadingWeeklyTimetable', 'Đang tải dữ liệu kế hoạch tuần...')}
+      />
+    );
   }
 
   return (
@@ -1417,7 +1550,11 @@ export function WeeklyTimetableTab({
                 className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2 py-0.5 select-none border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100/80 dark:hover:bg-rose-900/60 transition-colors cursor-pointer shrink-0"
                 title={t('planning.clickToViewFeedback', 'Nhấn để xem chi tiết ý kiến phản hồi')}
               >
-                <HugeiconsIcon icon={AlertCircleIcon} size={12} className="shrink-0 text-rose-600 dark:text-rose-400" />
+                <HugeiconsIcon
+                  icon={AlertCircleIcon}
+                  size={12}
+                  className="shrink-0 text-rose-600 dark:text-rose-400"
+                />
                 <span>{t('planning.requestRevision', 'Yêu cầu sửa')}</span>
               </button>
             ) : isPendingApproval ? (
@@ -1450,7 +1587,7 @@ export function WeeklyTimetableTab({
             <p className="text-[12px] text-muted-foreground font-normal">
               {t(
                 'planning.timetableDesc',
-                'Sắp xếp kế hoạch tuần và các hoạt động học tập, sinh hoạt theo từng ngày trong tuần'
+                'Sắp xếp kế hoạch tuần và các hoạt động học tập, sinh hoạt theo từng ngày trong tuần',
               )}
             </p>
           )}
@@ -1461,23 +1598,47 @@ export function WeeklyTimetableTab({
           {/* Badge / Nút Tuần hiện tại: Xanh lá khi ở tuần hiện tại, Xám & bấm để quay về khi ở tuần khác */}
           <button
             type="button"
-            onClick={!activeWeekObj?.isCurrentWeek ? handleGoToCurrentWeek : undefined}
-            disabled={activeWeekObj?.isCurrentWeek}
+            onClick={
+              hasCurrentWeekInYear
+                ? !activeWeekObj?.isCurrentWeek
+                  ? handleGoToCurrentWeek
+                  : undefined
+                : activeWeekObj?.id !== calendarWeeks[0]?.id
+                  ? handleGoToCurrentWeek
+                  : undefined
+            }
+            disabled={
+              hasCurrentWeekInYear
+                ? activeWeekObj?.isCurrentWeek
+                : activeWeekObj?.id === calendarWeeks[0]?.id
+            }
             className={cn(
               'inline-flex items-center px-2.5 h-8 text-[12px] font-medium rounded-none border shrink-0 select-none whitespace-nowrap transition-all',
-              activeWeekObj?.isCurrentWeek
+              (
+                hasCurrentWeekInYear
+                  ? activeWeekObj?.isCurrentWeek
+                  : activeWeekObj?.id === calendarWeeks[0]?.id
+              )
                 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 cursor-default'
-                : 'bg-muted/70 hover:bg-muted text-muted-foreground hover:text-foreground border-border hover:border-foreground/30 cursor-pointer shadow-2xs active:scale-[0.98]'
+                : 'bg-muted/70 hover:bg-muted text-muted-foreground hover:text-foreground border-border hover:border-foreground/30 cursor-pointer shadow-2xs active:scale-[0.98]',
             )}
             title={
-              activeWeekObj?.isCurrentWeek
-                ? t('planning.currentWeekBadge', 'Tuần hiện tại')
-                : t('planning.backToCurrentWeek', 'Về tuần hiện tại')
+              hasCurrentWeekInYear
+                ? activeWeekObj?.isCurrentWeek
+                  ? t('planning.currentWeekBadge', 'Tuần hiện tại')
+                  : t('planning.backToCurrentWeek', 'Về tuần hiện tại')
+                : activeWeekObj?.id === calendarWeeks[0]?.id
+                  ? t('planning.firstWeekBadge', 'Tuần đầu năm')
+                  : t('planning.backToFirstWeek', 'Về tuần đầu năm')
             }
           >
-            {activeWeekObj?.isCurrentWeek
-              ? t('planning.currentWeekBadge', 'Tuần hiện tại')
-              : t('planning.backToCurrentWeek', 'Về tuần hiện tại')}
+            {hasCurrentWeekInYear
+              ? activeWeekObj?.isCurrentWeek
+                ? t('planning.currentWeekBadge', 'Tuần hiện tại')
+                : t('planning.backToCurrentWeek', 'Về tuần hiện tại')
+              : activeWeekObj?.id === calendarWeeks[0]?.id
+                ? t('planning.firstWeekBadge', 'Tuần đầu năm')
+                : t('planning.backToFirstWeek', 'Về tuần đầu năm')}
           </button>
 
           {/* Khung đồng bộ hiển thị Tuần (chiều rộng cố định để không bị co giãn) */}
@@ -1485,7 +1646,7 @@ export function WeeklyTimetableTab({
             <button
               type="button"
               onClick={handlePrevWeek}
-              disabled={CALENDAR_WEEKS.findIndex((w) => w.id === selectedWeekId) <= 0}
+              disabled={calendarWeeks.findIndex((w) => w.id === selectedWeekId) <= 0}
               className="size-8 flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground border-r border-border transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed shrink-0"
               title={t('planning.prevWeek', 'Tuần trước (Phím ←)')}
             >
@@ -1493,10 +1654,21 @@ export function WeeklyTimetableTab({
             </button>
 
             <div className="w-[195px] h-8 flex items-center justify-center font-medium select-none text-[12.5px] text-foreground tabular-nums shrink-0 gap-1.5">
-              <span>{t('planning.weekPrefix', 'Tuần')} {activeWeekObj?.label}</span>
+              <span>
+                {t('planning.weekPrefix', 'Tuần')} {activeWeekObj?.label}
+              </span>
               {isReadOnly && isThemeReadOnly && (
-                <span title={t('planning.approvedThemeReadOnlyTooltip', 'Tuần thuộc chủ đề đã duyệt (Chỉ đọc)')}>
-                  <HugeiconsIcon icon={Clock01Icon} size={12} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                <span
+                  title={t(
+                    'planning.approvedThemeReadOnlyTooltip',
+                    'Tuần thuộc chủ đề đã duyệt (Chỉ đọc)',
+                  )}
+                >
+                  <HugeiconsIcon
+                    icon={Clock01Icon}
+                    size={12}
+                    className="text-blue-600 dark:text-blue-400 shrink-0"
+                  />
                 </span>
               )}
             </div>
@@ -1504,7 +1676,9 @@ export function WeeklyTimetableTab({
             <button
               type="button"
               onClick={handleNextWeek}
-              disabled={CALENDAR_WEEKS.findIndex((w) => w.id === selectedWeekId) >= CALENDAR_WEEKS.length - 1}
+              disabled={
+                calendarWeeks.findIndex((w) => w.id === selectedWeekId) >= calendarWeeks.length - 1
+              }
               className="size-8 flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground border-l border-border transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed shrink-0"
               title={t('planning.nextWeek', 'Tuần sau (Phím →)')}
             >
@@ -1520,7 +1694,7 @@ export function WeeklyTimetableTab({
               'size-8 flex items-center justify-center border border-border transition-colors cursor-pointer rounded-none shrink-0',
               isCalendarOpen
                 ? 'bg-primary text-primary-foreground border-primary'
-                : 'bg-background hover:bg-muted text-muted-foreground hover:text-foreground'
+                : 'bg-background hover:bg-muted text-muted-foreground hover:text-foreground',
             )}
             title={t('planning.selectWeekFromCalendar', 'Chọn tuần từ lịch')}
           >
@@ -1535,12 +1709,20 @@ export function WeeklyTimetableTab({
               'inline-flex items-center gap-1.5 px-2.5 h-8 text-[12px] font-medium border rounded-none transition-colors cursor-pointer shrink-0 select-none',
               showWeekend
                 ? 'bg-primary/10 text-primary border-primary/40 font-semibold'
-                : 'bg-background hover:bg-muted text-muted-foreground hover:text-foreground border-border'
+                : 'bg-background hover:bg-muted text-muted-foreground hover:text-foreground border-border',
             )}
-            title={showWeekend ? t('planning.hideWeekendTooltip', 'Ẩn Thứ 7 & Chủ nhật') : t('planning.showWeekendTooltip', 'Hiện Thứ 7 & Chủ nhật')}
+            title={
+              showWeekend
+                ? t('planning.hideWeekendTooltip', 'Ẩn Thứ 7 & Chủ nhật')
+                : t('planning.showWeekendTooltip', 'Hiện Thứ 7 & Chủ nhật')
+            }
           >
             <HugeiconsIcon icon={Calendar03Icon} size={14} />
-            <span>{showWeekend ? t('planning.hideWeekend', 'Ẩn T7, CN') : t('planning.showWeekend', 'Hiện T7, CN')}</span>
+            <span>
+              {showWeekend
+                ? t('planning.hideWeekend', 'Ẩn T7, CN')
+                : t('planning.showWeekend', 'Hiện T7, CN')}
+            </span>
           </button>
 
           {/* Nút Xuất Excel Kế hoạch tuần */}
@@ -1551,8 +1733,6 @@ export function WeeklyTimetableTab({
           />
         </div>
       </div>
-
-
 
       {/* 2. Main Workspace: Full-width Timetable Grid tái sử dụng TeacherTimetableGrid */}
       <TeacherTimetableGrid
@@ -1588,8 +1768,8 @@ export function WeeklyTimetableTab({
                   {
                     day: day.name,
                     date: `${parts[2]}/${parts[1]}`,
-                  }
-                )
+                  },
+                ),
               );
             } else {
               toast.error(
@@ -1600,8 +1780,8 @@ export function WeeklyTimetableTab({
                     day: day.name,
                     date: day.date,
                     reason: day.lockReason ? ` bởi "${day.lockReason}"` : '',
-                  }
-                )
+                  },
+                ),
               );
             }
             return;
@@ -1625,7 +1805,14 @@ export function WeeklyTimetableTab({
             <span>{t('planning.timetableGuideTitle', 'Hướng dẫn thao tác thời khóa biểu')}</span>
           </div>
           <span className="text-[11px] font-normal text-muted-foreground select-none">
-            {t('planning.switchWeekKeyHint', 'Chuyển tuần: phím')} <kbd className="px-1.5 py-0.5 bg-muted border border-border text-[10.5px] font-mono text-foreground font-medium">←</kbd> / <kbd className="px-1.5 py-0.5 bg-muted border border-border text-[10.5px] font-mono text-foreground font-medium">→</kbd>
+            {t('planning.switchWeekKeyHint', 'Chuyển tuần: phím')}{' '}
+            <kbd className="px-1.5 py-0.5 bg-muted border border-border text-[10.5px] font-mono text-foreground font-medium">
+              ←
+            </kbd>{' '}
+            /{' '}
+            <kbd className="px-1.5 py-0.5 bg-muted border border-border text-[10.5px] font-mono text-foreground font-medium">
+              →
+            </kbd>
           </span>
         </div>
 
@@ -1640,7 +1827,7 @@ export function WeeklyTimetableTab({
               dangerouslySetInnerHTML={{
                 __html: t(
                   'planning.dragActivityDesc',
-                  'Kéo hoạt động sang ô khác để di chuyển. Nếu ô đích đã có hoạt động, hệ thống sẽ tự động <strong>hoán đổi vị trí</strong> (đổi chỗ) giữa 2 hoạt động. Giữ phím <strong>Alt / Ctrl</strong> khi kéo để nhân bản.'
+                  'Kéo hoạt động sang ô khác để di chuyển. Nếu ô đích đã có hoạt động, hệ thống sẽ tự động <strong>hoán đổi vị trí</strong> (đổi chỗ) giữa 2 hoạt động. Giữ phím <strong>Alt / Ctrl</strong> khi kéo để nhân bản.',
                 ),
               }}
             />
@@ -1656,7 +1843,7 @@ export function WeeklyTimetableTab({
               dangerouslySetInnerHTML={{
                 __html: t(
                   'planning.copyActivityDesc',
-                  'Đè phím <strong>Ctrl</strong> và nhấp vào bài học để sao chép. Nhấp các ô trong cùng hàng để chọn đích (giữ <strong>Shift</strong> để chọn nhanh dải ô).'
+                  'Đè phím <strong>Ctrl</strong> và nhấp vào bài học để sao chép. Nhấp các ô trong cùng hàng để chọn đích (giữ <strong>Shift</strong> để chọn nhanh dải ô).',
                 ),
               }}
             />
@@ -1672,7 +1859,7 @@ export function WeeklyTimetableTab({
               dangerouslySetInnerHTML={{
                 __html: t(
                   'planning.pasteActivityDesc',
-                  'Nhấn <strong>Enter</strong> để dán vào các ô đã chọn. Nhấn <strong>Delete</strong> để xoá hoạt động (khi đang sao chép hoặc chọn). Nhấn <strong>Esc</strong> để hủy lựa chọn.'
+                  'Nhấn <strong>Enter</strong> để dán vào các ô đã chọn. Nhấn <strong>Delete</strong> để xoá hoạt động (khi đang sao chép hoặc chọn). Nhấn <strong>Esc</strong> để hủy lựa chọn.',
                 ),
               }}
             />
@@ -1698,7 +1885,10 @@ export function WeeklyTimetableTab({
                   {t('planning.selectWeek', 'Chọn tuần học')}
                 </h2>
                 <p className="text-[12px] text-muted-foreground font-normal">
-                  {t('planning.selectWeekPlanningSubtitle', 'Lựa chọn tuần để sắp xếp và theo dõi kế hoạch hoạt động')}
+                  {t(
+                    'planning.selectWeekPlanningSubtitle',
+                    'Lựa chọn tuần để sắp xếp và theo dõi kế hoạch hoạt động',
+                  )}
                 </p>
               </div>
               <button
@@ -1714,6 +1904,8 @@ export function WeeklyTimetableTab({
               <WeekPickerCalendar
                 className="w-full border-l-0 shadow-none p-0"
                 selectedWeek={selectedWeekId}
+                academicYear={currentAcademicYear}
+                weeks={calendarWeeks}
                 onSelectWeek={(week) => {
                   selectedWeekIdRef.current = week.id;
                   setSelectedWeekId(week.id);
@@ -1736,8 +1928,6 @@ export function WeeklyTimetableTab({
           </div>
         </div>
       )}
-
-
 
       {/* 5. Hierarchical Activity Selection Modal (khi click vào ô thời khóa biểu) */}
       <HierarchicalActivityPickerModal
@@ -1769,24 +1959,36 @@ export function WeeklyTimetableTab({
             if (makeupDate) {
               const parts = makeupDate.split('-');
               toast.info(
-                t('planning.makeupRescheduledInfo', 'Lịch hoạt động này đã được Ban Giám Hiệu dời sang Thứ Bảy ({{date}}).', {
-                  date: `${parts[2]}/${parts[1]}`,
-                })
+                t(
+                  'planning.makeupRescheduledInfo',
+                  'Lịch hoạt động này đã được Ban Giám Hiệu dời sang Thứ Bảy ({{date}}).',
+                  {
+                    date: `${parts[2]}/${parts[1]}`,
+                  },
+                ),
               );
             } else {
               toast.error(
-                t('planning.dayLockedChangeError', 'Ngày {{day}} ({{date}}) đã bị khóa dạy{{reason}}. Không thể đổi hoạt động.', {
-                  day: currentDayObj.name || currentDayObj.key,
-                  date: currentDayObj.date || slot.date,
-                  reason: currentDayObj.lockReason ? ` bởi "${currentDayObj.lockReason}"` : '',
-                })
+                t(
+                  'planning.dayLockedChangeError',
+                  'Ngày {{day}} ({{date}}) đã bị khóa dạy{{reason}}. Không thể đổi hoạt động.',
+                  {
+                    day: currentDayObj.name || currentDayObj.key,
+                    date: currentDayObj.date || slot.date,
+                    reason: currentDayObj.lockReason ? ` bởi "${currentDayObj.lockReason}"` : '',
+                  },
+                ),
               );
             }
             return;
           }
           const slotDef = ROUTINE_SLOTS.find(
-            (s) => s.key === slot.routineSlot || s.key === slot.routine_slot
-          ) || { key: slot.routineSlot, name: t('planning.periodLesson', 'Tiết học'), defaultTime: `${slot.startTime} – ${slot.endTime}` };
+            (s) => s.key === slot.routineSlot || s.key === slot.routine_slot,
+          ) || {
+            key: slot.routineSlot,
+            name: t('planning.periodLesson', 'Tiết học'),
+            defaultTime: `${slot.startTime} – ${slot.endTime}`,
+          };
 
           setSelectedSlotForPopover(null);
           setPickerCell({
@@ -1801,17 +2003,25 @@ export function WeeklyTimetableTab({
           const currentDayObj = currentDays.find((d) => d.key === (day?.key || slot.day)) || day;
           if (currentDayObj?.isLocked) {
             toast.error(
-              t('planning.dayLockedAddError', 'Ngày {{day}} ({{date}}) đã bị khóa dạy{{reason}}. Không thể thêm hoạt động vào ngày này.', {
-                day: currentDayObj.name || currentDayObj.key,
-                date: currentDayObj.date || slot.date,
-                reason: currentDayObj.lockReason ? ` bởi "${currentDayObj.lockReason}"` : '',
-              })
+              t(
+                'planning.dayLockedAddError',
+                'Ngày {{day}} ({{date}}) đã bị khóa dạy{{reason}}. Không thể thêm hoạt động vào ngày này.',
+                {
+                  day: currentDayObj.name || currentDayObj.key,
+                  date: currentDayObj.date || slot.date,
+                  reason: currentDayObj.lockReason ? ` bởi "${currentDayObj.lockReason}"` : '',
+                },
+              ),
             );
             return;
           }
           const slotDef = ROUTINE_SLOTS.find(
-            (s) => s.key === slot.routineSlot || s.key === slot.routine_slot
-          ) || { key: slot.routineSlot, name: t('planning.periodLesson', 'Tiết học'), defaultTime: `${slot.startTime} – ${slot.endTime}` };
+            (s) => s.key === slot.routineSlot || s.key === slot.routine_slot,
+          ) || {
+            key: slot.routineSlot,
+            name: t('planning.periodLesson', 'Tiết học'),
+            defaultTime: `${slot.startTime} – ${slot.endTime}`,
+          };
 
           setSelectedSlotForPopover(null);
           setPickerCell({
@@ -1853,17 +2063,30 @@ export function WeeklyTimetableTab({
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground pt-1">
               {t('planning.themePrefix', 'Chủ đề:')}{' '}
-              <strong>{timetableData?.selectedTheme?.name || timetableData?.theme?.name || t('planning.tabTimetable', 'Kế hoạch tuần')}</strong>
+              <strong>
+                {timetableData?.selectedTheme?.name ||
+                  timetableData?.theme?.name ||
+                  t('planning.tabTimetable', 'Kế hoạch tuần')}
+              </strong>
               {activeWeekObj?.label && <span> ({activeWeekObj.label})</span>}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-2 text-xs">
             <div className="bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200/80 dark:border-rose-900/40 p-3.5 text-rose-800 dark:text-rose-200 text-xs leading-relaxed font-medium">
-              "{rejectionReason || t('planning.bghReviewRequired', 'Ban Giám Hiệu yêu cầu rà soát và bổ sung kế hoạch.')}"
+              "
+              {rejectionReason ||
+                t(
+                  'planning.bghReviewRequired',
+                  'Ban Giám Hiệu yêu cầu rà soát và bổ sung kế hoạch.',
+                )}
+              "
             </div>
             <p className="text-muted-foreground text-[11.5px] leading-relaxed">
-              {t('planning.bghFeedbackInstruction', 'Vui lòng kiểm tra lại các nội dung theo góp ý trên và nộp lại cho Ban Giám Hiệu duyệt.')}
+              {t(
+                'planning.bghFeedbackInstruction',
+                'Vui lòng kiểm tra lại các nội dung theo góp ý trên và nộp lại cho Ban Giám Hiệu duyệt.',
+              )}
             </p>
           </div>
 
