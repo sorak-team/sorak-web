@@ -39,13 +39,23 @@ export function ThemeDonutChart({ item }) {
 
       {/* Breakdown details */}
       <div className="flex flex-col min-w-0 flex-1 leading-tight gap-1">
-        <span className="text-[13px] font-semibold text-foreground truncate">
-          {item.label}
-        </span>
+        <span className="text-[13px] font-semibold text-foreground truncate">{item.label}</span>
         <div className="flex flex-col gap-0.5">
           {item.breakdown?.slice(0, 3).map((line, idx) => (
-            <div key={idx} className="flex items-center gap-1.5 text-[11px] text-muted-foreground truncate">
-              <span className={cn('size-1.5 rounded-full shrink-0', idx === 0 ? 'bg-[#2563eb]' : idx === 1 ? 'bg-sky-400' : 'bg-slate-300 dark:bg-slate-600')} />
+            <div
+              key={idx}
+              className="flex items-center gap-1.5 text-[11px] text-muted-foreground truncate"
+            >
+              <span
+                className={cn(
+                  'size-1.5 rounded-full shrink-0',
+                  idx === 0
+                    ? 'bg-[#2563eb]'
+                    : idx === 1
+                      ? 'bg-sky-400'
+                      : 'bg-slate-300 dark:bg-slate-600',
+                )}
+              />
               <span className="truncate">{line}</span>
             </div>
           ))}

@@ -25,16 +25,22 @@ export function ThemeCard({ card, group, tab = 'themes' }) {
     (card?.ageGroup === 'nhatre'
       ? `12–36 ${t('common.months', 'tháng')}`
       : card?.ageGroup === 'mam'
-      ? `3–4 ${t('common.yearsOld', 'tuổi')}`
-      : card?.ageGroup === 'choi'
-      ? `4–5 ${t('common.yearsOld', 'tuổi')}`
-      : `5–6 ${t('common.yearsOld', 'tuổi')}`);
+        ? `3–4 ${t('common.yearsOld', 'tuổi')}`
+        : card?.ageGroup === 'choi'
+          ? `4–5 ${t('common.yearsOld', 'tuổi')}`
+          : `5–6 ${t('common.yearsOld', 'tuổi')}`);
   const ageDescription =
-    rawAge.includes('tuổi') || rawAge.includes('years') || rawAge.includes('tháng') || rawAge.includes('months')
+    rawAge.includes('tuổi') ||
+    rawAge.includes('years') ||
+    rawAge.includes('tháng') ||
+    rawAge.includes('months')
       ? rawAge
       : `${rawAge} ${t('common.yearsOld', 'tuổi')}`;
   const count = tab === 'themes' ? (card.themeCount ?? 0) : (card.goalCount ?? 0);
-  const countUnit = tab === 'themes' ? t('curriculum.themesCountUnit', 'chủ đề') : t('curriculum.goalsCountUnit', 'mục tiêu');
+  const countUnit =
+    tab === 'themes'
+      ? t('curriculum.themesCountUnit', 'chủ đề')
+      : t('curriculum.goalsCountUnit', 'mục tiêu');
 
   return (
     <div
@@ -65,15 +71,16 @@ export function ThemeCard({ card, group, tab = 'themes' }) {
       <div className="flex items-center justify-between gap-3 pt-3.5 border-t border-border/50">
         <div className="flex items-center gap-2">
           <div className="flex items-baseline gap-1.5">
-            <span className="text-[16px] font-semibold text-foreground">
-              {count}
-            </span>
-            <span className="text-[13px] text-muted-foreground font-normal">
-              {countUnit}
-            </span>
+            <span className="text-[16px] font-semibold text-foreground">{count}</span>
+            <span className="text-[13px] text-muted-foreground font-normal">{countUnit}</span>
           </div>
           <span className="text-[12px] text-muted-foreground font-normal">
-            · {card.updatedAt ? (card.updatedAt.startsWith('Cập nhật') ? card.updatedAt.replace('Cập nhật', t('common.updated', 'Cập nhật')) : `${t('common.updated', 'Cập nhật')} ${card.updatedAt}`) : t('common.updatedToday', 'Cập nhật hôm nay')}
+            ·{' '}
+            {card.updatedAt
+              ? card.updatedAt.startsWith('Cập nhật')
+                ? card.updatedAt.replace('Cập nhật', t('common.updated', 'Cập nhật'))
+                : `${t('common.updated', 'Cập nhật')} ${card.updatedAt}`
+              : t('common.updatedToday', 'Cập nhật hôm nay')}
           </span>
         </div>
 
@@ -82,7 +89,7 @@ export function ThemeCard({ card, group, tab = 'themes' }) {
             'px-2.5 py-0.5 text-[11px] font-medium tracking-wide rounded-none',
             isActive
               ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/30'
-              : 'bg-muted text-muted-foreground border border-border/80'
+              : 'bg-muted text-muted-foreground border border-border/80',
           )}
         >
           {isActive ? t('curriculum.published', 'Đã công bố') : t('curriculum.draft', 'Bản nháp')}

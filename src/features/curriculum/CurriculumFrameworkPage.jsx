@@ -60,13 +60,20 @@ export function CurriculumFrameworkPage() {
           year: targetYearStr,
         });
         downloadBlob(blob, `Ke_Hoach_Phan_Phoi_Bo_Chu_De_${safeYear}.xlsx`);
-        toast.success(t('curriculum.exportThemeSuccess', 'Đã xuất kế hoạch phân phối bộ chủ đề thành công'));
+        toast.success(
+          t('curriculum.exportThemeSuccess', 'Đã xuất kế hoạch phân phối bộ chủ đề thành công'),
+        );
       } else {
         const blob = await curriculumApi.exportFrameworkExcel({
           year: targetYearStr,
         });
         downloadBlob(blob, `Khung_Chuong_Trinh_GDMN_${safeYear}.xlsx`);
-        toast.success(t('curriculum.exportFrameworkSuccess', 'Đã xuất khung chương trình GDMN (Ngân hàng mục tiêu) thành công'));
+        toast.success(
+          t(
+            'curriculum.exportFrameworkSuccess',
+            'Đã xuất khung chương trình GDMN (Ngân hàng mục tiêu) thành công',
+          ),
+        );
       }
     } catch (err) {
       toast.error(t('curriculum.exportError', 'Lỗi khi xuất dữ liệu'), {
@@ -109,15 +116,19 @@ export function CurriculumFrameworkPage() {
     return (currentData?.groups || []).map((grp) => {
       let cards = grp.cards || [];
 
-      // Ensure cards strictly match target school year
-      if (targetYearStr) {
+      // Ensure cards match target school year
+      if (targetYearStr || selectedYear?.id) {
+        const cleanTarget = (targetYearStr || '').replace(/\s+/g, '').replace('–', '-');
+        const targetId = selectedYear?.id ? String(selectedYear.id) : null;
+
         const yearCards = cards.filter(
           (c) =>
-            c.yearId === targetYearStr ||
-            c.yearName?.replace('–', '-') === targetYearStr ||
-            c.yearName?.replace(/\s+/g, '') === targetYearStr.replace('-', '–') ||
-            c.yearName?.includes(targetYearStr) ||
-            c.yearName?.includes(targetYearStr.replace('-', '–')),
+            (targetId && c.schoolYearId && String(c.schoolYearId) === targetId) ||
+            c.yearId === cleanTarget ||
+            c.yearId?.replace('–', '-') === cleanTarget ||
+            c.yearName?.replace(/\s+/g, '').replace('–', '-') === cleanTarget ||
+            c.yearName?.includes(cleanTarget) ||
+            c.yearId?.includes(cleanTarget),
         );
         if (yearCards.length > 0) {
           cards = yearCards;
@@ -129,7 +140,7 @@ export function CurriculumFrameworkPage() {
         cards,
       };
     });
-  }, [currentData?.groups, targetYearStr]);
+  }, [currentData?.groups, targetYearStr, selectedYear?.id]);
 
   return (
     <div
@@ -147,11 +158,16 @@ export function CurriculumFrameworkPage() {
           </h1>
           <p className="text-[12px] text-muted-foreground font-normal">
             {activeTab === 'goals'
-              ? t('curriculum.goalsSubtitle', 'Ngân hàng mục tiêu giáo dục mầm non đa tầng theo các lĩnh vực phát triển')
-              : t('curriculum.themesSubtitle', 'Quản lý bộ chủ đề giáo dục mầm non theo tuần và khối lớp')}
+              ? t(
+                  'curriculum.goalsSubtitle',
+                  'Ngân hàng mục tiêu giáo dục mầm non đa tầng theo các lĩnh vực phát triển',
+                )
+              : t(
+                  'curriculum.themesSubtitle',
+                  'Quản lý bộ chủ đề giáo dục mầm non theo tuần và khối lớp',
+                )}
           </p>
         </div>
-
       </div>
 
       {/* 2. Main Workspace: Clean 2x2 Grid of 4 Grade Levels */}
@@ -177,20 +193,11 @@ export function CurriculumFrameworkPage() {
                 updatedAt: t('common.noData', 'Chưa có dữ liệu'),
               };
 
-              return (
-                <ThemeCard
-                  key={group.key}
-                  card={card}
-                  group={group}
-                  tab={activeTab}
-                />
-              );
+              return <ThemeCard key={group.key} card={card} group={group} tab={activeTab} />;
             })}
           </div>
         )}
       </div>
-
-
     </div>
   );
 }

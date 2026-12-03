@@ -189,9 +189,30 @@ const removeVietnameseTones = (str) => {
 };
 
 export function CurriculumSingleGoalDetailPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = !i18n?.language?.startsWith('en');
   const navigate = useNavigate();
   const { yearId = '2026-2027', ageGroup = 'nhatre', goalId = 'g1-1' } = useParams();
+
+  const getDomainDisplayLabel = useCallback(
+    (domain, fallback) => {
+      switch (domain) {
+        case 'PHYSICAL':
+          return t('curriculum.domainPhysical', 'Phát triển thể chất');
+        case 'COGNITIVE':
+          return t('curriculum.domainCognitive', 'Phát triển nhận thức');
+        case 'LANGUAGE':
+          return t('curriculum.domainLanguage', 'Phát triển ngôn ngữ');
+        case 'SOCIO_EMOTIONAL':
+          return t('curriculum.domainSocioEmotional', 'Phát triển tình cảm - KNXH');
+        case 'AESTHETIC':
+          return t('curriculum.domainAesthetic', 'Phát triển thẩm mỹ');
+        default:
+          return DOMAIN_LABELS[domain] || fallback || t('domains.physical', 'Phát triển thể chất');
+      }
+    },
+    [t],
+  );
 
   const setActiveGoal = useCurriculumStore((s) => s.setActiveGoal);
 
@@ -216,9 +237,15 @@ export function CurriculumSingleGoalDetailPage() {
   }, [academicYears.length, fetchAcademicYears]);
 
   const matchedYear = useMemo(() => {
-    const cleanYear = String(yearId || '').replace('–', '-').replace(/^năm\s*học\s*/i, '').trim();
+    const cleanYear = String(yearId || '')
+      .replace('–', '-')
+      .replace(/^năm\s*học\s*/i, '')
+      .trim();
     return academicYears.find((y) => {
-      const yCleanName = String(y.name || '').replace('–', '-').replace(/^năm\s*học\s*/i, '').trim();
+      const yCleanName = String(y.name || '')
+        .replace('–', '-')
+        .replace(/^năm\s*học\s*/i, '')
+        .trim();
       return (
         String(y.id) === String(yearId) ||
         (y.publicId && String(y.publicId) === String(yearId)) ||
@@ -238,7 +265,7 @@ export function CurriculumSingleGoalDetailPage() {
       goalInfo?.isSchoolYearEnded === true ||
       goalInfo?.schoolYearStatus === 'COMPLETED' ||
       goalInfo?.schoolYearStatus === 'ENDED' ||
-      (isYear2025 && (!matchedYear || matchedYear.status !== 'ACTIVE'))
+      (isYear2025 && (!matchedYear || matchedYear.status !== 'ACTIVE')),
     );
   }, [matchedYear, goalInfo, yearId]);
 
@@ -274,7 +301,7 @@ export function CurriculumSingleGoalDetailPage() {
             ...data.goal,
             code: formatGoalCode(data.goal.code),
             title: cleanDisplayGoalTitle(data.goal),
-            domainLabel: DOMAIN_LABELS[data.goal.domain] || data.goal.domainLabel || 'Phát triển thể chất',
+            domainLabel: getDomainDisplayLabel(data.goal.domain, data.goal.domainLabel),
           }
         : null;
       setGoal(fetchedGoal);
@@ -303,11 +330,11 @@ export function CurriculumSingleGoalDetailPage() {
       }
     } catch (err) {
       console.error('Failed to load goal detail:', err);
-      toast.error('Không thể tải thông tin mục tiêu');
+      toast.error(isVi ? 'Không thể tải thông tin mục tiêu' : 'Failed to load goal details');
     } finally {
       setIsLoading(false);
     }
-  }, [yearId, ageGroup, goalId, setActiveGoal]);
+  }, [yearId, ageGroup, goalId, setActiveGoal, getDomainDisplayLabel, isVi]);
 
   useEffect(() => {
     fetchGoalData();
@@ -324,9 +351,7 @@ export function CurriculumSingleGoalDetailPage() {
 
   const prevGoal = currentIndex > 0 ? allGoals[currentIndex - 1] : null;
   const nextGoal =
-    currentIndex >= 0 && currentIndex < allGoals.length - 1
-      ? allGoals[currentIndex + 1]
-      : null;
+    currentIndex >= 0 && currentIndex < allGoals.length - 1 ? allGoals[currentIndex + 1] : null;
 
   const handlePrevGoal = useCallback(() => {
     if (prevGoal) {
@@ -372,7 +397,15 @@ export function CurriculumSingleGoalDetailPage() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [handlePrevGoal, handleNextGoal, prevGoal, nextGoal, isEditDrawerOpen, isDeleteDialogOpen, contentToDelete]);
+  }, [
+    handlePrevGoal,
+    handleNextGoal,
+    prevGoal,
+    nextGoal,
+    isEditDrawerOpen,
+    isDeleteDialogOpen,
+    contentToDelete,
+  ]);
 
   // Check unsaved changes
   const hasChanges = useMemo(() => {
@@ -442,11 +475,20 @@ export function CurriculumSingleGoalDetailPage() {
   // Add new educational content
   const handleAddContent = () => {
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Nội dung giáo dục ở chế độ chỉ xem.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Nội dung giáo dục ở chế độ chỉ xem.'
+          : 'Academic year has ended. Educational contents are read-only.',
+      );
       return;
     }
     if (isBankPublished) {
-      toast.warning(t('curriculum.unpublishToAddContent', 'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để thêm nội dung giáo dục.'));
+      toast.warning(
+        t(
+          'curriculum.unpublishToAddContent',
+          'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để thêm nội dung giáo dục.',
+        ),
+      );
       return;
     }
     const newItem = {
@@ -467,11 +509,20 @@ export function CurriculumSingleGoalDetailPage() {
   // Update content title inline
   const handleUpdateContentTitle = (contentId, newTitle) => {
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Nội dung giáo dục ở chế độ chỉ xem.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Nội dung giáo dục ở chế độ chỉ xem.'
+          : 'Academic year has ended. Educational contents are read-only.',
+      );
       return;
     }
     if (isBankPublished) {
-      toast.warning(t('curriculum.publishedWarningEdit', 'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để chỉnh sửa.'));
+      toast.warning(
+        t(
+          'curriculum.publishedWarningEdit',
+          'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để chỉnh sửa.',
+        ),
+      );
       return;
     }
     setContents((prev) => {
@@ -482,11 +533,20 @@ export function CurriculumSingleGoalDetailPage() {
   // Request delete content (Opens confirmation dialog)
   const handleRequestDeleteContent = (item) => {
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Nội dung giáo dục ở chế độ chỉ xem.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Nội dung giáo dục ở chế độ chỉ xem.'
+          : 'Academic year has ended. Educational contents are read-only.',
+      );
       return;
     }
     if (isBankPublished) {
-      toast.warning(t('curriculum.unpublishToDeleteContent', 'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để xóa nội dung giáo dục.'));
+      toast.warning(
+        t(
+          'curriculum.unpublishToDeleteContent',
+          'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để xóa nội dung giáo dục.',
+        ),
+      );
       return;
     }
     setContentToDelete(item);
@@ -504,11 +564,20 @@ export function CurriculumSingleGoalDetailPage() {
   const handleRequestSaveContents = async () => {
     if (!goal) return;
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Nội dung giáo dục ở chế độ chỉ xem.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Nội dung giáo dục ở chế độ chỉ xem.'
+          : 'Academic year has ended. Educational contents are read-only.',
+      );
       return;
     }
     if (isBankPublished) {
-      toast.warning(t('curriculum.unpublishToSaveContent', 'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố ở trang tổng quan để lưu thay đổi.'));
+      toast.warning(
+        t(
+          'curriculum.unpublishToSaveContent',
+          'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố ở trang tổng quan để lưu thay đổi.',
+        ),
+      );
       return;
     }
 
@@ -519,18 +588,26 @@ export function CurriculumSingleGoalDetailPage() {
     const normalized = validContents.map((c) => c.title.trim().replace(/\s+/g, ' ').toLowerCase());
     const hasLocalDup = normalized.some((t, idx) => normalized.indexOf(t) !== idx);
     if (hasLocalDup) {
-      toast.error(t('curriculum.contentAlreadyExists', 'Nội dung giáo dục này đã tồn tại trong khung giáo dục. Vui lòng nhập nội dung khác.'), {
-        id: 'dup-content-error',
-      });
+      toast.error(
+        t(
+          'curriculum.contentAlreadyExists',
+          'Nội dung giáo dục này đã tồn tại trong khung giáo dục. Vui lòng nhập nội dung khác.',
+        ),
+        {
+          id: 'dup-content-error',
+        },
+      );
       return;
     }
 
     // Confirmation dialog before saving
     const confirmed = await confirmDialog({
-      title: 'Xác nhận lưu nội dung giáo dục',
-      description: `Bạn có chắc chắn muốn lưu các thay đổi cho danh sách nội dung giáo dục của mục tiêu ${goal.code}?`,
-      confirmText: 'Xác nhận lưu',
-      cancelText: 'Hủy',
+      title: isVi ? 'Xác nhận lưu nội dung giáo dục' : 'Confirm save educational content',
+      description: isVi
+        ? `Bạn có chắc chắn muốn lưu các thay đổi cho danh sách nội dung giáo dục của mục tiêu ${goal.code}?`
+        : `Are you sure you want to save changes to the educational content list for goal ${goal.code}?`,
+      confirmText: isVi ? 'Xác nhận lưu' : 'Confirm save',
+      cancelText: t('common.cancel', 'Hủy'),
       variant: 'default',
     });
 
@@ -556,7 +633,10 @@ export function CurriculumSingleGoalDetailPage() {
       toast.success(t('curriculum.saveContentSuccess', 'Đã lưu nội dung giáo dục thành công!'));
     } catch (err) {
       console.error('Failed to save contents:', err);
-      const errMsg = err?.response?.data?.message || err?.message || t('curriculum.saveContentError', 'Lỗi khi lưu nội dung giáo dục');
+      const errMsg =
+        err?.response?.data?.message ||
+        err?.message ||
+        t('curriculum.saveContentError', 'Lỗi khi lưu nội dung giáo dục');
       toast.error(errMsg);
     } finally {
       setIsSaving(false);
@@ -566,10 +646,12 @@ export function CurriculumSingleGoalDetailPage() {
   // Discard unsaved changes
   const handleDiscardChanges = async () => {
     const confirmed = await confirmDialog({
-      title: 'Hủy các thay đổi',
-      description: 'Bạn có chắc chắn muốn hủy các thay đổi chưa lưu và khôi phục lại danh sách ban đầu?',
-      confirmText: 'Hủy thay đổi',
-      cancelText: 'Giữ lại',
+      title: isVi ? 'Hủy các thay đổi' : 'Discard changes',
+      description: isVi
+        ? 'Bạn có chắc chắn muốn hủy các thay đổi chưa lưu và khôi phục lại danh sách ban đầu?'
+        : 'Are you sure you want to discard unsaved changes and restore the original list?',
+      confirmText: isVi ? 'Hủy thay đổi' : 'Discard changes',
+      cancelText: isVi ? 'Giữ lại' : 'Keep',
       variant: 'destructive',
     });
     if (confirmed) {
@@ -581,7 +663,12 @@ export function CurriculumSingleGoalDetailPage() {
   const handleSaveGoalInfo = async (goalData) => {
     if (!goal) return;
     if (isBankPublished) {
-      toast.warning(t('curriculum.publishedWarningEdit', 'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để chỉnh sửa.'));
+      toast.warning(
+        t(
+          'curriculum.publishedWarningEdit',
+          'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để chỉnh sửa.',
+        ),
+      );
       return;
     }
     try {
@@ -597,14 +684,16 @@ export function CurriculumSingleGoalDetailPage() {
         title: goalData.title,
         indicatorCode: goalData.indicatorCode,
         domain: goalData.domain,
-        domainLabel: DOMAIN_LABELS[goalData.domain] || goal.domainLabel,
+        domainLabel: getDomainDisplayLabel(goalData.domain, goal.domainLabel),
       };
 
       setGoal(updatedGoal);
       setActiveGoal(updatedGoal);
       setLastSavedTime(new Date());
       setIsEditDrawerOpen(false);
-      toast.success(t('curriculum.updateGoalSuccess', 'Đã cập nhật thông tin mục tiêu thành công!'));
+      toast.success(
+        t('curriculum.updateGoalSuccess', 'Đã cập nhật thông tin mục tiêu thành công!'),
+      );
     } catch (err) {
       console.error('Failed to update goal info:', err);
       toast.error(t('curriculum.updateGoalError', 'Lỗi khi cập nhật mục tiêu'));
@@ -615,7 +704,12 @@ export function CurriculumSingleGoalDetailPage() {
   const handleConfirmDeleteGoal = async () => {
     if (!goal) return;
     if (isBankPublished) {
-      toast.error(t('curriculum.publishedErrorDelete', 'Không thể xóa mục tiêu khi ngân hàng mục tiêu đã công bố.'));
+      toast.error(
+        t(
+          'curriculum.publishedErrorDelete',
+          'Không thể xóa mục tiêu khi ngân hàng mục tiêu đã công bố.',
+        ),
+      );
       return;
     }
     try {
@@ -625,7 +719,11 @@ export function CurriculumSingleGoalDetailPage() {
         goalId: goal.id,
       });
 
-      toast.success(t('curriculum.deleteGoalWithCodeSuccess', 'Đã xóa mục tiêu {{code}} thành công!', { code: goal.code }));
+      toast.success(
+        t('curriculum.deleteGoalWithCodeSuccess', 'Đã xóa mục tiêu {{code}} thành công!', {
+          code: goal.code,
+        }),
+      );
       setIsDeleteDialogOpen(false);
       navigate(`/curriculum/goals/${yearId}/${ageGroup}`);
     } catch (err) {
@@ -654,13 +752,6 @@ export function CurriculumSingleGoalDetailPage() {
     <div className="w-full h-[calc(100vh-56px)] bg-background text-foreground flex overflow-hidden select-none">
       {/* Main Container */}
       <div className="flex-1 overflow-y-auto p-6 space-y-6 h-full bg-background">
-        {/* Warning banner for ended school year */}
-        {isSchoolYearEnded && (
-          <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-[13px] font-medium flex items-center gap-2 shrink-0">
-            <span>⚠️ Năm học đã kết thúc. Nội dung giáo dục ở chế độ chỉ xem.</span>
-          </div>
-        )}
-
         {/* Clean Header: Title + Right Actions */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-3 border-b border-border">
           <div className="space-y-1 min-w-0">
@@ -669,10 +760,15 @@ export function CurriculumSingleGoalDetailPage() {
                 {goal ? goal.code : 'MT'}
               </span>
               <span className="text-muted-foreground font-normal shrink-0">:</span>
-              <span className="truncate">{goal ? goal.title : t('curriculum.tabGoals', 'Mục tiêu giáo dục')}</span>
+              <span className="truncate">
+                {goal ? goal.title : t('curriculum.tabGoals', 'Mục tiêu giáo dục')}
+              </span>
             </h1>
             <p className="text-[13px] text-muted-foreground font-normal mt-0.5">
-              {t('curriculum.singleGoalSubtitle', 'Thiết lập chi tiết mục tiêu và danh sách nội dung giáo dục cụ thể')}
+              {t(
+                'curriculum.singleGoalSubtitle',
+                'Thiết lập chi tiết mục tiêu và danh sách nội dung giáo dục cụ thể',
+              )}
             </p>
           </div>
 
@@ -691,7 +787,11 @@ export function CurriculumSingleGoalDetailPage() {
                 )}
                 title={
                   prevGoal
-                    ? t('curriculum.prevGoalKeyHint', 'Mục tiêu trước (phím ←): {{code}} - {{title}}', { code: prevGoal.code, title: prevGoal.title })
+                    ? t(
+                        'curriculum.prevGoalKeyHint',
+                        'Mục tiêu trước (phím ←): {{code}} - {{title}}',
+                        { code: prevGoal.code, title: prevGoal.title },
+                      )
                     : t('curriculum.alreadyFirstGoal', 'Đã ở mục tiêu đầu tiên')
                 }
               >
@@ -714,7 +814,11 @@ export function CurriculumSingleGoalDetailPage() {
                 )}
                 title={
                   nextGoal
-                    ? t('curriculum.nextGoalKeyHint', 'Mục tiêu tiếp theo (phím →): {{code}} - {{title}}', { code: nextGoal.code, title: nextGoal.title })
+                    ? t(
+                        'curriculum.nextGoalKeyHint',
+                        'Mục tiêu tiếp theo (phím →): {{code}} - {{title}}',
+                        { code: nextGoal.code, title: nextGoal.title },
+                      )
                     : t('curriculum.alreadyLastGoal', 'Đã ở mục tiêu cuối cùng')
                 }
               >
@@ -731,7 +835,12 @@ export function CurriculumSingleGoalDetailPage() {
                   disabled={isBankPublished}
                   onClick={() => {
                     if (isBankPublished) {
-                      toast.warning(t('curriculum.publishedWarningEdit', 'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để chỉnh sửa.'));
+                      toast.warning(
+                        t(
+                          'curriculum.publishedWarningEdit',
+                          'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để chỉnh sửa.',
+                        ),
+                      );
                       return;
                     }
                     setIsEditDrawerOpen(true);
@@ -742,7 +851,14 @@ export function CurriculumSingleGoalDetailPage() {
                       ? 'opacity-35 cursor-not-allowed text-muted-foreground'
                       : 'hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer',
                   )}
-                  title={isBankPublished ? t('curriculum.unpublishToEditGoalInfo', 'Vui lòng gỡ công bố tại ngân hàng mục tiêu để chỉnh sửa') : t('curriculum.editGoalInfo', 'Chỉnh sửa thông tin mục tiêu')}
+                  title={
+                    isBankPublished
+                      ? t(
+                          'curriculum.unpublishToEditGoalInfo',
+                          'Vui lòng gỡ công bố tại ngân hàng mục tiêu để chỉnh sửa',
+                        )
+                      : t('curriculum.editGoalInfo', 'Chỉnh sửa thông tin mục tiêu')
+                  }
                 >
                   <HugeiconsIcon icon={PencilEdit02Icon} size={15} />
                 </button>
@@ -753,7 +869,12 @@ export function CurriculumSingleGoalDetailPage() {
                   disabled={isBankPublished}
                   onClick={() => {
                     if (isBankPublished) {
-                      toast.error(t('curriculum.publishedErrorDelete', 'Không thể xóa mục tiêu khi ngân hàng mục tiêu đã công bố.'));
+                      toast.error(
+                        t(
+                          'curriculum.publishedErrorDelete',
+                          'Không thể xóa mục tiêu khi ngân hàng mục tiêu đã công bố.',
+                        ),
+                      );
                       return;
                     }
                     setIsDeleteDialogOpen(true);
@@ -764,7 +885,14 @@ export function CurriculumSingleGoalDetailPage() {
                       ? 'opacity-35 cursor-not-allowed text-muted-foreground'
                       : 'hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer',
                   )}
-                  title={isBankPublished ? t('curriculum.unpublishToDeleteGoal', 'Vui lòng gỡ công bố tại ngân hàng mục tiêu để xóa') : t('curriculum.deleteThisGoal', 'Xóa mục tiêu này')}
+                  title={
+                    isBankPublished
+                      ? t(
+                          'curriculum.unpublishToDeleteGoal',
+                          'Vui lòng gỡ công bố tại ngân hàng mục tiêu để xóa',
+                        )
+                      : t('curriculum.deleteThisGoal', 'Xóa mục tiêu này')
+                  }
                 >
                   <HugeiconsIcon icon={Delete02Icon} size={15} />
                 </button>
@@ -780,22 +908,27 @@ export function CurriculumSingleGoalDetailPage() {
               {t('planning.goalInfoTitle', 'Thông tin mục tiêu')}
             </h2>
             <p className="text-[12px] text-muted-foreground mt-0.5">
-              {t('planning.goalInfoSubtitle', 'Chi tiết lĩnh vực phát triển và chỉ số Bộ Giáo dục của mục tiêu.')}
+              {t(
+                'planning.goalInfoSubtitle',
+                'Chi tiết lĩnh vực phát triển và chỉ số Bộ Giáo dục của mục tiêu.',
+              )}
             </p>
           </div>
 
           {/* Lĩnh vực phát triển & Chỉ số Bộ Giáo dục (Chỉ số ẩn đối với khối Mầm) */}
-          <div className={cn(
-            'grid gap-4',
-            ageGroup?.toLowerCase() === 'mam' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
-          )}>
+          <div
+            className={cn(
+              'grid gap-4',
+              ageGroup?.toLowerCase() === 'mam' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2',
+            )}
+          >
             {/* Lĩnh vực phát triển */}
             <div className="p-3 bg-muted/20 border border-border/70 flex flex-col gap-1">
               <span className="text-[11.5px] font-medium text-muted-foreground uppercase tracking-wider">
                 {t('planning.devDomainLabel', 'Lĩnh vực phát triển')}
               </span>
               <span className="text-[13.5px] font-semibold text-foreground truncate">
-                {DOMAIN_LABELS[goal?.domain] || goal?.domainLabel || t('domains.physical', 'Phát triển thể chất')}
+                {getDomainDisplayLabel(goal?.domain, goal?.domainLabel)}
               </span>
             </div>
 
@@ -826,13 +959,18 @@ export function CurriculumSingleGoalDetailPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-border/60">
             <div className="flex flex-col gap-0.5">
               <h2 className="text-[14.5px] font-semibold text-foreground flex items-center gap-2">
-                <span>{t('planning.educationalContentListTitle', 'Danh sách nội dung giáo dục')}</span>
+                <span>
+                  {t('planning.educationalContentListTitle', 'Danh sách nội dung giáo dục')}
+                </span>
                 <span className="text-[11.5px] font-mono font-medium px-2 py-0.5 bg-muted text-muted-foreground border border-border">
                   {contents.length}
                 </span>
               </h2>
               <p className="text-[12px] text-muted-foreground">
-                {t('planning.educationalContentListSubtitle', 'Thiết lập các nội dung giáo dục cụ thể theo chuẩn Thông tư 51/BGDĐT.')}
+                {t(
+                  'planning.educationalContentListSubtitle',
+                  'Thiết lập các nội dung giáo dục cụ thể theo chuẩn Thông tư 51/BGDĐT.',
+                )}
               </p>
             </div>
 
@@ -848,7 +986,10 @@ export function CurriculumSingleGoalDetailPage() {
                   type="text"
                   value={contentSearchQuery}
                   onChange={(e) => handleSearchChange(e.target.value)}
-                  placeholder={t('curriculum.searchContentPlaceholder', 'Tìm kiếm mã STT, nội dung...')}
+                  placeholder={t(
+                    'curriculum.searchContentPlaceholder',
+                    'Tìm kiếm mã STT, nội dung...',
+                  )}
                   className="h-8 pl-8 pr-7 w-48 sm:w-60 text-[12.5px] bg-background border border-border rounded-none focus:outline-none focus:border-[#1447e6] transition-colors placeholder:text-muted-foreground/60"
                 />
                 {contentSearchQuery && (
@@ -875,7 +1016,14 @@ export function CurriculumSingleGoalDetailPage() {
                       ? 'bg-muted text-muted-foreground border border-border cursor-not-allowed opacity-50'
                       : 'bg-[#1447e6] hover:bg-[#1447e6]/90 text-white cursor-pointer',
                   )}
-                  title={isBankPublished ? t('curriculum.unpublishToAddContent', 'Vui lòng gỡ công bố tại ngân hàng mục tiêu để thêm nội dung') : t('curriculum.addEducationalContent', 'Thêm nội dung giáo dục')}
+                  title={
+                    isBankPublished
+                      ? t(
+                          'curriculum.unpublishToAddContent',
+                          'Vui lòng gỡ công bố tại ngân hàng mục tiêu để thêm nội dung',
+                        )
+                      : t('curriculum.addEducationalContent', 'Thêm nội dung giáo dục')
+                  }
                 >
                   <HugeiconsIcon icon={PlusSignIcon} size={14} />
                   <span>{t('curriculum.addEducationalContent', 'Thêm nội dung giáo dục')}</span>
@@ -897,7 +1045,11 @@ export function CurriculumSingleGoalDetailPage() {
             ) : filteredContents.length === 0 ? (
               <div className="py-10 text-center space-y-2">
                 <p className="text-[13px] text-muted-foreground">
-                  {t('curriculum.noContentMatchQuery', 'Không tìm thấy nội dung giáo dục nào khớp với từ khóa "{{query}}".', { query: contentSearchQuery })}
+                  {t(
+                    'curriculum.noContentMatchQuery',
+                    'Không tìm thấy nội dung giáo dục nào khớp với từ khóa "{{query}}".',
+                    { query: contentSearchQuery },
+                  )}
                 </p>
                 <button
                   type="button"
@@ -925,10 +1077,16 @@ export function CurriculumSingleGoalDetailPage() {
                           value={item.title || ''}
                           readOnly={isBankPublished || isSchoolYearEnded}
                           onChange={(e) => handleUpdateContentTitle(item.id, e.target.value)}
-                          placeholder={t('curriculum.enterContentNamePlaceholder', 'Nhập tên nội dung giáo dục {{index}}...', { index: item.originalIndex })}
+                          placeholder={t(
+                            'curriculum.enterContentNamePlaceholder',
+                            'Nhập tên nội dung giáo dục {{index}}...',
+                            { index: item.originalIndex },
+                          )}
                           className={cn(
                             'flex-1 h-9 px-3 bg-background border border-border text-[13.5px] font-medium text-foreground outline-none transition-colors',
-                            isBankPublished || isSchoolYearEnded ? 'cursor-default bg-muted/20 text-muted-foreground' : 'focus:border-primary',
+                            isBankPublished || isSchoolYearEnded
+                              ? 'cursor-default bg-muted/20 text-muted-foreground'
+                              : 'focus:border-primary',
                           )}
                         />
                       </div>
@@ -946,7 +1104,14 @@ export function CurriculumSingleGoalDetailPage() {
                                 ? 'opacity-25 cursor-not-allowed text-muted-foreground'
                                 : 'text-muted-foreground hover:text-destructive hover:bg-destructive/10 hover:border-destructive/20 cursor-pointer',
                             )}
-                            title={isBankPublished ? t('curriculum.unpublishToDeleteContent', 'Vui lòng gỡ công bố tại ngân hàng mục tiêu để xóa') : t('curriculum.deleteThisContent', 'Xóa nội dung này')}
+                            title={
+                              isBankPublished
+                                ? t(
+                                    'curriculum.unpublishToDeleteContent',
+                                    'Vui lòng gỡ công bố tại ngân hàng mục tiêu để xóa',
+                                  )
+                                : t('curriculum.deleteThisContent', 'Xóa nội dung này')
+                            }
                             aria-label={t('curriculum.deleteContentAria', 'Xóa nội dung')}
                           >
                             <HugeiconsIcon icon={Delete02Icon} size={15} />
@@ -966,9 +1131,22 @@ export function CurriculumSingleGoalDetailPage() {
               {/* Range & Total info */}
               <div className="flex items-center gap-3">
                 <span>
-                  {t('curriculum.displayingContentsRange', 'Hiển thị')} <strong className="font-semibold text-foreground font-mono">{startIndex}–{endIndex}</strong> {t('curriculum.outOf', 'trên')} <strong className="font-semibold text-foreground font-mono">{filteredContents.length}</strong> {t('curriculum.contentsUnit', 'nội dung')}
+                  {t('curriculum.displayingContentsRange', 'Hiển thị')}{' '}
+                  <strong className="font-semibold text-foreground font-mono">
+                    {startIndex}–{endIndex}
+                  </strong>{' '}
+                  {t('curriculum.outOf', 'trên')}{' '}
+                  <strong className="font-semibold text-foreground font-mono">
+                    {filteredContents.length}
+                  </strong>{' '}
+                  {t('curriculum.contentsUnit', 'nội dung')}
                   {filteredContents.length !== contents.length && (
-                    <span className="text-muted-foreground/70"> {t('curriculum.totalContentsCount', '(tổng {{count}})', { count: contents.length })}</span>
+                    <span className="text-muted-foreground/70">
+                      {' '}
+                      {t('curriculum.totalContentsCount', '(tổng {{count}})', {
+                        count: contents.length,
+                      })}
+                    </span>
                   )}
                 </span>
 
@@ -1027,11 +1205,12 @@ export function CurriculumSingleGoalDetailPage() {
             {hasChanges ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[12px] font-medium bg-amber-500/10 text-amber-600 border border-amber-500/20">
                 <span className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
-                Có thay đổi chưa lưu
+                {isVi ? 'Có thay đổi chưa lưu' : 'Unsaved changes'}
               </span>
             ) : (
               <span className="text-[11.5px] text-muted-foreground/70 font-sans tracking-tight">
-                {t('curriculum.savedAtTime', 'Đã lưu lúc')} <span className="font-mono text-muted-foreground font-medium">{updatedAt}</span>
+                {t('curriculum.savedAtTime', 'Đã lưu lúc')}{' '}
+                <span className="font-mono text-muted-foreground font-medium">{updatedAt}</span>
               </span>
             )}
           </div>
@@ -1046,7 +1225,7 @@ export function CurriculumSingleGoalDetailPage() {
                 disabled={isSaving}
                 className="h-8 px-3 text-[12px] rounded-none cursor-pointer border-border"
               >
-                Hủy thay đổi
+                {isVi ? 'Hủy thay đổi' : 'Discard changes'}
               </Button>
               <Button
                 type="button"
@@ -1056,7 +1235,13 @@ export function CurriculumSingleGoalDetailPage() {
                 className="h-8 px-3.5 text-[12px] font-medium rounded-none bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer flex items-center gap-1.5 shadow-none"
               >
                 <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} />
-                <span>{isSaving ? 'Đang lưu...' : 'Lưu thay đổi'}</span>
+                <span>
+                  {isSaving
+                    ? t('common.saving', 'Đang lưu...')
+                    : isVi
+                      ? 'Lưu thay đổi'
+                      : 'Save changes'}
+                </span>
               </Button>
             </div>
           )}
@@ -1088,7 +1273,10 @@ export function CurriculumSingleGoalDetailPage() {
                 {t('curriculum.confirmDeleteGoalTitle', 'Xác nhận xóa mục tiêu giáo dục')}
               </h3>
               <p className="text-[12.5px] text-muted-foreground leading-relaxed pt-1">
-                {t('curriculum.confirmDeleteGoalDesc', 'Mục tiêu giáo dục và toàn bộ danh sách nội dung liên quan sẽ bị xóa khỏi ngân hàng mục tiêu. Thao tác này không thể hoàn tác.')}
+                {t(
+                  'curriculum.confirmDeleteGoalDesc',
+                  'Mục tiêu giáo dục và toàn bộ danh sách nội dung liên quan sẽ bị xóa khỏi ngân hàng mục tiêu. Thao tác này không thể hoàn tác.',
+                )}
               </p>
             </div>
 
@@ -1146,7 +1334,11 @@ export function CurriculumSingleGoalDetailPage() {
                 {t('curriculum.confirmDeleteContentTitle', 'Xác nhận xóa nội dung giáo dục')}
               </h3>
               <p className="text-[12.5px] text-muted-foreground leading-relaxed pt-1 break-words whitespace-normal">
-                {t('curriculum.confirmDeleteContentDesc', 'Nội dung giáo dục sẽ bị gỡ bỏ khỏi mục tiêu {{code}}. Thao tác này không thể hoàn tác.', { code: goal?.code })}
+                {t(
+                  'curriculum.confirmDeleteContentDesc',
+                  'Nội dung giáo dục sẽ bị gỡ bỏ khỏi mục tiêu {{code}}. Thao tác này không thể hoàn tác.',
+                  { code: goal?.code },
+                )}
               </p>
             </div>
 

@@ -28,6 +28,11 @@ import {
 import { Printer } from 'lucide-react';
 import { ExcelActionsDropdown } from '@/components/ExcelActionsDropdown';
 import { downloadBlob } from '@/shared/utils/download';
+import {
+  formatDateVn,
+  formatDateRangeDdMm as _formatDateRangeDdMm,
+  generateMonthDays,
+} from '@/shared/utils';
 import { planningApi } from '@/features/planning/planning.api';
 import { cn } from '@/shared/lib/utils';
 import { toast } from 'sonner';
@@ -39,29 +44,12 @@ import { curriculumApi } from './curriculum.api';
 // Days of the week in VN matching WeekPickerCalendar
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
-// Format ISO date (YYYY-MM-DD) to VN format (DD/MM/YYYY)
-const formatDateVn = (dateStr) => {
-  if (!dateStr) return '';
-  const parts = dateStr.split('-');
-  if (parts.length === 3) {
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  }
-  return dateStr;
-};
-
 // Format date range as dd/mm → dd/mm
-const formatDateRangeDdMm = (startDateStr, endDateStr) => {
-  if (!startDateStr && !endDateStr) return 'Chưa xếp ngày';
-  const formatDdMm = (str) => {
-    if (!str) return '';
-    const parts = str.split('-');
-    if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
-    return str;
-  };
-  if (!startDateStr) return `→ ${formatDdMm(endDateStr)}`;
-  if (!endDateStr) return `${formatDdMm(startDateStr)} →`;
-  return `${formatDdMm(startDateStr)} → ${formatDdMm(endDateStr)}`;
-};
+const formatDateRangeDdMm = (startDateStr, endDateStr, emptyLabel = 'Chưa xếp ngày') =>
+  _formatDateRangeDdMm(startDateStr, endDateStr, {
+    emptyLabel,
+    separator: '→',
+  });
 
 // Format date range clean: dd/mm – dd/mm/yyyy (hoặc dd/mm/yyyy – dd/mm/yyyy nếu khác năm)
 const formatDateRangeClean = (startStr, endStr) => {
@@ -77,13 +65,16 @@ const formatDateRangeClean = (startStr, endStr) => {
   return `${formatDateVn(startStr)} – ${formatDateVn(endStr)}`;
 };
 
-// Format timestamp/Date to HH:mm:ss chuẩn UX đồng bộ hệ thống
+// Format timestamp/Date to HH:mm:ss DD/MM/YYYY chuẩn UX đồng bộ hệ thống
 const formatDateTime = (val) => {
   const formatTime = (d) => {
     const hours = String(d.getHours()).padStart(2, '0');
     const minutes = String(d.getMinutes()).padStart(2, '0');
     const seconds = String(d.getSeconds()).padStart(2, '0');
-    return `${hours}:${minutes}:${seconds}`;
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${hours}:${minutes}:${seconds} ${day}/${month}/${year}`;
   };
 
   if (!val) {
@@ -213,65 +204,6 @@ const normalizeSubThemes = (rawList, themeStart = '', themeEnd = '') => {
   return normalized;
 };
 
-// Generate calendar days matrix with Monday as day 0
-function generateMonthDays(year, month) {
-  const firstDay = new Date(year, month, 1);
-  const startDayOfWeek = (firstDay.getDay() + 6) % 7; // Monday = 0, Sunday = 6
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const daysInPrevMonth = new Date(year, month, 0).getDate();
-
-  const days = [];
-  const now = new Date();
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
-  // Previous month trailing days
-  for (let i = startDayOfWeek - 1; i >= 0; i--) {
-    const d = daysInPrevMonth - i;
-    const m = month === 0 ? 11 : month - 1;
-    const y = month === 0 ? year - 1 : year;
-    const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    days.push({
-      day: d,
-      month: m,
-      year: y,
-      dateStr,
-      isCurrentMonth: false,
-      isToday: false,
-    });
-  }
-
-  // Current month days
-  for (let d = 1; d <= daysInMonth; d++) {
-    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    days.push({
-      day: d,
-      month,
-      year,
-      dateStr,
-      isCurrentMonth: true,
-      isToday: false,
-    });
-  }
-
-  // Next month leading days to complete current week row only
-  const remaining = (7 - (days.length % 7)) % 7;
-  for (let d = 1; d <= remaining; d++) {
-    const m = month === 11 ? 0 : month + 1;
-    const y = month === 11 ? year + 1 : year;
-    const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    days.push({
-      day: d,
-      month: m,
-      year: y,
-      dateStr,
-      isCurrentMonth: false,
-      isToday: false,
-    });
-  }
-
-  return days;
-}
-
 // Custom DatePicker for Theme Date Bounds (enforcing whole-week Monday-start / Sunday-end and format dd/mm/yyyy)
 function ThemeDatePicker({
   value,
@@ -285,7 +217,8 @@ function ThemeDatePicker({
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const initialDate = value || referenceStartDate || minDate || new Date().toISOString().slice(0, 10);
+  const initialDate =
+    value || referenceStartDate || minDate || new Date().toISOString().slice(0, 10);
   const parts = initialDate.split('-').map(Number);
   const [viewYear, setViewYear] = useState(parts[0] || new Date().getFullYear());
   const [viewMonth, setViewMonth] = useState(parts[1] ? parts[1] - 1 : new Date().getMonth());
@@ -369,15 +302,24 @@ function ThemeDatePicker({
           )}
         >
           <span>{displayValue || placeholder}</span>
-          <HugeiconsIcon icon={Calendar03Icon} size={14} className="text-muted-foreground shrink-0 ml-1.5" />
+          <HugeiconsIcon
+            icon={Calendar03Icon}
+            size={14}
+            className="text-muted-foreground shrink-0 ml-1.5"
+          />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-[300px] p-3 rounded-none bg-card border-border shadow-xl z-50" align="start">
+      <PopoverContent
+        className="w-[300px] p-3 rounded-none bg-card border-border shadow-xl z-50"
+        align="start"
+      >
         {/* Quick week chips if type === 'end' and referenceStartDate is provided */}
         {type === 'end' && referenceStartDate && (
           <div className="mb-2.5 pb-2.5 border-b border-border/80">
             <div className="text-[11px] font-medium text-muted-foreground mb-1.5 flex items-center justify-between">
-              <span>{t('curriculum.quickSelectThemeDuration', 'Chọn nhanh thời lượng chủ đề:')}</span>
+              <span>
+                {t('curriculum.quickSelectThemeDuration', 'Chọn nhanh thời lượng chủ đề:')}
+              </span>
             </div>
             <div className="grid grid-cols-5 gap-1">
               {[2, 3, 4, 5, 6].map((w) => {
@@ -436,7 +378,9 @@ function ThemeDatePicker({
                 'text-[10.5px] font-semibold py-0.5',
                 type === 'start' && idx === 0 && 'text-primary font-bold',
                 type === 'end' && idx === 6 && 'text-primary font-bold',
-                (type === 'start' && idx !== 0) || (type === 'end' && idx !== 6) ? 'text-muted-foreground/60' : '',
+                (type === 'start' && idx !== 0) || (type === 'end' && idx !== 6)
+                  ? 'text-muted-foreground/60'
+                  : '',
               )}
             >
               {wd}
@@ -464,17 +408,29 @@ function ThemeDatePicker({
                 className={cn(
                   'h-7 text-[11.5px] flex items-center justify-center font-mono transition-colors relative',
                   !d.isCurrentMonth && 'opacity-20 pointer-events-none text-muted-foreground',
-                  d.isCurrentMonth && !isColTarget && 'opacity-35 text-muted-foreground cursor-not-allowed',
-                  d.isCurrentMonth && isColTarget && isOutBounds && 'opacity-30 text-muted-foreground cursor-not-allowed line-through',
-                  d.isCurrentMonth && isColTarget && !isOutBounds && !isSelected && 'hover:bg-primary/10 hover:text-primary font-semibold text-foreground cursor-pointer ring-1 ring-primary/30',
-                  isSelected && 'bg-primary text-primary-foreground font-bold ring-1 ring-primary cursor-pointer',
+                  d.isCurrentMonth &&
+                    !isColTarget &&
+                    'opacity-35 text-muted-foreground cursor-not-allowed',
+                  d.isCurrentMonth &&
+                    isColTarget &&
+                    isOutBounds &&
+                    'opacity-30 text-muted-foreground cursor-not-allowed line-through',
+                  d.isCurrentMonth &&
+                    isColTarget &&
+                    !isOutBounds &&
+                    !isSelected &&
+                    'hover:bg-primary/10 hover:text-primary font-semibold text-foreground cursor-pointer ring-1 ring-primary/30',
+                  isSelected &&
+                    'bg-primary text-primary-foreground font-bold ring-1 ring-primary cursor-pointer',
                 )}
                 title={
                   type === 'start' && idx % 7 !== 0
                     ? t('curriculum.startMustBeMonday', 'Ngày bắt đầu phải là Thứ Hai (cột T2)')
                     : type === 'end' && idx % 7 !== 6
-                    ? t('curriculum.endMustBeSunday', 'Ngày kết thúc phải là Chủ Nhật (cột CN)')
-                    : t('curriculum.selectDate', 'Chọn ngày {{date}}', { date: formatDateVn(d.dateStr) })
+                      ? t('curriculum.endMustBeSunday', 'Ngày kết thúc phải là Chủ Nhật (cột CN)')
+                      : t('curriculum.selectDate', 'Chọn ngày {{date}}', {
+                          date: formatDateVn(d.dateStr),
+                        })
                 }
               >
                 {d.day}
@@ -488,8 +444,8 @@ function ThemeDatePicker({
             {type === 'start'
               ? t('curriculum.onlySelectMonday', 'Chỉ chọn Thứ Hai (T2)')
               : type === 'end'
-              ? t('curriculum.onlySelectSunday', 'Chỉ chọn Chủ Nhật (CN)')
-              : t('curriculum.selectDeadlineDate', 'Chọn ngày hạn nộp BGH')}
+                ? t('curriculum.onlySelectSunday', 'Chỉ chọn Chủ Nhật (CN)')
+                : t('curriculum.selectDeadlineDate', 'Chọn ngày hạn nộp BGH')}
           </span>
           {type === 'deadline' && value && (
             <button
@@ -511,7 +467,8 @@ function ThemeDatePicker({
 }
 
 export function CurriculumThemeDetailPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = !i18n?.language?.startsWith('en');
   const navigate = useNavigate();
   const { yearId = '2025-2026', ageGroup = 'nhatre' } = useParams();
 
@@ -528,9 +485,15 @@ export function CurriculumThemeDetailPage() {
   }, [academicYears.length, fetchAcademicYears]);
 
   const matchedYear = useMemo(() => {
-    const cleanYear = String(yearId || '').replace('–', '-').replace(/^năm\s*học\s*/i, '').trim();
+    const cleanYear = String(yearId || '')
+      .replace('–', '-')
+      .replace(/^năm\s*học\s*/i, '')
+      .trim();
     return academicYears.find((y) => {
-      const yCleanName = String(y.name || '').replace('–', '-').replace(/^năm\s*học\s*/i, '').trim();
+      const yCleanName = String(y.name || '')
+        .replace('–', '-')
+        .replace(/^năm\s*học\s*/i, '')
+        .trim();
       return (
         String(y.id) === String(yearId) ||
         (y.publicId && String(y.publicId) === String(yearId)) ||
@@ -553,7 +516,7 @@ export function CurriculumThemeDetailPage() {
       themeSetInfo?.isSchoolYearEnded === true ||
       themeSetInfo?.schoolYearStatus === 'COMPLETED' ||
       themeSetInfo?.schoolYearStatus === 'ENDED' ||
-      (isYear2025 && (!matchedYear || matchedYear.status !== 'ACTIVE'))
+      (isYear2025 && (!matchedYear || matchedYear.status !== 'ACTIVE')),
     );
   }, [matchedYear, themeSetInfo, yearId]);
   const [themes, setThemes] = useState([]);
@@ -575,7 +538,12 @@ export function CurriculumThemeDetailPage() {
       setIsExportingThemeExcel(true);
       const blob = await planningApi.exportThemePlanExcel({ ageGroup });
       downloadBlob(blob, `Ke_Hoach_Phan_Phoi_Chu_De_35_Tuan_${ageGroup}.xlsx`);
-      toast.success(t('curriculum.exportTheme35WeeksSuccess', 'Đã xuất kế hoạch phân phối chủ đề 35 tuần ra file Excel thành công'));
+      toast.success(
+        t(
+          'curriculum.exportTheme35WeeksSuccess',
+          'Đã xuất kế hoạch phân phối chủ đề 35 tuần ra file Excel thành công',
+        ),
+      );
     } catch (err) {
       console.error('Export theme plan excel failed:', err);
       toast.error(t('curriculum.exportExcelError', 'Có lỗi xảy ra khi xuất file Excel'));
@@ -756,7 +724,10 @@ export function CurriculumThemeDetailPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedTopicIndex, themes]);
 
-  const selectedTopic = (selectedTopicIndex >= 0 && selectedTopicIndex < themes.length) ? themes[selectedTopicIndex] : null;
+  const selectedTopic =
+    selectedTopicIndex >= 0 && selectedTopicIndex < themes.length
+      ? themes[selectedTopicIndex]
+      : null;
   const hasSelectedTopic = Boolean(selectedTopic);
 
   // Helper tính khoảng ngày hợp lệ cho một nhánh cụ thể
@@ -765,9 +736,7 @@ export function CurriculumThemeDetailPage() {
       const prevBranch = index > 0 ? subThemesList[index - 1] : null;
       const nextBranch = index < subThemesList.length - 1 ? subThemesList[index + 1] : null;
 
-      let minDate = prevBranch?.endDate
-        ? addDaysToDate(prevBranch.endDate, 1)
-        : themeStart || '';
+      let minDate = prevBranch?.endDate ? addDaysToDate(prevBranch.endDate, 1) : themeStart || '';
       if (themeStart && minDate < themeStart) minDate = themeStart;
 
       let maxDate = nextBranch?.startDate
@@ -794,24 +763,43 @@ export function CurriculumThemeDetailPage() {
 
   // Handlers for branch topics (Chủ đề nhánh)
   const handleAddSubTheme = () => {
+    const handleAddSubThemeFallback = isVi
+      ? 'Năm học đã kết thúc. Không thể thêm chủ đề nhánh.'
+      : 'Academic year has ended. Cannot add sub-theme.';
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Không thể thêm chủ đề nhánh.');
+      toast.warning(handleAddSubThemeFallback);
       return;
     }
     if (isAllPublished) {
-      toast.warning(t('curriculum.unpublishToAddSubTheme', 'Bộ chủ đề đã công bố. Vui lòng gỡ công bố ở trang tổng quan để thêm nhánh.'));
+      toast.warning(
+        t(
+          'curriculum.unpublishToAddSubTheme',
+          'Bộ chủ đề đã công bố. Vui lòng gỡ công bố ở trang tổng quan để thêm nhánh.',
+        ),
+      );
       return;
     }
     if (subThemes.length >= 6) {
-      toast.warning(t('curriculum.maxSubThemesReached', 'Mỗi chủ đề chỉ được có tối đa 6 chủ đề nhánh.'));
+      toast.warning(
+        t('curriculum.maxSubThemesReached', 'Mỗi chủ đề chỉ được có tối đa 6 chủ đề nhánh.'),
+      );
       return;
     }
     if (!startDate || !endDate) {
-      toast.warning(t('curriculum.themeMissingDateRange', 'Chủ đề chưa có khoảng thời gian bắt đầu và kết thúc.'));
+      toast.warning(
+        t(
+          'curriculum.themeMissingDateRange',
+          'Chủ đề chưa có khoảng thời gian bắt đầu và kết thúc.',
+        ),
+      );
       return;
     }
     if (isThemeFull) {
-      toast.warning(t('curriculum.themeFullyAllocated', 'Chủ đề đã phân bổ đủ thời gian (đến hết {{date}}).', { date: formatDateVn(endDate) }));
+      toast.warning(
+        t('curriculum.themeFullyAllocated', 'Chủ đề đã phân bổ đủ thời gian (đến hết {{date}}).', {
+          date: formatDateVn(endDate),
+        }),
+      );
       return;
     }
     let nextStart = startDate || '';
@@ -837,7 +825,12 @@ export function CurriculumThemeDetailPage() {
     setActiveSubThemeIndex(newIdx);
     setRangeSelectionStart(null);
     setHoveredCalendarDate(null);
-    toast.info(t('curriculum.addedSubThemeInfo', 'Đã thêm nhánh mới. Bạn có thể chọn ngày trực tiếp trên lịch hoặc bấm "+1 Tuần".'));
+    toast.info(
+      t(
+        'curriculum.addedSubThemeInfo',
+        'Đã thêm nhánh mới. Bạn có thể chọn ngày trực tiếp trên lịch hoặc bấm "+1 Tuần".',
+      ),
+    );
   };
 
   const handleAssignSubThemeWeek = (index, wStart, wEnd) => {
@@ -857,11 +850,21 @@ export function CurriculumThemeDetailPage() {
   const handleChangeBranchDuration = (bIdx, targetWeeks) => {
     if (isAllPublished) return;
     if (bIdx !== subThemes.length - 1) {
-      toast.warning(t('curriculum.onlyEditLastSubThemeDuration', 'Chỉ được sửa thời lượng cho chủ đề nhánh ở cuối.'));
+      toast.warning(
+        t(
+          'curriculum.onlyEditLastSubThemeDuration',
+          'Chỉ được sửa thời lượng cho chủ đề nhánh ở cuối.',
+        ),
+      );
       return;
     }
     if (targetWeeks < 1 || targetWeeks > 5) {
-      toast.warning(t('curriculum.subThemeDurationRangeError', 'Thời lượng chủ đề nhánh phải từ 1 đến 5 tuần (không được là 6 tuần).'));
+      toast.warning(
+        t(
+          'curriculum.subThemeDurationRangeError',
+          'Thời lượng chủ đề nhánh phải từ 1 đến 5 tuần (không được là 6 tuần).',
+        ),
+      );
       return;
     }
     const branch = subThemes[bIdx];
@@ -891,11 +894,16 @@ export function CurriculumThemeDetailPage() {
 
     if (themeTotalWeeks > 0) {
       const minNeededForRemaining = remainingBranchesCount * 1;
-      const maxAllowed = Math.max(1, Math.min(5, themeTotalWeeks - precedingWeeks - minNeededForRemaining));
+      const maxAllowed = Math.max(
+        1,
+        Math.min(5, themeTotalWeeks - precedingWeeks - minNeededForRemaining),
+      );
 
       if (targetWeeks > maxAllowed) {
         toast.warning(
-          `Với ${subThemes.length} nhánh trong chủ đề ${themeTotalWeeks} tuần, nhánh ${bIdx + 1} tối đa chỉ có thể là ${maxAllowed} tuần để các nhánh còn lại diễn ra liên tục và không vượt quá thời gian chủ đề.`,
+          isVi
+            ? `Với ${subThemes.length} nhánh trong chủ đề ${themeTotalWeeks} tuần, nhánh ${bIdx + 1} tối đa chỉ có thể là ${maxAllowed} tuần để các nhánh còn lại diễn ra liên tục và không vượt quá thời gian chủ đề.`
+            : `With ${subThemes.length} sub-themes in a ${themeTotalWeeks}-week theme, sub-theme ${bIdx + 1} can be at most ${maxAllowed} week(s) so remaining sub-themes stay contiguous within the theme.`,
         );
         return;
       }
@@ -932,7 +940,9 @@ export function CurriculumThemeDetailPage() {
 
     setSubThemes(updated);
     toast.success(
-      `Đã cập nhật nhánh ${bIdx + 1} thành ${targetWeeks} tuần. Các nhánh đã được căn chỉnh liên tục, không chồng chéo.`,
+      isVi
+        ? `Đã cập nhật nhánh ${bIdx + 1} thành ${targetWeeks} tuần. Các nhánh đã được căn chỉnh liên tục, không chồng chéo.`
+        : `Updated sub-theme ${bIdx + 1} to ${targetWeeks} week(s). All sub-themes have been aligned continuously without overlap.`,
     );
   };
 
@@ -956,12 +966,21 @@ export function CurriculumThemeDetailPage() {
 
   const handleDeleteSubTheme = (index) => {
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Không thể xóa chủ đề nhánh.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Không thể xóa chủ đề nhánh.'
+          : 'Academic year has ended. Cannot delete sub-theme.',
+      );
       return;
     }
     if (isAllPublished) return;
     if (index !== subThemes.length - 1) {
-      toast.warning(t('curriculum.onlyDeleteLastSubTheme', 'Chỉ được xóa chủ đề nhánh ở cuối (xóa dần từ nhánh cuối lên).'));
+      toast.warning(
+        t(
+          'curriculum.onlyDeleteLastSubTheme',
+          'Chỉ được xóa chủ đề nhánh ở cuối (xóa dần từ nhánh cuối lên).',
+        ),
+      );
       return;
     }
     if (activeSubThemeIndex === index) {
@@ -981,18 +1000,34 @@ export function CurriculumThemeDetailPage() {
   const handleAutoAlignSubThemes = () => {
     if (isAllPublished || isReadOnly) return;
     if (!startDate || !endDate) {
-      toast.warning(t('curriculum.pleaseSetThemeDatesFirst', 'Vui lòng thiết lập ngày bắt đầu và kết thúc của chủ đề chính trước.'));
+      toast.warning(
+        t(
+          'curriculum.pleaseSetThemeDatesFirst',
+          'Vui lòng thiết lập ngày bắt đầu và kết thúc của chủ đề chính trước.',
+        ),
+      );
       return;
     }
     if (!isMonday(startDate) || !isSunday(endDate)) {
-      toast.warning(t('curriculum.mainThemeMondaySunday', 'Chủ đề chính phải bắt đầu vào Thứ Hai và kết thúc vào Chủ Nhật.'));
+      toast.warning(
+        t(
+          'curriculum.mainThemeMondaySunday',
+          'Chủ đề chính phải bắt đầu vào Thứ Hai và kết thúc vào Chủ Nhật.',
+        ),
+      );
       return;
     }
     if (!Array.isArray(subThemes) || subThemes.length === 0) return;
 
     const totalDays = Math.round((new Date(endDate) - new Date(startDate)) / 86400000) + 1;
     if (totalDays % 7 !== 0) {
-      toast.warning(t('curriculum.themeMustBeWholeWeeks', 'Thời lượng chủ đề ({{days}} ngày) phải là các tuần trọn vẹn (chia hết cho 7 ngày).', { days: totalDays }));
+      toast.warning(
+        t(
+          'curriculum.themeMustBeWholeWeeks',
+          'Thời lượng chủ đề ({{days}} ngày) phải là các tuần trọn vẹn (chia hết cho 7 ngày).',
+          { days: totalDays },
+        ),
+      );
       return;
     }
 
@@ -1006,7 +1041,9 @@ export function CurriculumThemeDetailPage() {
       for (let i = 0; i < toAdd; i++) {
         workingList.push({
           id: `st-${Date.now()}-${i}`,
-          name: t('curriculum.subThemeDefaultName', 'Chủ đề nhánh {{index}}', { index: workingList.length + 1 }),
+          name: t('curriculum.subThemeDefaultName', 'Chủ đề nhánh {{index}}', {
+            index: workingList.length + 1,
+          }),
           startDate: '',
           endDate: '',
         });
@@ -1015,7 +1052,13 @@ export function CurriculumThemeDetailPage() {
 
     const count = workingList.length;
     if (count > totalWeeks) {
-      toast.error(t('curriculum.subThemesExceedThemeWeeks', 'Số lượng nhánh ({{count}}) nhiều hơn số tuần của chủ đề ({{weeks}} tuần).', { count, weeks: totalWeeks }));
+      toast.error(
+        t(
+          'curriculum.subThemesExceedThemeWeeks',
+          'Số lượng nhánh ({{count}}) nhiều hơn số tuần của chủ đề ({{weeks}} tuần).',
+          { count, weeks: totalWeeks },
+        ),
+      );
       return;
     }
 
@@ -1039,14 +1082,23 @@ export function CurriculumThemeDetailPage() {
 
     setSubThemes(aligned);
     toast.success(
-      t('curriculum.alignedSubThemesSuccess', 'Đã tự động căn chỉnh {{count}} chủ đề nhánh theo tuần trọn vẹn ({{start}} – {{end}})', { count: aligned.length, start: formatDateVn(startDate), end: formatDateVn(endDate) }),
+      t(
+        'curriculum.alignedSubThemesSuccess',
+        'Đã tự động căn chỉnh {{count}} chủ đề nhánh theo tuần trọn vẹn ({{start}} – {{end}})',
+        { count: aligned.length, start: formatDateVn(startDate), end: formatDateVn(endDate) },
+      ),
     );
   };
 
   // Kích hoạt / Tắt chế độ chọn ngày trên lịch cho một nhánh
   const handleToggleSelectSubThemeOnCalendar = (bIdx) => {
     if (isAllPublished) {
-      toast.warning(t('curriculum.unpublishToEditDates', 'Bộ chủ đề đã công bố. Vui lòng bấm "Gỡ công bố" để chỉnh sửa thời gian.'));
+      toast.warning(
+        t(
+          'curriculum.unpublishToEditDates',
+          'Bộ chủ đề đã công bố. Vui lòng bấm "Gỡ công bố" để chỉnh sửa thời gian.',
+        ),
+      );
       return;
     }
     if (activeSubThemeIndex === bIdx) {
@@ -1075,7 +1127,12 @@ export function CurriculumThemeDetailPage() {
   // Gán nhanh 1 tuần (+6 ngày từ ngày bắt đầu / ngày hợp lệ)
   const handleQuickAssignWeek = (bIdx) => {
     if (isAllPublished) {
-      toast.warning('Bộ chủ đề đã công bố. Vui lòng bấm "Gỡ công bố" để chỉnh sửa thời gian.');
+      toast.warning(
+        t(
+          'curriculum.unpublishToEditDates',
+          'Bộ chủ đề đã công bố. Vui lòng bấm "Gỡ công bố" để chỉnh sửa thời gian.',
+        ),
+      );
       return;
     }
     const branch = subThemes[bIdx];
@@ -1105,7 +1162,13 @@ export function CurriculumThemeDetailPage() {
 
     setRangeSelectionStart(null);
     setHoveredCalendarDate(null);
-    toast.success(t('curriculum.assignedOneWeekSuccess', 'Đã gán 1 tuần ({{start}} – {{end}}) cho nhánh {{index}}', { start: formatDateVn(start), end: formatDateVn(end), index: bIdx + 1 }));
+    toast.success(
+      t(
+        'curriculum.assignedOneWeekSuccess',
+        'Đã gán 1 tuần ({{start}} – {{end}}) cho nhánh {{index}}',
+        { start: formatDateVn(start), end: formatDateVn(end), index: bIdx + 1 },
+      ),
+    );
 
     // Nếu đang chọn nhánh này trên lịch, chuyển sang nhánh tiếp theo nếu có
     if (activeSubThemeIndex === bIdx) {
@@ -1123,21 +1186,39 @@ export function CurriculumThemeDetailPage() {
     const curBranch = subThemes[activeSubThemeIndex];
     if (!curBranch) return;
 
-    const { minDate, maxDate } = getMinMaxForSubTheme(activeSubThemeIndex, subThemes, startDate, endDate);
+    const { minDate, maxDate } = getMinMaxForSubTheme(
+      activeSubThemeIndex,
+      subThemes,
+      startDate,
+      endDate,
+    );
 
     if (minDate && dateStr < minDate) {
-      toast.warning(`Ngày chọn (${formatDateVn(dateStr)}) phải từ ${formatDateVn(minDate)} trở đi (nối tiếp nhánh trước).`);
+      toast.warning(
+        isVi
+          ? `Ngày chọn (${formatDateVn(dateStr)}) phải từ ${formatDateVn(minDate)} trở đi (nối tiếp nhánh trước).`
+          : `Selected date (${formatDateVn(dateStr)}) must be on or after ${formatDateVn(minDate)} (following the previous sub-theme).`,
+      );
       return;
     }
     if (maxDate && dateStr > maxDate) {
-      toast.warning(`Ngày chọn (${formatDateVn(dateStr)}) không được vượt quá ngày kết thúc chủ đề (${formatDateVn(maxDate)}).`);
+      toast.warning(
+        isVi
+          ? `Ngày chọn (${formatDateVn(dateStr)}) không được vượt quá ngày kết thúc chủ đề (${formatDateVn(maxDate)}).`
+          : `Selected date (${formatDateVn(dateStr)}) cannot exceed the theme end date (${formatDateVn(maxDate)}).`,
+      );
       return;
     }
 
     // Lần click 1: Chọn ngày bắt đầu
     if (!rangeSelectionStart) {
       if (!isMonday(dateStr)) {
-        toast.warning(t('curriculum.subThemeMondayStart', 'Ngày bắt đầu nhánh phải là Thứ Hai (cột T2 trên lịch).'));
+        toast.warning(
+          t(
+            'curriculum.subThemeMondayStart',
+            'Ngày bắt đầu nhánh phải là Thứ Hai (cột T2 trên lịch).',
+          ),
+        );
         return;
       }
       setRangeSelectionStart(dateStr);
@@ -1146,7 +1227,11 @@ export function CurriculumThemeDetailPage() {
       let suggestedEnd = addDaysToDate(dateStr, 6);
       if (maxDate && suggestedEnd > maxDate) suggestedEnd = maxDate;
       handleUpdateSubTheme(activeSubThemeIndex, 'endDate', suggestedEnd);
-      toast.info(`Bước 1: Đã chọn ngày bắt đầu ${formatDateVn(dateStr)}. Hãy bấm ngày kết thúc (cột CN) trên lịch.`);
+      toast.info(
+        isVi
+          ? `Bước 1: Đã chọn ngày bắt đầu ${formatDateVn(dateStr)}. Hãy bấm ngày kết thúc (cột CN) trên lịch.`
+          : `Step 1: Start date selected (${formatDateVn(dateStr)}). Click the end date (Sun column) on the calendar.`,
+      );
       return;
     }
 
@@ -1154,18 +1239,32 @@ export function CurriculumThemeDetailPage() {
     if (dateStr < rangeSelectionStart) {
       // Người dùng bấm ngày sớm hơn -> Đổi lại ngày bắt đầu
       if (!isMonday(dateStr)) {
-        toast.warning('Ngày bắt đầu nhánh phải là Thứ Hai (cột T2 trên lịch).');
+        toast.warning(
+          t(
+            'curriculum.subThemeMondayStart',
+            'Ngày bắt đầu nhánh phải là Thứ Hai (cột T2 trên lịch).',
+          ),
+        );
         return;
       }
       setRangeSelectionStart(dateStr);
       setHoveredCalendarDate(dateStr);
       handleUpdateSubTheme(activeSubThemeIndex, 'startDate', dateStr);
-      toast.info(`Đã đổi ngày bắt đầu thành ${formatDateVn(dateStr)}. Tiếp tục bấm ngày kết thúc.`);
+      toast.info(
+        isVi
+          ? `Đã đổi ngày bắt đầu thành ${formatDateVn(dateStr)}. Tiếp tục bấm ngày kết thúc.`
+          : `Changed start date to ${formatDateVn(dateStr)}. Now click an end date.`,
+      );
       return;
     }
 
     if (!isSunday(dateStr)) {
-      toast.warning(t('curriculum.subThemeSundayEnd', 'Ngày kết thúc nhánh phải là Chủ Nhật (cột CN trên lịch).'));
+      toast.warning(
+        t(
+          'curriculum.subThemeSundayEnd',
+          'Ngày kết thúc nhánh phải là Chủ Nhật (cột CN trên lịch).',
+        ),
+      );
       return;
     }
 
@@ -1184,14 +1283,22 @@ export function CurriculumThemeDetailPage() {
 
     setRangeSelectionStart(null);
     setHoveredCalendarDate(null);
-    toast.success(`Đã xếp ngày cho nhánh ${activeSubThemeIndex + 1}: ${formatDateVn(finalStart)} – ${formatDateVn(finalEnd)}`);
+    toast.success(
+      isVi
+        ? `Đã xếp ngày cho nhánh ${activeSubThemeIndex + 1}: ${formatDateVn(finalStart)} – ${formatDateVn(finalEnd)}`
+        : `Scheduled dates for sub-theme ${activeSubThemeIndex + 1}: ${formatDateVn(finalStart)} – ${formatDateVn(finalEnd)}`,
+    );
 
     // Tự động chuyển sang nhánh tiếp theo nếu có và chưa có ngày
     if (activeSubThemeIndex + 1 < subThemes.length) {
       const nextBranch = subThemes[activeSubThemeIndex + 1];
       if (!nextBranch.startDate || !nextBranch.endDate) {
         setActiveSubThemeIndex(activeSubThemeIndex + 1);
-        toast.info(`Chuyển sang chọn ngày cho nhánh ${activeSubThemeIndex + 2}`);
+        toast.info(
+          isVi
+            ? `Chuyển sang chọn ngày cho nhánh ${activeSubThemeIndex + 2}`
+            : `Switching to date selection for sub-theme ${activeSubThemeIndex + 2}`,
+        );
         return;
       }
     }
@@ -1220,11 +1327,7 @@ export function CurriculumThemeDetailPage() {
       if (!dateStr || !Array.isArray(subThemes)) return null;
       return (
         subThemes.find(
-          (st) =>
-            st.startDate &&
-            st.endDate &&
-            dateStr >= st.startDate &&
-            dateStr <= st.endDate,
+          (st) => st.startDate && st.endDate && dateStr >= st.startDate && dateStr <= st.endDate,
         ) || null
       );
     },
@@ -1267,7 +1370,16 @@ export function CurriculumThemeDetailPage() {
       (note || '').trim() !== origNote.trim() ||
       isSubChanged
     );
-  }, [selectedTopic, topicName, startDate, endDate, submissionDeadline, allowLateSubmit, note, subThemes]);
+  }, [
+    selectedTopic,
+    topicName,
+    startDate,
+    endDate,
+    submissionDeadline,
+    allowLateSubmit,
+    note,
+    subThemes,
+  ]);
 
   // Kiểm tra trùng lặp tên chủ đề trong cùng bộ chủ đề
   const isDuplicateThemeName = useMemo(() => {
@@ -1345,7 +1457,9 @@ export function CurriculumThemeDetailPage() {
 
     const prevTopic = selectedTopicIndex > 0 ? themes[selectedTopicIndex - 1] : null;
     const nextTopic =
-      selectedTopicIndex >= 0 && selectedTopicIndex < themes.length - 1 ? themes[selectedTopicIndex + 1] : null;
+      selectedTopicIndex >= 0 && selectedTopicIndex < themes.length - 1
+        ? themes[selectedTopicIndex + 1]
+        : null;
 
     // 1. minAllowedStart:
     // - Sau chủ đề liền trước (prevTopic.endDate + 1 ngày).
@@ -1370,7 +1484,11 @@ export function CurriculumThemeDetailPage() {
     }
 
     // 3. Ràng buộc với startDate:
-    let minAllowedEnd = startDate ? addDaysToDate(startDate, 13) : (minAllowedStart ? addDaysToDate(minAllowedStart, 13) : academicYearStart);
+    let minAllowedEnd = startDate
+      ? addDaysToDate(startDate, 13)
+      : minAllowedStart
+        ? addDaysToDate(minAllowedStart, 13)
+        : academicYearStart;
 
     if (startDate) {
       const max6Weeks = addDaysToDate(startDate, 41);
@@ -1401,7 +1519,15 @@ export function CurriculumThemeDetailPage() {
       nextTopicName: nextTopic?.name,
       nextTopicStartDate: nextTopic?.startDate,
     };
-  }, [academicYearBounds, selectedTopicIndex, themes, subThemes, startDate, endDate, isAllPublished]);
+  }, [
+    academicYearBounds,
+    selectedTopicIndex,
+    themes,
+    subThemes,
+    startDate,
+    endDate,
+    isAllPublished,
+  ]);
 
   const handleStartDateChange = (val) => {
     if (isAllPublished) return;
@@ -1411,16 +1537,25 @@ export function CurriculumThemeDetailPage() {
     }
 
     if (!isMonday(val)) {
-      toast.error(t('curriculum.mainThemeMondayStartError', 'Ngày bắt đầu chủ đề phải là Thứ Hai (đầu tuần).'));
+      toast.error(
+        t(
+          'curriculum.mainThemeMondayStartError',
+          'Ngày bắt đầu chủ đề phải là Thứ Hai (đầu tuần).',
+        ),
+      );
       return;
     }
 
     // Cảnh báo nếu thay đổi làm thời gian nhánh nằm ngoài chủ đề lớn
     if (val && Array.isArray(subThemes) && subThemes.length > 0) {
-      const hasBranchOutside = subThemes.some((b) => (b.startDate && b.startDate < val) || (b.endDate && b.endDate < val));
+      const hasBranchOutside = subThemes.some(
+        (b) => (b.startDate && b.startDate < val) || (b.endDate && b.endDate < val),
+      );
       if (hasBranchOutside) {
         toast.warning(
-          'Ngày bắt đầu chủ đề lớn đã thay đổi. Có chủ đề nhánh nằm ngoài khoảng thời gian này, vui lòng điều chỉnh lại thời gian các chủ đề nhánh.',
+          isVi
+            ? 'Ngày bắt đầu chủ đề lớn đã thay đổi. Có chủ đề nhánh nằm ngoài khoảng thời gian này, vui lòng điều chỉnh lại thời gian các chủ đề nhánh.'
+            : 'Main theme start date changed. Some sub-themes fall outside this range; please adjust their dates.',
         );
       }
     }
@@ -1428,13 +1563,17 @@ export function CurriculumThemeDetailPage() {
     // 1. Ngoại lệ: Nằm ngoài năm học
     if (themeDateBounds.academicYearStart && val < themeDateBounds.academicYearStart) {
       toast.error(
-        `Ngày bắt đầu (${formatDateVn(val)}) không được nằm ngoài năm học (năm học bắt đầu từ ngày ${formatDateVn(themeDateBounds.academicYearStart)}).`,
+        isVi
+          ? `Ngày bắt đầu (${formatDateVn(val)}) không được nằm ngoài năm học (năm học bắt đầu từ ngày ${formatDateVn(themeDateBounds.academicYearStart)}).`
+          : `Start date (${formatDateVn(val)}) cannot be outside the school year (starts ${formatDateVn(themeDateBounds.academicYearStart)}).`,
       );
       return;
     }
     if (themeDateBounds.academicYearEnd && val > themeDateBounds.academicYearEnd) {
       toast.error(
-        `Ngày bắt đầu (${formatDateVn(val)}) không được sau ngày kết thúc năm học (${formatDateVn(themeDateBounds.academicYearEnd)}).`,
+        isVi
+          ? `Ngày bắt đầu (${formatDateVn(val)}) không được sau ngày kết thúc năm học (${formatDateVn(themeDateBounds.academicYearEnd)}).`
+          : `Start date (${formatDateVn(val)}) cannot be after the school year end date (${formatDateVn(themeDateBounds.academicYearEnd)}).`,
       );
       return;
     }
@@ -1442,15 +1581,23 @@ export function CurriculumThemeDetailPage() {
     // 2. Ngoại lệ: Nằm trong hoặc trước chủ đề liền trước
     if (themeDateBounds.prevTopicEndDate && val <= themeDateBounds.prevTopicEndDate) {
       toast.error(
-        `Ngày bắt đầu không được nằm trong hoặc trước chủ đề trước ("${themeDateBounds.prevTopicName}" kết thúc ngày ${formatDateVn(themeDateBounds.prevTopicEndDate)}). Ngày sớm nhất cho phép là ${formatDateVn(themeDateBounds.minAllowedStart)}.`,
+        isVi
+          ? `Ngày bắt đầu không được nằm trong hoặc trước chủ đề trước ("${themeDateBounds.prevTopicName}" kết thúc ngày ${formatDateVn(themeDateBounds.prevTopicEndDate)}). Ngày sớm nhất cho phép là ${formatDateVn(themeDateBounds.minAllowedStart)}.`
+          : `Start date cannot overlap or precede the previous theme ("${themeDateBounds.prevTopicName}" ends ${formatDateVn(themeDateBounds.prevTopicEndDate)}). Earliest allowed is ${formatDateVn(themeDateBounds.minAllowedStart)}.`,
       );
       return;
     }
 
     // 3. Ngoại lệ: Đè lên hoặc sau chủ đề tiếp theo (chỉ kiểm tra khi đã xuất bản)
-    if (isAllPublished && themeDateBounds.nextTopicStartDate && val >= themeDateBounds.nextTopicStartDate) {
+    if (
+      isAllPublished &&
+      themeDateBounds.nextTopicStartDate &&
+      val >= themeDateBounds.nextTopicStartDate
+    ) {
       toast.error(
-        `Ngày bắt đầu không được đè lên hoặc sau chủ đề tiếp theo ("${themeDateBounds.nextTopicName}" bắt đầu ngày ${formatDateVn(themeDateBounds.nextTopicStartDate)}).`,
+        isVi
+          ? `Ngày bắt đầu không được đè lên hoặc sau chủ đề tiếp theo ("${themeDateBounds.nextTopicName}" bắt đầu ngày ${formatDateVn(themeDateBounds.nextTopicStartDate)}).`
+          : `Start date cannot overlap or follow the next theme ("${themeDateBounds.nextTopicName}" starts ${formatDateVn(themeDateBounds.nextTopicStartDate)}).`,
       );
       return;
     }
@@ -1463,14 +1610,22 @@ export function CurriculumThemeDetailPage() {
       const defaultEnd = addDaysToDate(val, 20); // 3 weeks
       targetEnd = defaultEnd;
       setEndDate(defaultEnd);
-      toast.info(`Đã đặt ngày kết thúc là ${formatDateVn(defaultEnd)} (3 tuần).`);
+      toast.info(
+        isVi
+          ? `Đã đặt ngày kết thúc là ${formatDateVn(defaultEnd)} (3 tuần).`
+          : `Set end date to ${formatDateVn(defaultEnd)} (3 weeks).`,
+      );
     } else {
       const diffDays = Math.round((new Date(endDate) - new Date(val)) / 86400000) + 1;
       if (diffDays < 14 || diffDays > 42 || diffDays % 7 !== 0) {
         const defaultEnd = addDaysToDate(val, 20); // 3 weeks
         targetEnd = defaultEnd;
         setEndDate(defaultEnd);
-        toast.info(`Đã điều chỉnh ngày kết thúc thành ${formatDateVn(defaultEnd)} (3 tuần).`);
+        toast.info(
+          isVi
+            ? `Đã điều chỉnh ngày kết thúc thành ${formatDateVn(defaultEnd)} (3 tuần).`
+            : `Adjusted end date to ${formatDateVn(defaultEnd)} (3 weeks).`,
+        );
       }
     }
 
@@ -1487,16 +1642,25 @@ export function CurriculumThemeDetailPage() {
     }
 
     if (!isSunday(val)) {
-      toast.error(t('curriculum.mainThemeSundayEndError', 'Ngày kết thúc chủ đề phải là Chủ Nhật (cuối tuần).'));
+      toast.error(
+        t(
+          'curriculum.mainThemeSundayEndError',
+          'Ngày kết thúc chủ đề phải là Chủ Nhật (cuối tuần).',
+        ),
+      );
       return;
     }
 
     // Cảnh báo nếu thay đổi làm thời gian nhánh nằm ngoài chủ đề lớn
     if (val && Array.isArray(subThemes) && subThemes.length > 0) {
-      const hasBranchOutside = subThemes.some((b) => (b.startDate && b.startDate > val) || (b.endDate && b.endDate > val));
+      const hasBranchOutside = subThemes.some(
+        (b) => (b.startDate && b.startDate > val) || (b.endDate && b.endDate > val),
+      );
       if (hasBranchOutside) {
         toast.warning(
-          'Ngày kết thúc chủ đề lớn đã thay đổi. Có chủ đề nhánh nằm ngoài khoảng thời gian này, vui lòng điều chỉnh lại thời gian các chủ đề nhánh.',
+          isVi
+            ? 'Ngày kết thúc chủ đề lớn đã thay đổi. Có chủ đề nhánh nằm ngoài khoảng thời gian này, vui lòng điều chỉnh lại thời gian các chủ đề nhánh.'
+            : 'Main theme end date changed. Some sub-themes fall outside this range; please adjust their dates.',
         );
       }
     }
@@ -1504,13 +1668,17 @@ export function CurriculumThemeDetailPage() {
     // 1. Ngoại lệ: Nằm ngoài năm học
     if (themeDateBounds.academicYearEnd && val > themeDateBounds.academicYearEnd) {
       toast.error(
-        `Ngày kết thúc (${formatDateVn(val)}) không được nằm ngoài năm học (năm học kết thúc ngày ${formatDateVn(themeDateBounds.academicYearEnd)}).`,
+        isVi
+          ? `Ngày kết thúc (${formatDateVn(val)}) không được nằm ngoài năm học (năm học kết thúc ngày ${formatDateVn(themeDateBounds.academicYearEnd)}).`
+          : `End date (${formatDateVn(val)}) cannot be outside the school year (ends ${formatDateVn(themeDateBounds.academicYearEnd)}).`,
       );
       return;
     }
     if (themeDateBounds.academicYearStart && val < themeDateBounds.academicYearStart) {
       toast.error(
-        `Ngày kết thúc (${formatDateVn(val)}) không được trước ngày bắt đầu năm học (${formatDateVn(themeDateBounds.academicYearStart)}).`,
+        isVi
+          ? `Ngày kết thúc (${formatDateVn(val)}) không được trước ngày bắt đầu năm học (${formatDateVn(themeDateBounds.academicYearStart)}).`
+          : `End date (${formatDateVn(val)}) cannot be before school year start (${formatDateVn(themeDateBounds.academicYearStart)}).`,
       );
       return;
     }
@@ -1518,15 +1686,23 @@ export function CurriculumThemeDetailPage() {
     // 2. Ngoại lệ: Trước ngày bắt đầu của chính chủ đề
     if (startDate && val < startDate) {
       toast.error(
-        `Ngày kết thúc (${formatDateVn(val)}) không được trước ngày bắt đầu (${formatDateVn(startDate)}).`,
+        isVi
+          ? `Ngày kết thúc (${formatDateVn(val)}) không được trước ngày bắt đầu (${formatDateVn(startDate)}).`
+          : `End date (${formatDateVn(val)}) cannot be before start date (${formatDateVn(startDate)}).`,
       );
       return;
     }
 
     // 3. Ngoại lệ: Đè lên hoặc sau chủ đề tiếp theo (chỉ kiểm tra khi đã xuất bản)
-    if (isAllPublished && themeDateBounds.nextTopicStartDate && val >= themeDateBounds.nextTopicStartDate) {
+    if (
+      isAllPublished &&
+      themeDateBounds.nextTopicStartDate &&
+      val >= themeDateBounds.nextTopicStartDate
+    ) {
       toast.error(
-        `Ngày kết thúc không được đè lên hoặc sau chủ đề tiếp theo ("${themeDateBounds.nextTopicName}" bắt đầu ngày ${formatDateVn(themeDateBounds.nextTopicStartDate)}). Ngày muộn nhất cho phép là ${formatDateVn(themeDateBounds.maxAllowedEnd)}.`,
+        isVi
+          ? `Ngày kết thúc không được đè lên hoặc sau chủ đề tiếp theo ("${themeDateBounds.nextTopicName}" bắt đầu ngày ${formatDateVn(themeDateBounds.nextTopicStartDate)}). Ngày muộn nhất cho phép là ${formatDateVn(themeDateBounds.maxAllowedEnd)}.`
+          : `End date cannot overlap or follow the next theme ("${themeDateBounds.nextTopicName}" starts ${formatDateVn(themeDateBounds.nextTopicStartDate)}). Latest allowed is ${formatDateVn(themeDateBounds.maxAllowedEnd)}.`,
       );
       return;
     }
@@ -1534,7 +1710,9 @@ export function CurriculumThemeDetailPage() {
     // 4. Ngoại lệ: Nằm trong hoặc trước chủ đề liền trước
     if (themeDateBounds.prevTopicEndDate && val <= themeDateBounds.prevTopicEndDate) {
       toast.error(
-        `Ngày kết thúc không được nằm trong hoặc trước chủ đề trước ("${themeDateBounds.prevTopicName}" kết thúc ngày ${formatDateVn(themeDateBounds.prevTopicEndDate)}).`,
+        isVi
+          ? `Ngày kết thúc không được nằm trong hoặc trước chủ đề trước ("${themeDateBounds.prevTopicName}" kết thúc ngày ${formatDateVn(themeDateBounds.prevTopicEndDate)}).`
+          : `End date cannot overlap or precede the previous theme ("${themeDateBounds.prevTopicName}" ends ${formatDateVn(themeDateBounds.prevTopicEndDate)}).`,
       );
       return;
     }
@@ -1543,15 +1721,27 @@ export function CurriculumThemeDetailPage() {
     if (startDate && val) {
       const diffDays = Math.round((new Date(val) - new Date(startDate)) / 86400000) + 1;
       if (diffDays < 14) {
-        toast.warning(`Thời lượng chủ đề tối thiểu là 2 tuần (14 ngày). Hiện tại là ${diffDays} ngày.`);
+        toast.warning(
+          isVi
+            ? `Thời lượng chủ đề tối thiểu là 2 tuần (14 ngày). Hiện tại là ${diffDays} ngày.`
+            : `Theme duration must be at least 2 weeks (14 days). Currently ${diffDays} day(s).`,
+        );
         return;
       }
       if (diffDays > 42) {
-        toast.warning(`Thời lượng chủ đề tối đa là 6 tuần (42 ngày). Hiện tại là ${diffDays} ngày.`);
+        toast.warning(
+          isVi
+            ? `Thời lượng chủ đề tối đa là 6 tuần (42 ngày). Hiện tại là ${diffDays} ngày.`
+            : `Theme duration can be at most 6 weeks (42 days). Currently ${diffDays} day(s).`,
+        );
         return;
       }
       if (diffDays % 7 !== 0) {
-        toast.error(`Thời lượng chủ đề phải là các tuần trọn vẹn (chia hết cho 7 ngày). Hiện tại là ${diffDays} ngày.`);
+        toast.error(
+          isVi
+            ? `Thời lượng chủ đề phải là các tuần trọn vẹn (chia hết cho 7 ngày). Hiện tại là ${diffDays} ngày.`
+            : `Theme duration must consist of full weeks (divisible by 7 days). Currently ${diffDays} day(s).`,
+        );
         return;
       }
     }
@@ -1585,19 +1775,35 @@ export function CurriculumThemeDetailPage() {
   const handleSaveTopic = async (isSilent = false) => {
     if (isTeacher || isReadOnly || isSaving) return;
     if (!topicName.trim()) {
-      if (!isSilent) toast.error(t('curriculum.topicNameRequired', 'Tên chủ đề không được để trống.'));
+      if (!isSilent)
+        toast.error(t('curriculum.topicNameRequired', 'Tên chủ đề không được để trống.'));
       return;
     }
     if (isDuplicateThemeName) {
-      if (!isSilent) toast.error(t('curriculum.themeNameExistsDesc', 'Tên chủ đề đã tồn tại trong bộ chủ đề này. Vui lòng nhập tên khác.'));
+      if (!isSilent)
+        toast.error(
+          t(
+            'curriculum.themeNameExistsDesc',
+            'Tên chủ đề đã tồn tại trong bộ chủ đề này. Vui lòng nhập tên khác.',
+          ),
+        );
       return;
     }
     if (duplicateSubThemeIndexes.size > 0) {
-      if (!isSilent) toast.error(t('curriculum.subThemeNameExistsDesc', 'Tên chủ đề nhánh đã tồn tại trong chủ đề này. Vui lòng nhập tên khác.'));
+      if (!isSilent)
+        toast.error(
+          t(
+            'curriculum.subThemeNameExistsDesc',
+            'Tên chủ đề nhánh đã tồn tại trong chủ đề này. Vui lòng nhập tên khác.',
+          ),
+        );
       return;
     }
     if (!startDate || !endDate) {
-      if (!isSilent) toast.error(t('curriculum.missingDatesError', 'Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc.'));
+      if (!isSilent)
+        toast.error(
+          t('curriculum.missingDatesError', 'Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc.'),
+        );
       return;
     }
     if (startDate > endDate) {
@@ -1607,54 +1813,107 @@ export function CurriculumThemeDetailPage() {
 
     // Ngoại lệ: Nằm ngoài năm học
     if (themeDateBounds.academicYearStart && startDate < themeDateBounds.academicYearStart) {
-      if (!isSilent) toast.error(`Ngày bắt đầu (${formatDateVn(startDate)}) không được trước ngày bắt đầu năm học (${formatDateVn(themeDateBounds.academicYearStart)}).`);
+      if (!isSilent)
+        toast.error(
+          isVi
+            ? `Ngày bắt đầu (${formatDateVn(startDate)}) không được trước ngày bắt đầu năm học (${formatDateVn(themeDateBounds.academicYearStart)}).`
+            : `Start date (${formatDateVn(startDate)}) cannot be before school year start (${formatDateVn(themeDateBounds.academicYearStart)}).`,
+        );
       return;
     }
     if (themeDateBounds.academicYearEnd && endDate > themeDateBounds.academicYearEnd) {
-      if (!isSilent) toast.error(`Ngày kết thúc (${formatDateVn(endDate)}) không được sau ngày kết thúc năm học (${formatDateVn(themeDateBounds.academicYearEnd)}).`);
+      if (!isSilent)
+        toast.error(
+          isVi
+            ? `Ngày kết thúc (${formatDateVn(endDate)}) không được sau ngày kết thúc năm học (${formatDateVn(themeDateBounds.academicYearEnd)}).`
+            : `End date (${formatDateVn(endDate)}) cannot be after school year end (${formatDateVn(themeDateBounds.academicYearEnd)}).`,
+        );
       return;
     }
 
     // Kiểm tra thời lượng chủ đề tối thiểu 2 tuần (14 ngày), tối đa 6 tuần (42 ngày)
     const diffDays = Math.round((new Date(endDate) - new Date(startDate)) / 86400000) + 1;
     if (diffDays < 14) {
-      if (!isSilent) toast.error(`Thời lượng chủ đề tối thiểu là 2 tuần (14 ngày). Hiện tại là ${diffDays} ngày.`);
+      if (!isSilent)
+        toast.error(
+          isVi
+            ? `Thời lượng chủ đề tối thiểu là 2 tuần (14 ngày). Hiện tại là ${diffDays} ngày.`
+            : `Theme duration must be at least 2 weeks (14 days). Currently ${diffDays} day(s).`,
+        );
       return;
     }
     if (diffDays > 42) {
-      if (!isSilent) toast.error(`Thời lượng chủ đề tối đa là 6 tuần (42 ngày). Hiện tại là ${diffDays} ngày.`);
+      if (!isSilent)
+        toast.error(
+          isVi
+            ? `Thời lượng chủ đề tối đa là 6 tuần (42 ngày). Hiện tại là ${diffDays} ngày.`
+            : `Theme duration can be at most 6 weeks (42 days). Currently ${diffDays} day(s).`,
+        );
       return;
     }
 
     // Ràng buộc tuần chuẩn: Chủ đề phải bắt đầu Thứ Hai và kết thúc Chủ Nhật
     if (!isMonday(startDate)) {
-      if (!isSilent) toast.error(`Ngày bắt đầu chủ đề (${formatDateVn(startDate)}) phải là Thứ Hai.`);
+      if (!isSilent)
+        toast.error(
+          isVi
+            ? `Ngày bắt đầu chủ đề (${formatDateVn(startDate)}) phải là Thứ Hai.`
+            : `Theme start date (${formatDateVn(startDate)}) must be Monday.`,
+        );
       return;
     }
     if (!isSunday(endDate)) {
-      if (!isSilent) toast.error(`Ngày kết thúc chủ đề (${formatDateVn(endDate)}) phải là Chủ Nhật.`);
+      if (!isSilent)
+        toast.error(
+          isVi
+            ? `Ngày kết thúc chủ đề (${formatDateVn(endDate)}) phải là Chủ Nhật.`
+            : `Theme end date (${formatDateVn(endDate)}) must be Sunday.`,
+        );
       return;
     }
     if (diffDays % 7 !== 0) {
-      if (!isSilent) toast.error(`Thời lượng chủ đề (${diffDays} ngày) phải là các tuần trọn vẹn (chia hết cho 7 ngày).`);
+      if (!isSilent)
+        toast.error(
+          isVi
+            ? `Thời lượng chủ đề (${diffDays} ngày) phải là các tuần trọn vẹn (chia hết cho 7 ngày).`
+            : `Theme duration (${diffDays} days) must consist of full weeks (divisible by 7 days).`,
+        );
       return;
     }
 
     if (themeDateBounds.minAllowedStart && startDate < themeDateBounds.minAllowedStart) {
       if (!isSilent) {
         toast.error(
-          `Ngày bắt đầu (${formatDateVn(startDate)}) không được trước ${formatDateVn(themeDateBounds.minAllowedStart)}${themeDateBounds.prevTopicName ? ` (sau chủ đề "${themeDateBounds.prevTopicName}")` : ''
-          }.`,
+          isVi
+            ? `Ngày bắt đầu (${formatDateVn(startDate)}) không được trước ${formatDateVn(themeDateBounds.minAllowedStart)}${
+                themeDateBounds.prevTopicName ? ` (sau chủ đề "${themeDateBounds.prevTopicName}")` : ''
+              }.`
+            : `Start date (${formatDateVn(startDate)}) cannot be before ${formatDateVn(themeDateBounds.minAllowedStart)}${
+                themeDateBounds.prevTopicName ? ` (after "${themeDateBounds.prevTopicName}")` : ''
+              }.`,
         );
       }
       return;
     }
 
-    if (isAllPublished && themeDateBounds.maxAllowedEnd && endDate > themeDateBounds.maxAllowedEnd) {
+    if (
+      isAllPublished &&
+      themeDateBounds.maxAllowedEnd &&
+      endDate > themeDateBounds.maxAllowedEnd
+    ) {
       if (!isSilent) {
         toast.error(
-          `Ngày kết thúc (${formatDateVn(endDate)}) không được sau ${formatDateVn(themeDateBounds.maxAllowedEnd)}${themeDateBounds.nextTopicName ? ` (trước chủ đề "${themeDateBounds.nextTopicName}")` : ''
-          }.`,
+          isVi
+            ? `Ngày kết thúc (${formatDateVn(endDate)}) không được sau ${formatDateVn(themeDateBounds.maxAllowedEnd)}${
+                themeDateBounds.nextTopicName
+                  ? ` (trước chủ đề "${themeDateBounds.nextTopicName}")`
+                  : ''
+              }.`
+            : `End date (${formatDateVn(endDate)}) cannot be after ${formatDateVn(themeDateBounds.maxAllowedEnd)}${
+                themeDateBounds.nextTopicName
+                  ? ` (before "${themeDateBounds.nextTopicName}")`
+                  : ''
+              }.`,
         );
       }
       return;
@@ -1663,7 +1922,9 @@ export function CurriculumThemeDetailPage() {
     // Chuẩn hóa tên nhánh: nếu chưa nhập thì đặt tên mặc định
     const preparedSubThemes = subThemes.map((st, idx) => ({
       ...st,
-      name: (st.name || '').trim() || `Chủ đề nhánh ${idx + 1}`,
+      name:
+        (st.name || '').trim() ||
+        t('curriculum.subThemeDefaultName', { index: idx + 1, defaultValue: `Chủ đề nhánh ${idx + 1}` }),
     }));
 
     // Kiểm tra không trùng tên chủ đề nhánh
@@ -1671,7 +1932,13 @@ export function CurriculumThemeDetailPage() {
     for (const b of preparedSubThemes) {
       const lower = b.name.toLowerCase();
       if (seenBranchNames.has(lower)) {
-        if (!isSilent) toast.error('Tên chủ đề nhánh đã tồn tại trong chủ đề này. Vui lòng nhập tên khác.');
+        if (!isSilent)
+          toast.error(
+            t(
+              'curriculum.subThemeNameExistsDesc',
+              'Tên chủ đề nhánh đã tồn tại trong chủ đề này. Vui lòng nhập tên khác.',
+            ),
+          );
         return;
       }
       seenBranchNames.add(lower);
@@ -1679,13 +1946,27 @@ export function CurriculumThemeDetailPage() {
 
     // Validate các chủ đề nhánh
     if (preparedSubThemes.length > 0) {
-      if (startDate && preparedSubThemes[0].startDate && preparedSubThemes[0].startDate !== startDate) {
-        if (!isSilent) toast.error(`Nhánh đầu tiên ("${preparedSubThemes[0].name}") phải bắt đầu từ ngày bắt đầu chủ đề chính (${formatDateVn(startDate)}).`);
+      if (
+        startDate &&
+        preparedSubThemes[0].startDate &&
+        preparedSubThemes[0].startDate !== startDate
+      ) {
+        if (!isSilent)
+          toast.error(
+            isVi
+              ? `Nhánh đầu tiên ("${preparedSubThemes[0].name}") phải bắt đầu từ ngày bắt đầu chủ đề chính (${formatDateVn(startDate)}).`
+              : `First sub-theme ("${preparedSubThemes[0].name}") must start on the main theme start date (${formatDateVn(startDate)}).`,
+          );
         return;
       }
       const lastBranch = preparedSubThemes[preparedSubThemes.length - 1];
       if (isAllPublished && endDate && lastBranch.endDate !== endDate) {
-        if (!isSilent) toast.error(`Nhánh cuối cùng ("${lastBranch.name}") phải kết thúc vào ngày kết thúc chủ đề chính (${formatDateVn(endDate)}).`);
+        if (!isSilent)
+          toast.error(
+            isVi
+              ? `Nhánh cuối cùng ("${lastBranch.name}") phải kết thúc vào ngày kết thúc chủ đề chính (${formatDateVn(endDate)}).`
+              : `Last sub-theme ("${lastBranch.name}") must end on the main theme end date (${formatDateVn(endDate)}).`,
+          );
         return;
       }
     }
@@ -1694,13 +1975,20 @@ export function CurriculumThemeDetailPage() {
       const cur = preparedSubThemes[i];
       if (cur.startDate && cur.endDate) {
         if (cur.startDate > cur.endDate) {
-          if (!isSilent) toast.error(`Chủ đề nhánh "${cur.name}": Ngày bắt đầu không được sau ngày kết thúc.`);
+          if (!isSilent)
+            toast.error(
+              isVi
+                ? `Chủ đề nhánh "${cur.name}": Ngày bắt đầu không được sau ngày kết thúc.`
+                : `Sub-theme "${cur.name}": Start date cannot be after end date.`,
+            );
           return;
         }
         if (startDate && cur.startDate < startDate) {
           if (!isSilent) {
             toast.error(
-              `Chủ đề nhánh "${cur.name}": Ngày bắt đầu (${formatDateVn(cur.startDate)}) không được trước ngày bắt đầu chủ đề chính (${formatDateVn(startDate)}).`,
+              isVi
+                ? `Chủ đề nhánh "${cur.name}": Ngày bắt đầu (${formatDateVn(cur.startDate)}) không được trước ngày bắt đầu chủ đề chính (${formatDateVn(startDate)}).`
+                : `Sub-theme "${cur.name}": Start date (${formatDateVn(cur.startDate)}) cannot be before main theme start (${formatDateVn(startDate)}).`,
             );
           }
           return;
@@ -1708,23 +1996,40 @@ export function CurriculumThemeDetailPage() {
         if (endDate && cur.endDate > endDate) {
           if (!isSilent) {
             toast.error(
-              `Chủ đề nhánh "${cur.name}": Ngày kết thúc (${formatDateVn(cur.endDate)}) không được sau ngày kết thúc chủ đề chính (${formatDateVn(endDate)}).`,
+              isVi
+                ? `Chủ đề nhánh "${cur.name}": Ngày kết thúc (${formatDateVn(cur.endDate)}) không được sau ngày kết thúc chủ đề chính (${formatDateVn(endDate)}).`
+                : `Sub-theme "${cur.name}": End date (${formatDateVn(cur.endDate)}) cannot be after main theme end (${formatDateVn(endDate)}).`,
             );
           }
           return;
         }
         if (!isMonday(cur.startDate)) {
-          if (!isSilent) toast.error(`Chủ đề nhánh số ${i + 1} ("${cur.name}"): Ngày bắt đầu (${formatDateVn(cur.startDate)}) phải là Thứ Hai.`);
+          if (!isSilent)
+            toast.error(
+              isVi
+                ? `Chủ đề nhánh số ${i + 1} ("${cur.name}"): Ngày bắt đầu (${formatDateVn(cur.startDate)}) phải là Thứ Hai.`
+                : `Sub-theme #${i + 1} ("${cur.name}"): Start date (${formatDateVn(cur.startDate)}) must be Monday.`,
+            );
           return;
         }
         if (!isSunday(cur.endDate)) {
-          if (!isSilent) toast.error(`Chủ đề nhánh số ${i + 1} ("${cur.name}"): Ngày kết thúc (${formatDateVn(cur.endDate)}) phải là Chủ Nhật.`);
+          if (!isSilent)
+            toast.error(
+              isVi
+                ? `Chủ đề nhánh số ${i + 1} ("${cur.name}"): Ngày kết thúc (${formatDateVn(cur.endDate)}) phải là Chủ Nhật.`
+                : `Sub-theme #${i + 1} ("${cur.name}"): End date (${formatDateVn(cur.endDate)}) must be Sunday.`,
+            );
           return;
         }
         const stDiffMs = new Date(cur.endDate) - new Date(cur.startDate);
         const stDiffDays = Math.round(stDiffMs / 86400000) + 1;
         if (stDiffDays % 7 !== 0) {
-          if (!isSilent) toast.error(`Chủ đề nhánh số ${i + 1} ("${cur.name}"): Thời lượng (${stDiffDays} ngày) phải là các tuần trọn vẹn (chia hết cho 7 ngày).`);
+          if (!isSilent)
+            toast.error(
+              isVi
+                ? `Chủ đề nhánh số ${i + 1} ("${cur.name}"): Thời lượng (${stDiffDays} ngày) phải là các tuần trọn vẹn (chia hết cho 7 ngày).`
+                : `Sub-theme #${i + 1} ("${cur.name}"): Duration (${stDiffDays} days) must consist of full weeks (divisible by 7 days).`,
+            );
           return;
         }
         if (i > 0) {
@@ -1734,7 +2039,9 @@ export function CurriculumThemeDetailPage() {
             if (cur.startDate !== expectedStart) {
               if (!isSilent) {
                 toast.error(
-                  `Chủ đề nhánh số ${i + 1} ("${cur.name}") phải bắt đầu liền kề vào Thứ Hai (${formatDateVn(expectedStart)}) ngay sau nhánh số ${i} ("${prev.name}").`,
+                  isVi
+                    ? `Chủ đề nhánh số ${i + 1} ("${cur.name}") phải bắt đầu liền kề vào Thứ Hai (${formatDateVn(expectedStart)}) ngay sau nhánh số ${i} ("${prev.name}").`
+                    : `Sub-theme #${i + 1} ("${cur.name}") must start contiguously on Monday (${formatDateVn(expectedStart)}) right after sub-theme #${i} ("${prev.name}").`,
                 );
               }
               return;
@@ -1778,12 +2085,20 @@ export function CurriculumThemeDetailPage() {
         }
         setLastSavedAt(new Date());
         if (!isSilent) {
-          toast.success(`Đã lưu thay đổi cho chủ đề "${topicName.trim()}"`);
+          toast.success(
+            isVi
+              ? `Đã lưu thay đổi cho chủ đề "${topicName.trim()}"`
+              : `Saved changes for theme "${topicName.trim()}"`,
+          );
         }
       } catch (err) {
         console.warn('Failed to save themes on server:', err);
         if (!isSilent) {
-          toast.error(err?.response?.data?.message || err?.message || 'Lỗi khi lưu dữ liệu lên máy chủ.');
+          toast.error(
+            err?.response?.data?.message ||
+              err?.message ||
+              (isVi ? 'Lỗi khi lưu dữ liệu lên máy chủ.' : 'Failed to save changes to the server.'),
+          );
         }
       } finally {
         setIsSaving(false);
@@ -1828,7 +2143,11 @@ export function CurriculumThemeDetailPage() {
 
   const handleTogglePublish = async () => {
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Không thể thay đổi trạng thái công bố bộ chủ đề.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Không thể thay đổi trạng thái công bố bộ chủ đề.'
+          : 'Academic year has ended. Cannot change theme set publication status.',
+      );
       return;
     }
     if (!isAllPublished) {
@@ -1838,7 +2157,9 @@ export function CurriculumThemeDetailPage() {
         const cur = themes[i];
         if (cur.startDate && prev.endDate && cur.startDate <= prev.endDate) {
           toast.error(
-            `Không thể công bố: Chủ đề "${cur.name || cur.code}" (${formatDateVn(cur.startDate)}) bị trùng hoặc đi trước ngày kết thúc của chủ đề trước "${prev.name || prev.code}" (${formatDateVn(prev.endDate)}).`,
+            isVi
+              ? `Không thể công bố: Chủ đề "${cur.name || cur.code}" (${formatDateVn(cur.startDate)}) bị trùng hoặc đi trước ngày kết thúc của chủ đề trước "${prev.name || prev.code}" (${formatDateVn(prev.endDate)}).`
+              : `Cannot publish: Theme "${cur.name || cur.code}" (${formatDateVn(cur.startDate)}) overlaps or precedes the previous theme "${prev.name || prev.code}" (${formatDateVn(prev.endDate)}).`,
           );
           return;
         }
@@ -1846,7 +2167,9 @@ export function CurriculumThemeDetailPage() {
           const gapDays = Math.round((new Date(cur.startDate) - new Date(prev.endDate)) / 86400000);
           if ((gapDays - 1) % 7 !== 0) {
             toast.error(
-              `Không thể công bố: Khoảng cách giữa chủ đề "${prev.name || prev.code}" và "${cur.name || cur.code}" không hợp lệ. Khoảng cách phải là các tuần trọn vẹn (bắt đầu vào Thứ Hai và kết thúc vào Chủ Nhật).`,
+              isVi
+                ? `Không thể công bố: Khoảng cách giữa chủ đề "${prev.name || prev.code}" và "${cur.name || cur.code}" không hợp lệ. Khoảng cách phải là các tuần trọn vẹn (bắt đầu vào Thứ Hai và kết thúc vào Chủ Nhật).`
+                : `Cannot publish: Gap between themes "${prev.name || prev.code}" and "${cur.name || cur.code}" is invalid. Gaps must consist of full weeks (Monday to Sunday).`,
             );
             return;
           }
@@ -1856,26 +2179,36 @@ export function CurriculumThemeDetailPage() {
       // Kiểm tra tất cả chủ đề: thời lượng 2–6 tuần, từ 2 đến 6 nhánh, và nhánh bao phủ trọn thời gian
       for (const th of themes) {
         if (!th.startDate || !th.endDate) {
-          toast.error(`Không thể công bố: Chủ đề "${th.name || th.code}" chưa có đầy đủ ngày bắt đầu và ngày kết thúc.`);
+          toast.error(
+            isVi
+              ? `Không thể công bố: Chủ đề "${th.name || th.code}" chưa có đầy đủ ngày bắt đầu và ngày kết thúc.`
+              : `Cannot publish: Theme "${th.name || th.code}" is missing start or end dates.`,
+          );
           return;
         }
 
         const diffDays = Math.round((new Date(th.endDate) - new Date(th.startDate)) / 86400000) + 1;
         if (diffDays < 14) {
           toast.error(
-            `Không thể công bố: Chủ đề "${th.name || th.code}" có thời lượng ${diffDays} ngày (tối thiểu cần 2 tuần - 14 ngày trọn vẹn từ Thứ Hai đến Chủ Nhật).`
+            isVi
+              ? `Không thể công bố: Chủ đề "${th.name || th.code}" có thời lượng ${diffDays} ngày (tối thiểu cần 2 tuần - 14 ngày trọn vẹn từ Thứ Hai đến Chủ Nhật).`
+              : `Cannot publish: Theme "${th.name || th.code}" is ${diffDays} days long (minimum 2 full weeks / 14 days from Monday to Sunday required).`,
           );
           return;
         }
         if (diffDays > 42) {
           toast.error(
-            `Không thể công bố: Chủ đề "${th.name || th.code}" có thời lượng ${diffDays} ngày (tối đa là 6 tuần - 42 ngày).`
+            isVi
+              ? `Không thể công bố: Chủ đề "${th.name || th.code}" có thời lượng ${diffDays} ngày (tối đa là 6 tuần - 42 ngày).`
+              : `Cannot publish: Theme "${th.name || th.code}" is ${diffDays} days long (maximum 6 weeks / 42 days).`,
           );
           return;
         }
         if (diffDays % 7 !== 0) {
           toast.error(
-            `Không thể công bố: Chủ đề "${th.name || th.code}" có thời lượng ${diffDays} ngày (phải là các tuần trọn vẹn, chia hết cho 7 ngày).`
+            isVi
+              ? `Không thể công bố: Chủ đề "${th.name || th.code}" có thời lượng ${diffDays} ngày (phải là các tuần trọn vẹn, chia hết cho 7 ngày).`
+              : `Cannot publish: Theme "${th.name || th.code}" is ${diffDays} days long (must be full weeks divisible by 7 days).`,
           );
           return;
         }
@@ -1883,7 +2216,9 @@ export function CurriculumThemeDetailPage() {
         const normSubs = normalizeSubThemes(th.subThemes);
         if (normSubs.length < 2 || normSubs.length > 6) {
           toast.error(
-            `Không thể công bố: Chủ đề "${th.name || th.code}" phải có từ 2 đến 6 chủ đề nhánh (hiện có ${normSubs.length} nhánh).`
+            isVi
+              ? `Không thể công bố: Chủ đề "${th.name || th.code}" phải có từ 2 đến 6 chủ đề nhánh (hiện có ${normSubs.length} nhánh).`
+              : `Cannot publish: Theme "${th.name || th.code}" must have 2 to 6 sub-themes (currently ${normSubs.length}).`,
           );
           return;
         }
@@ -1891,12 +2226,18 @@ export function CurriculumThemeDetailPage() {
         for (let i = 0; i < normSubs.length; i++) {
           const cur = normSubs[i];
           if (!cur.startDate || !cur.endDate) {
-            toast.error(`Không thể công bố: Chủ đề nhánh "${cur.name}" chưa có ngày bắt đầu và kết thúc.`);
+            toast.error(
+              isVi
+                ? `Không thể công bố: Chủ đề nhánh "${cur.name}" chưa có ngày bắt đầu và kết thúc.`
+                : `Cannot publish: Sub-theme "${cur.name}" is missing start or end dates.`,
+            );
             return;
           }
           if (i === 0 && cur.startDate !== th.startDate) {
             toast.error(
-              `Không thể công bố: Nhánh đầu tiên ("${cur.name}") phải bắt đầu đúng ngày bắt đầu của chủ đề (${formatDateVn(th.startDate)}).`
+              isVi
+                ? `Không thể công bố: Nhánh đầu tiên ("${cur.name}") phải bắt đầu đúng ngày bắt đầu của chủ đề (${formatDateVn(th.startDate)}).`
+                : `Cannot publish: First sub-theme ("${cur.name}") must start on the theme start date (${formatDateVn(th.startDate)}).`,
             );
             return;
           }
@@ -1905,7 +2246,9 @@ export function CurriculumThemeDetailPage() {
             const expectedStart = addDaysToDate(prev.endDate, 1);
             if (cur.startDate !== expectedStart) {
               toast.error(
-                `Không thể công bố: Nhánh "${cur.name}" phải bắt đầu liền kề (${formatDateVn(expectedStart)}) ngay sau nhánh "${prev.name}".`
+                isVi
+                  ? `Không thể công bố: Nhánh "${cur.name}" phải bắt đầu liền kề (${formatDateVn(expectedStart)}) ngay sau nhánh "${prev.name}".`
+                  : `Cannot publish: Sub-theme "${cur.name}" must start contiguously (${formatDateVn(expectedStart)}) after "${prev.name}".`,
               );
               return;
             }
@@ -1915,7 +2258,9 @@ export function CurriculumThemeDetailPage() {
         const last = normSubs[normSubs.length - 1];
         if (!last?.endDate || last.endDate !== th.endDate) {
           toast.error(
-            `Không thể công bố: Nhánh cuối cùng ("${last?.name}") kết thúc ngày ${formatDateVn(last?.endDate)}, trong khi chủ đề "${th.name || th.code}" kết thúc ngày ${formatDateVn(th.endDate)}. Vui lòng phân bổ nhánh bao phủ hết thời gian chủ đề.`
+            isVi
+              ? `Không thể công bố: Nhánh cuối cùng ("${last?.name}") kết thúc ngày ${formatDateVn(last?.endDate)}, trong khi chủ đề "${th.name || th.code}" kết thúc ngày ${formatDateVn(th.endDate)}. Vui lòng phân bổ nhánh bao phủ hết thời gian chủ đề.`
+              : `Cannot publish: Last sub-theme ("${last?.name}") ends on ${formatDateVn(last?.endDate)}, while theme "${th.name || th.code}" ends on ${formatDateVn(th.endDate)}. Please align sub-themes to cover the entire theme.`,
           );
           return;
         }
@@ -1931,43 +2276,74 @@ export function CurriculumThemeDetailPage() {
         status: nextStatus,
       });
       if (res && res.success === false) {
-        throw new Error(res.message || 'Không thể cập nhật trạng thái bộ chủ đề');
+        throw new Error(
+          res.message ||
+            (isVi
+              ? 'Không thể cập nhật trạng thái bộ chủ đề'
+              : 'Failed to update theme set status'),
+        );
       }
 
       setStatus(nextStatus);
       const updatedThemes = themes.map((t) => ({ ...t, status: nextStatus }));
       setThemes(updatedThemes);
-      setUpdatedAt(new Date().toLocaleDateString('vi-VN'));
+      setUpdatedAt(new Date().toLocaleDateString(isVi ? 'vi-VN' : 'en-GB'));
       localStorage.setItem(`sorak_curriculum_${yearId}_${ageGroup}_status`, nextStatus);
 
       toast.success(
         nextStatus === 'PUBLISHED'
-          ? 'Đã công bố toàn bộ chủ đề trong năm học cho khối này!'
-          : 'Đã chuyển toàn bộ chủ đề về bản nháp (Được phép chỉnh sửa và lưu)',
+          ? isVi
+            ? 'Đã công bố toàn bộ chủ đề trong năm học cho khối này!'
+            : 'Published all themes in this school year for this grade!'
+          : isVi
+            ? 'Đã chuyển toàn bộ chủ đề về bản nháp (Được phép chỉnh sửa và lưu)'
+            : 'Reverted all themes to draft (Editing and saving permitted)',
       );
     } catch (err) {
       console.warn('Failed to update theme set status on server:', err);
-      const errMsg = err.response?.data?.message || err.message || 'Không thể cập nhật trạng thái bộ chủ đề.';
+      const errMsg =
+        err.response?.data?.message ||
+        err.message ||
+        (isVi
+          ? 'Không thể cập nhật trạng thái bộ chủ đề.'
+          : 'Failed to update theme set status.');
       toast.error(errMsg);
     }
   };
 
   const handleDeleteCurrentTopic = async () => {
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Không thể xóa chủ đề.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Không thể xóa chủ đề.'
+          : 'Academic year has ended. Cannot delete theme.',
+      );
       return;
     }
     if (isAllPublished) {
-      toast.error('Không thể xóa chủ đề khi bộ chủ đề đã công bố.');
+      toast.error(
+        isVi
+          ? 'Không thể xóa chủ đề khi bộ chủ đề đã công bố.'
+          : 'Cannot delete a theme while the theme set is published.',
+      );
       return;
     }
     if (themes.length <= 1) {
-      toast.error('Phải giữ lại ít nhất một chủ đề trong năm học.');
+      toast.error(
+        isVi
+          ? 'Phải giữ lại ít nhất một chủ đề trong năm học.'
+          : 'At least one theme must be kept in the school year.',
+      );
       return;
     }
 
     const curTopic = themes[selectedTopicIndex];
-    const topicToDeleteName = curTopic?.name || `Chủ đề ${curTopic?.code || ''}`;
+    const topicToDeleteName =
+      curTopic?.name ||
+      t('planning.themePrefix', {
+        index: curTopic?.code || '',
+        defaultValue: `Chủ đề ${curTopic?.code || ''}`,
+      });
 
     const updated = themes.filter((_, idx) => idx !== selectedTopicIndex);
     const reindexed = updated.map((t, idx) => ({
@@ -1988,25 +2364,37 @@ export function CurriculumThemeDetailPage() {
         ageGroup,
         themes: reindexed,
       });
-      toast.success(`Đã xóa "${topicToDeleteName}"`);
+      toast.success(
+        isVi ? `Đã xóa "${topicToDeleteName}"` : `Deleted "${topicToDeleteName}"`,
+      );
     } catch (err) {
       console.warn('Failed to sync deleted topic to server:', err);
-      toast.error('Không thể xóa chủ đề. Vui lòng thử lại.');
+      toast.error(
+        isVi ? 'Không thể xóa chủ đề. Vui lòng thử lại.' : 'Failed to delete theme. Please try again.',
+      );
     }
   };
 
   // Add new topic
   const handleAddNewTopic = async () => {
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Không thể thêm chủ đề mới.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Không thể thêm chủ đề mới.'
+          : 'Academic year has ended. Cannot add new theme.',
+      );
       return;
     }
     if (isAllPublished) {
-      toast.warning('Bộ chủ đề đã công bố. Vui lòng gỡ công bố để thêm chủ đề mới.');
+      toast.warning(
+        isVi
+          ? 'Bộ chủ đề đã công bố. Vui lòng gỡ công bố để thêm chủ đề mới.'
+          : 'Theme set is published. Please unpublish to add a new theme.',
+      );
       return;
     }
     if (isAcademicYearFull) {
-      toast.warning('Một năm học tối đa 20 chủ đề lớn.');
+      toast.warning(t('curriculum.maxThemesReached', 'Một năm học tối đa 20 chủ đề lớn.'));
       return;
     }
     const nextCode = String(themes.length + 1).padStart(2, '0');
@@ -2025,7 +2413,9 @@ export function CurriculumThemeDetailPage() {
 
     if (academicYearBounds.end && defaultStart > academicYearBounds.end) {
       toast.warning(
-        `Ngày bắt đầu (${formatDateVn(defaultStart)}) vượt quá ngày kết thúc năm học (${formatDateVn(academicYearBounds.end)}).`,
+        isVi
+          ? `Ngày bắt đầu (${formatDateVn(defaultStart)}) vượt quá ngày kết thúc năm học (${formatDateVn(academicYearBounds.end)}).`
+          : `Start date (${formatDateVn(defaultStart)}) exceeds school year end date (${formatDateVn(academicYearBounds.end)}).`,
       );
       return;
     }
@@ -2037,7 +2427,9 @@ export function CurriculumThemeDetailPage() {
 
     if (remainingDays < 14) {
       toast.error(
-        `Không thể tạo chủ đề mới vì thời gian còn lại của năm học chỉ có ${remainingDays} ngày (${remainingDays === 1 ? formatDateVn(defaultStart) : `${formatDateVn(defaultStart)} – ${formatDateVn(academicYearBounds.end)}`}). Chủ đề cần từ 2 đến 6 tuần trọn vẹn (Thứ Hai–Chủ Nhật). Vui lòng điều chỉnh thời gian các chủ đề trước đó.`
+        isVi
+          ? `Không thể tạo chủ đề mới vì thời gian còn lại của năm học chỉ có ${remainingDays} ngày (${remainingDays === 1 ? formatDateVn(defaultStart) : `${formatDateVn(defaultStart)} – ${formatDateVn(academicYearBounds.end)}`}). Chủ đề cần từ 2 đến 6 tuần trọn vẹn (Thứ Hai–Chủ Nhật). Vui lòng điều chỉnh thời gian các chủ đề trước đó.`
+          : `Cannot create a new theme because only ${remainingDays} day(s) remain in the school year (${remainingDays === 1 ? formatDateVn(defaultStart) : `${formatDateVn(defaultStart)} – ${formatDateVn(academicYearBounds.end)}`}). Each theme requires 2–6 full weeks (Mon–Sun).`,
       );
       return;
     }
@@ -2051,7 +2443,7 @@ export function CurriculumThemeDetailPage() {
     const newTopic = {
       id: `th-${Date.now()}`,
       code: nextCode,
-      name: `Chủ đề mới ${nextCode}`,
+      name: isVi ? `Chủ đề mới ${nextCode}` : `New Theme ${nextCode}`,
       startDate: defaultStart,
       endDate: defaultEnd,
       submissionDeadline: '',
@@ -2064,7 +2456,11 @@ export function CurriculumThemeDetailPage() {
     setThemes(updated);
     setSelectedTopicIndex(updated.length - 1);
     loadTopicIntoForm(newTopic);
-    toast.success(`Đã thêm chủ đề mới ${nextCode} (${formatDateVn(defaultStart)} – ${formatDateVn(defaultEnd)})`);
+    toast.success(
+      isVi
+        ? `Đã thêm chủ đề mới ${nextCode} (${formatDateVn(defaultStart)} – ${formatDateVn(defaultEnd)})`
+        : `Added new theme ${nextCode} (${formatDateVn(defaultStart)} – ${formatDateVn(defaultEnd)})`,
+    );
 
     setTimeout(() => {
       topicNameInputRef.current?.focus?.();
@@ -2129,7 +2525,8 @@ export function CurriculumThemeDetailPage() {
     };
   }, [academicYearBounds]);
 
-  const isPrevDisabled = calendarYear < minYear || (calendarYear === minYear && calendarMonth <= minMonth);
+  const isPrevDisabled =
+    calendarYear < minYear || (calendarYear === minYear && calendarMonth <= minMonth);
   const isNextDisabled = month2Year > maxYear || (month2Year === maxYear && month2 >= maxMonth);
 
   // Calendar Navigation
@@ -2178,7 +2575,9 @@ export function CurriculumThemeDetailPage() {
         loadTopicIntoForm(themes[matchedIdx]);
       } else {
         toast.warning(
-          `Ngày ${formatDateVn(dateStr)} không thuộc khung thời gian của chủ đề này (${formatDateRangeDdMm(startDate, endDate)}).`,
+          isVi
+            ? `Ngày ${formatDateVn(dateStr)} không thuộc khung thời gian của chủ đề này (${formatDateRangeDdMm(startDate, endDate, t('planning.noDatesScheduled', 'Chưa xếp ngày'))}).`
+            : `Date ${formatDateVn(dateStr)} is outside this theme's timeframe (${formatDateRangeDdMm(startDate, endDate, t('planning.noDatesScheduled', 'Chưa xếp ngày'))}).`,
         );
       }
       return;
@@ -2190,7 +2589,9 @@ export function CurriculumThemeDetailPage() {
     // Kiểm tra tuần có nằm trọn trong chủ đề không
     if (weekStart < startDate || weekEnd > endDate) {
       toast.warning(
-        `Tuần ${formatDateVn(weekStart)} – ${formatDateVn(weekEnd)} vượt khỏi khung thời gian chủ đề (${formatDateVn(startDate)} – ${formatDateVn(endDate)}).`,
+        isVi
+          ? `Tuần ${formatDateVn(weekStart)} – ${formatDateVn(weekEnd)} vượt khỏi khung thời gian chủ đề (${formatDateVn(startDate)} – ${formatDateVn(endDate)}).`
+          : `Week ${formatDateVn(weekStart)} – ${formatDateVn(weekEnd)} exceeds theme timeframe (${formatDateVn(startDate)} – ${formatDateVn(endDate)}).`,
       );
       return;
     }
@@ -2208,10 +2609,19 @@ export function CurriculumThemeDetailPage() {
         );
         if (otherIdx !== -1 && otherIdx !== activeSubThemeIndex) {
           setActiveSubThemeIndex(otherIdx);
-          toast.info(`Đã chuyển sang xem "${subThemes[otherIdx].name || `Nhánh ${otherIdx + 1}`}".`);
+          toast.info(
+            isVi
+              ? `Đã chuyển sang xem "${subThemes[otherIdx].name || `Nhánh ${otherIdx + 1}`}".`
+              : `Switched to "${subThemes[otherIdx].name || `Sub-theme ${otherIdx + 1}`}".`,
+          );
           return;
         }
-        toast.info('Chỉ được sửa hoặc thu bớt thời lượng cho chủ đề nhánh ở cuối.');
+        toast.info(
+          t(
+            'curriculum.onlyEditLastSubThemeDuration',
+            'Chỉ được sửa hoặc thu bớt thời lượng cho chủ đề nhánh ở cuối.',
+          ),
+        );
         return;
       }
 
@@ -2219,12 +2629,15 @@ export function CurriculumThemeDetailPage() {
       if (!cur.startDate || !cur.endDate) {
         handleAssignSubThemeWeek(activeSubThemeIndex, weekStart, weekEnd);
         toast.success(
-          `Đã chọn tuần ${formatDateVn(weekStart)} – ${formatDateVn(weekEnd)} (1 tuần) cho "${cur.name || `Nhánh ${activeSubThemeIndex + 1}`}". Nhấp tuần tiếp theo để mở rộng 2–5 tuần, hoặc nhấp lại để bỏ chọn.`,
+          isVi
+            ? `Đã chọn tuần ${formatDateVn(weekStart)} – ${formatDateVn(weekEnd)} (1 tuần) cho "${cur.name || `Nhánh ${activeSubThemeIndex + 1}`}". Nhấp tuần tiếp theo để mở rộng 2–5 tuần, hoặc nhấp lại để bỏ chọn.`
+            : `Selected week ${formatDateVn(weekStart)} – ${formatDateVn(weekEnd)} (1 week) for "${cur.name || `Sub-theme ${activeSubThemeIndex + 1}`}". Click next week to extend (2–5 weeks).`,
         );
         return;
       }
 
-      const curDiffDays = Math.round((new Date(cur.endDate) - new Date(cur.startDate)) / 86400000) + 1;
+      const curDiffDays =
+        Math.round((new Date(cur.endDate) - new Date(cur.startDate)) / 86400000) + 1;
       const curWeeks = Math.round(curDiffDays / 7);
 
       // TH2: Nhấp vào tuần NẰM TRONG khoảng ngày hiện tại của nhánh
@@ -2232,7 +2645,9 @@ export function CurriculumThemeDetailPage() {
         if (curWeeks === 1) {
           // Không xoá khi nhấp lần 2 (nhánh giữ tối thiểu 1 tuần)
           toast.info(
-            `"${cur.name || `Nhánh ${activeSubThemeIndex + 1}`}" đang là 1 tuần (thời lượng tối thiểu). Nhấp tuần tiếp theo để mở rộng.`,
+            isVi
+              ? `"${cur.name || `Nhánh ${activeSubThemeIndex + 1}`}" đang là 1 tuần (thời lượng tối thiểu). Nhấp tuần tiếp theo để mở rộng.`
+              : `"${cur.name || `Sub-theme ${activeSubThemeIndex + 1}`}" is 1 week (minimum duration). Click next week to extend.`,
           );
           return;
         }
@@ -2243,7 +2658,9 @@ export function CurriculumThemeDetailPage() {
           const newEnd = addDaysToDate(cur.endDate, -7);
           handleAssignSubThemeWeek(activeSubThemeIndex, cur.startDate, newEnd);
           toast.info(
-            `Đã giảm tuần cuối của "${cur.name || `Nhánh ${activeSubThemeIndex + 1}`}", thời lượng còn ${curWeeks - 1} tuần (${formatDateVn(cur.startDate)} – ${formatDateVn(newEnd)}).`,
+            isVi
+              ? `Đã giảm tuần cuối của "${cur.name || `Nhánh ${activeSubThemeIndex + 1}`}", thời lượng còn ${curWeeks - 1} tuần (${formatDateVn(cur.startDate)} – ${formatDateVn(newEnd)}).`
+              : `Removed last week from "${cur.name || `Sub-theme ${activeSubThemeIndex + 1}`}", now ${curWeeks - 1} week(s) (${formatDateVn(cur.startDate)} – ${formatDateVn(newEnd)}).`,
           );
           return;
         }
@@ -2251,9 +2668,12 @@ export function CurriculumThemeDetailPage() {
         // Nếu nhấp vào một tuần ở phía trước tuần cuối: thu gọn từ tuần cuối dần lên tới tuần này
         if (weekEnd < cur.endDate) {
           handleAssignSubThemeWeek(activeSubThemeIndex, cur.startDate, weekEnd);
-          const updatedWeeks = Math.round((new Date(weekEnd) - new Date(cur.startDate)) / 86400000 / 7) + 1;
+          const updatedWeeks =
+            Math.round((new Date(weekEnd) - new Date(cur.startDate)) / 86400000 / 7) + 1;
           toast.info(
-            `Đã thu bớt tuần từ cuối lên, thời lượng còn ${updatedWeeks} tuần (${formatDateVn(cur.startDate)} – ${formatDateVn(weekEnd)}).`,
+            isVi
+              ? `Đã thu bớt tuần từ cuối lên, thời lượng còn ${updatedWeeks} tuần (${formatDateVn(cur.startDate)} – ${formatDateVn(weekEnd)}).`
+              : `Trimmed trailing weeks, duration is now ${updatedWeeks} week(s) (${formatDateVn(cur.startDate)} – ${formatDateVn(weekEnd)}).`,
           );
           return;
         }
@@ -2272,13 +2692,18 @@ export function CurriculumThemeDetailPage() {
       );
       if (otherSubIdx !== -1) {
         setActiveSubThemeIndex(otherSubIdx);
-        toast.info(`Đã chuyển sang xem nhánh "${subThemes[otherSubIdx].name || `Nhánh ${otherSubIdx + 1}`}".`);
+        toast.info(
+          isVi
+            ? `Đã chuyển sang xem nhánh "${subThemes[otherSubIdx].name || `Nhánh ${otherSubIdx + 1}`}".`
+            : `Switched to sub-theme "${subThemes[otherSubIdx].name || `Sub-theme ${otherSubIdx + 1}`}".`,
+        );
         return;
       }
 
       // TH4: Nhấp vào tuần trống phía sau cur.endDate -> Mở rộng nhánh lên 2, 3, 4, 5 tuần (không được là 6 tuần)
       if (weekStart > cur.endDate) {
-        const newDiffDays = Math.round((new Date(weekEnd) - new Date(cur.startDate)) / 86400000) + 1;
+        const newDiffDays =
+          Math.round((new Date(weekEnd) - new Date(cur.startDate)) / 86400000) + 1;
         const newWeeks = Math.round(newDiffDays / 7);
 
         // Kiểm tra xem có đè lên nhánh nào khác nằm giữa không
@@ -2293,14 +2718,19 @@ export function CurriculumThemeDetailPage() {
         if (!hasConflict && newWeeks <= 5) {
           handleAssignSubThemeWeek(activeSubThemeIndex, cur.startDate, weekEnd);
           toast.success(
-            `Đã mở rộng "${cur.name || `Nhánh ${activeSubThemeIndex + 1}`}" thành ${newWeeks} tuần (${formatDateVn(cur.startDate)} – ${formatDateVn(weekEnd)}).`,
+            isVi
+              ? `Đã mở rộng "${cur.name || `Nhánh ${activeSubThemeIndex + 1}`}" thành ${newWeeks} tuần (${formatDateVn(cur.startDate)} – ${formatDateVn(weekEnd)}).`
+              : `Extended "${cur.name || `Sub-theme ${activeSubThemeIndex + 1}`}" to ${newWeeks} week(s) (${formatDateVn(cur.startDate)} – ${formatDateVn(weekEnd)}).`,
           );
           return;
         }
 
         if (newWeeks > 5) {
           toast.warning(
-            `Một chủ đề nhánh chỉ có thể từ 1 đến 5 tuần (không được là 6 tuần). Bạn có thể chọn nhánh tiếp theo để gán tuần này.`,
+            t(
+              'curriculum.subThemeDurationRangeError',
+              'Một chủ đề nhánh chỉ có thể từ 1 đến 5 tuần (không được là 6 tuần). Bạn có thể chọn nhánh tiếp theo để gán tuần này.',
+            ),
           );
           return;
         }
@@ -2309,7 +2739,9 @@ export function CurriculumThemeDetailPage() {
       // TH5: Nhấp vào tuần trống ở vị trí khác -> dời nhánh sang tuần này (1 tuần)
       handleAssignSubThemeWeek(activeSubThemeIndex, weekStart, weekEnd);
       toast.success(
-        `Đã chọn tuần ${formatDateVn(weekStart)} – ${formatDateVn(weekEnd)} (1 tuần) cho "${cur.name || `Nhánh ${activeSubThemeIndex + 1}`}". Nhấp tuần tiếp theo để mở rộng 2–5 tuần.`,
+        isVi
+          ? `Đã chọn tuần ${formatDateVn(weekStart)} – ${formatDateVn(weekEnd)} (1 tuần) cho "${cur.name || `Nhánh ${activeSubThemeIndex + 1}`}". Nhấp tuần tiếp theo để mở rộng 2–5 tuần.`
+          : `Selected week ${formatDateVn(weekStart)} – ${formatDateVn(weekEnd)} (1 week) for "${cur.name || `Sub-theme ${activeSubThemeIndex + 1}`}". Click next week to extend (2–5 weeks).`,
       );
       return;
     }
@@ -2321,7 +2753,11 @@ export function CurriculumThemeDetailPage() {
     );
     if (existingSubIdx !== -1) {
       setActiveSubThemeIndex(existingSubIdx);
-      toast.info(`Đã chọn nhánh "${subThemes[existingSubIdx].name || `Nhánh ${existingSubIdx + 1}`}".`);
+      toast.info(
+        isVi
+          ? `Đã chọn nhánh "${subThemes[existingSubIdx].name || `Nhánh ${existingSubIdx + 1}`}".`
+          : `Selected sub-theme "${subThemes[existingSubIdx].name || `Sub-theme ${existingSubIdx + 1}`}".`,
+      );
       return;
     }
 
@@ -2331,11 +2767,15 @@ export function CurriculumThemeDetailPage() {
       setActiveSubThemeIndex(firstEmptyIdx);
       handleAssignSubThemeWeek(firstEmptyIdx, weekStart, weekEnd);
       toast.success(
-        `Đã chọn tuần ${formatDateVn(weekStart)} – ${formatDateVn(weekEnd)} cho "${subThemes[firstEmptyIdx].name || `Nhánh ${firstEmptyIdx + 1}`}".`,
+        isVi
+          ? `Đã chọn tuần ${formatDateVn(weekStart)} – ${formatDateVn(weekEnd)} cho "${subThemes[firstEmptyIdx].name || `Nhánh ${firstEmptyIdx + 1}`}".`
+          : `Assigned week ${formatDateVn(weekStart)} – ${formatDateVn(weekEnd)} to "${subThemes[firstEmptyIdx].name || `Sub-theme ${firstEmptyIdx + 1}`}".`,
       );
     } else {
       toast.info(
-        `Tất cả các nhánh hiện tại đều đã được phân bổ tuần. Bạn có thể bấm "Thêm chủ đề nhánh" để phân bổ tuần này.`,
+        isVi
+          ? `Tất cả các nhánh hiện tại đều đã được phân bổ tuần. Bạn có thể bấm "Thêm chủ đề nhánh" để phân bổ tuần này.`
+          : `All existing sub-themes already have weeks assigned. Click "Add Sub-theme" to allocate this week.`,
       );
     }
   };
@@ -2345,10 +2785,7 @@ export function CurriculumThemeDetailPage() {
     [calendarYear, calendarMonth],
   );
 
-  const calendarDaysM2 = useMemo(
-    () => generateMonthDays(month2Year, month2),
-    [month2Year, month2],
-  );
+  const calendarDaysM2 = useMemo(() => generateMonthDays(month2Year, month2), [month2Year, month2]);
 
   const activeTopic = themes[selectedTopicIndex] || { code: '01', name: '' };
   const activeBranch = activeSubThemeIndex !== null ? subThemes[activeSubThemeIndex] : null;
@@ -2357,10 +2794,7 @@ export function CurriculumThemeDetailPage() {
     () => themes.filter((t) => t.status === 'PUBLISHED').length,
     [themes],
   );
-  const draftCount = useMemo(
-    () => themes.filter((t) => t.status === 'DRAFT').length,
-    [themes],
-  );
+  const draftCount = useMemo(() => themes.filter((t) => t.status === 'DRAFT').length, [themes]);
 
   return (
     <div
@@ -2368,13 +2802,6 @@ export function CurriculumThemeDetailPage() {
       data-node-id="4772:9956"
       data-name="Curriculum Theme Detail Page"
     >
-      {/* Warning banner for ended school year */}
-      {isSchoolYearEnded && (
-        <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-[13px] font-medium flex items-center gap-2 shrink-0">
-          <span>⚠️ Năm học đã kết thúc. Kế hoạch phân phối chủ đề ở chế độ chỉ xem.</span>
-        </div>
-      )}
-
       {/* Main Workspace (3 columns layout: Topics Navigator + Topic Editor + Topic Settings Sidebar) */}
       <div className="flex flex-1 overflow-hidden h-[calc(100vh-104px)] lg:h-[calc(100vh-120px)]">
         {/* Left Column: Desktop Topics Navigator */}
@@ -2398,22 +2825,34 @@ export function CurriculumThemeDetailPage() {
               onClick={handleAddNewTopic}
               className={cn(
                 'w-full h-8 border border-border text-[13px] font-medium rounded-none flex items-center justify-center gap-1.5 shadow-none transition-colors',
-                (isAllPublished || isAcademicYearFull || isSchoolYearEnded)
+                isAllPublished || isAcademicYearFull || isSchoolYearEnded
                   ? 'opacity-50 cursor-not-allowed bg-muted/40 text-muted-foreground'
                   : 'hover:bg-muted cursor-pointer',
               )}
               title={
                 isSchoolYearEnded
-                  ? 'Năm học đã kết thúc. Không thể thêm chủ đề mới'
+                  ? isVi
+                    ? 'Năm học đã kết thúc. Không thể thêm chủ đề mới'
+                    : 'Academic year has ended. Cannot add new theme'
                   : isAllPublished
-                  ? 'Vui lòng gỡ công bố để thêm chủ đề mới'
-                  : isAcademicYearFull
-                  ? 'Đã đạt tối đa 20 chủ đề trong một năm học'
-                  : t('curriculum.createTheme')
+                    ? t('curriculum.unpublishToAddNewTheme', 'Vui lòng gỡ công bố để thêm chủ đề mới')
+                    : isAcademicYearFull
+                      ? t('curriculum.maxThemesReached', 'Đã đạt tối đa 20 chủ đề trong một năm học')
+                      : t('curriculum.createTheme')
               }
             >
               <HugeiconsIcon icon={PlusSignIcon} size={14} />
-              <span>{isSchoolYearEnded ? 'Năm học đã kết thúc' : isAcademicYearFull ? 'Đã đủ tối đa 20 chủ đề' : t('curriculum.createTheme')}</span>
+              <span>
+                {isSchoolYearEnded
+                  ? isVi
+                    ? 'Năm học đã kết thúc'
+                    : 'Academic year ended'
+                  : isAcademicYearFull
+                    ? isVi
+                      ? 'Đã đủ tối đa 20 chủ đề'
+                      : 'Max 20 themes reached'
+                    : t('curriculum.createTheme')}
+              </span>
             </Button>
           </div>
 
@@ -2457,10 +2896,17 @@ export function CurriculumThemeDetailPage() {
                     {/* Topic info: Name + Date Range */}
                     <div className="flex flex-col min-w-0 flex-1 leading-tight">
                       <span className="text-[13.5px] truncate text-foreground">
-                        {isSelected ? (topicName || topic.name) : topic.name}
+                        {isSelected ? topicName || topic.name : topic.name}
                       </span>
                       <span className="text-[11.5px] text-muted-foreground font-normal mt-0.5">
-                        {formatDateVn(isSelected ? (startDate || topic.startDate) : topic.startDate)?.slice(0, 5)} – {formatDateVn(isSelected ? (endDate || topic.endDate) : topic.endDate)?.slice(0, 5)}
+                        {formatDateVn(
+                          isSelected ? startDate || topic.startDate : topic.startDate,
+                        )?.slice(0, 5)}{' '}
+                        –{' '}
+                        {formatDateVn(isSelected ? endDate || topic.endDate : topic.endDate)?.slice(
+                          0,
+                          5,
+                        )}
                       </span>
                     </div>
                   </div>
@@ -2484,7 +2930,9 @@ export function CurriculumThemeDetailPage() {
                     {t('curriculum.topicList')}
                   </h2>
                   <p className="text-[11.5px] text-muted-foreground mt-0.5">
-                    {t('curriculum.themesInSchoolYear', '{{count}} chủ đề trong năm học', { count: themes.length })}
+                    {t('curriculum.themesInSchoolYear', '{{count}} chủ đề trong năm học', {
+                      count: themes.length,
+                    })}
                   </p>
                 </div>
                 <button
@@ -2507,20 +2955,30 @@ export function CurriculumThemeDetailPage() {
                   }}
                   className={cn(
                     'w-full h-8 border border-border text-[12.5px] font-medium rounded-none flex items-center justify-center gap-1.5 shadow-none transition-colors',
-                    (isAllPublished || isAcademicYearFull || isSchoolYearEnded)
+                    isAllPublished || isAcademicYearFull || isSchoolYearEnded
                       ? 'opacity-50 cursor-not-allowed bg-muted/40 text-muted-foreground'
                       : 'hover:bg-muted cursor-pointer',
                   )}
                 >
                   <HugeiconsIcon icon={PlusSignIcon} size={14} />
-                  <span>{isSchoolYearEnded ? 'Năm học đã kết thúc' : isAcademicYearFull ? 'Đã đủ tối đa 20 chủ đề' : t('curriculum.createTheme')}</span>
+                  <span>
+                    {isSchoolYearEnded
+                      ? isVi
+                        ? 'Năm học đã kết thúc'
+                        : 'Academic year ended'
+                      : isAcademicYearFull
+                        ? isVi
+                          ? 'Đã đủ tối đa 20 chủ đề'
+                          : 'Max 20 themes reached'
+                        : t('curriculum.createTheme')}
+                  </span>
                 </Button>
               </div>
 
               <div className="flex-1 overflow-y-auto divide-y divide-border/40 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 {themes.length === 0 ? (
                   <div className="p-6 text-center text-[12.5px] text-muted-foreground italic select-none">
-                    Chưa có chủ đề nào
+                    {t('curriculum.noThemesYet', 'Chưa có chủ đề nào')}
                   </div>
                 ) : (
                   themes.map((topic, idx) => {
@@ -2550,15 +3008,23 @@ export function CurriculumThemeDetailPage() {
                           {(() => {
                             const c = String(topic.code || '');
                             const match = c.match(/(\d+)$/);
-                            return match ? match[1].padStart(2, '0') : String(idx + 1).padStart(2, '0');
+                            return match
+                              ? match[1].padStart(2, '0')
+                              : String(idx + 1).padStart(2, '0');
                           })()}
                         </div>
                         <div className="flex flex-col min-w-0 flex-1 leading-tight">
                           <span className="text-[13.5px] truncate text-foreground">
-                            {isSelected ? (topicName || topic.name) : topic.name}
+                            {isSelected ? topicName || topic.name : topic.name}
                           </span>
                           <span className="text-[11.5px] text-muted-foreground font-normal mt-0.5">
-                            {formatDateVn(isSelected ? (startDate || topic.startDate) : topic.startDate)?.slice(0, 5)} – {formatDateVn(isSelected ? (endDate || topic.endDate) : topic.endDate)?.slice(0, 5)}
+                            {formatDateVn(
+                              isSelected ? startDate || topic.startDate : topic.startDate,
+                            )?.slice(0, 5)}{' '}
+                            –{' '}
+                            {formatDateVn(
+                              isSelected ? endDate || topic.endDate : topic.endDate,
+                            )?.slice(0, 5)}
                           </span>
                         </div>
                       </div>
@@ -2580,10 +3046,10 @@ export function CurriculumThemeDetailPage() {
                   type="button"
                   onClick={() => setShowMobileTopics(true)}
                   className="h-8 px-3 flex items-center gap-1.5 border border-border bg-background hover:bg-muted text-foreground text-[12px] font-medium rounded-none transition-colors shrink-0 cursor-pointer"
-                  title="Xem danh sách chủ đề"
+                  title={t('curriculum.viewThemesList', 'Xem danh sách chủ đề')}
                 >
                   <HugeiconsIcon icon={Menu01Icon} size={15} />
-                  <span>Danh sách chủ đề ({themes.length})</span>
+                  <span>{t('curriculum.themesListCount', { count: themes.length, defaultValue: `Danh sách chủ đề (${themes.length})` })}</span>
                 </button>
               </div>
 
@@ -2591,10 +3057,13 @@ export function CurriculumThemeDetailPage() {
                 <HugeiconsIcon icon={Calendar03Icon} size={30} />
               </div>
               <h3 className="text-[17px] font-semibold text-foreground tracking-tight">
-                Chưa có chủ đề giáo dục nào
+                {t('curriculum.noEducationalThemesYet', 'Chưa có chủ đề giáo dục nào')}
               </h3>
               <p className="text-[13px] text-muted-foreground mt-1.5 max-w-md leading-relaxed">
-                Năm học này chưa có chủ đề nào được tạo. Vui lòng nhấn nút <span className="font-semibold text-foreground">&ldquo;+ Tạo chủ đề&rdquo;</span> ở danh sách bên trái hoặc nhấn nút bên dưới để bắt đầu thiết lập thông tin và phân bổ thời gian.
+                {t(
+                  'curriculum.noThemesInYearDesc',
+                  'Năm học này chưa có chủ đề nào được tạo. Vui lòng nhấn nút "+ Tạo chủ đề" ở danh sách bên trái hoặc nhấn nút bên dưới để bắt đầu thiết lập thông tin và phân bổ thời gian.',
+                )}
               </p>
               <Button
                 type="button"
@@ -2604,520 +3073,695 @@ export function CurriculumThemeDetailPage() {
                 className="mt-5 h-8.5 px-4 text-[13px] font-medium border-border hover:bg-muted text-foreground rounded-none shadow-none flex items-center gap-1.5 cursor-pointer"
               >
                 <HugeiconsIcon icon={PlusSignIcon} size={15} />
-                <span>{isSchoolYearEnded ? 'Năm học đã kết thúc' : t('curriculum.createThemeBtn', 'Tạo chủ đề')}</span>
+                <span>
+                  {isSchoolYearEnded
+                    ? isVi
+                      ? 'Năm học đã kết thúc'
+                      : 'Academic year ended'
+                    : t('curriculum.createThemeBtn', 'Tạo chủ đề')}
+                </span>
               </Button>
             </div>
           ) : (
             <>
               {/* Scrollable content area */}
               <div className="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-4 sm:space-y-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            {/* Header: Title, Subtitle + Integrated Controls */}
-            <div className="flex flex-col gap-2 pb-4 border-b border-border/60">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  {/* Mobile Topics List Toggle Button */}
-                  <button
-                    type="button"
-                    onClick={() => setShowMobileTopics(true)}
-                    className="lg:hidden h-8 px-2.5 flex items-center gap-1.5 border border-border bg-background hover:bg-muted text-foreground text-[12px] font-medium rounded-none transition-colors shrink-0 cursor-pointer"
-                    title="Xem danh sách chủ đề"
-                  >
-                    <HugeiconsIcon icon={Menu01Icon} size={15} />
-                    <span>Chủ đề ({themes.length})</span>
-                  </button>
+                {/* Header: Title, Subtitle + Integrated Controls */}
+                <div className="flex flex-col gap-2 pb-4 border-b border-border/60">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {/* Mobile Topics List Toggle Button */}
+                      <button
+                        type="button"
+                        onClick={() => setShowMobileTopics(true)}
+                        className="lg:hidden h-8 px-2.5 flex items-center gap-1.5 border border-border bg-background hover:bg-muted text-foreground text-[12px] font-medium rounded-none transition-colors shrink-0 cursor-pointer"
+                        title={t('curriculum.viewThemesList', 'Xem danh sách chủ đề')}
+                      >
+                        <HugeiconsIcon icon={Menu01Icon} size={15} />
+                        <span>
+                          {t('curriculum.singleTheme', 'Chủ đề')} ({themes.length})
+                        </span>
+                      </button>
 
-                  <h1 className="text-[20px] sm:text-[24px] font-semibold text-foreground tracking-tight truncate">
-                    {topicName || t('curriculum.tabThemes')}
-                  </h1>
-                </div>
+                      <h1 className="text-[20px] sm:text-[24px] font-semibold text-foreground tracking-tight truncate">
+                        {topicName || t('curriculum.tabThemes')}
+                      </h1>
+                    </div>
 
-                {/* Top Right Controls: Toggle Lịch, In Kế hoạch & Nút Xóa */}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {/* Nút Xuất Excel Kế hoạch chủ đề 35 tuần */}
-                  <ExcelActionsDropdown
-                    onExport={handleExportThemePlanExcel}
-                    isExporting={isExportingThemeExcel}
-                    showImport={false}
-                  />
+                    {/* Top Right Controls: Toggle Lịch, In Kế hoạch & Nút Xóa */}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {/* Nút Xuất Excel Kế hoạch chủ đề 35 tuần */}
+                      <ExcelActionsDropdown
+                        onExport={handleExportThemePlanExcel}
+                        isExporting={isExportingThemeExcel}
+                        showImport={false}
+                      />
 
-                  <button
-                    type="button"
-                    onClick={() => setShowRightSidebar(!showRightSidebar)}
-                    className={cn(
-                      'size-8 flex items-center justify-center border border-border transition-colors cursor-pointer rounded-none',
-                      showRightSidebar
-                        ? 'bg-muted text-foreground font-medium'
-                        : 'bg-background text-muted-foreground hover:text-foreground hover:bg-muted/50',
-                    )}
-                    title={showRightSidebar ? t('curriculum.collapseCalendar', 'Thu gọn lịch') : t('curriculum.openCalendarAndProgress', 'Mở lịch & tiến độ')}
-                  >
-                    <HugeiconsIcon icon={SidebarRightIcon} size={16} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleDeleteCurrentTopic}
-                    disabled={isAllPublished || isSchoolYearEnded}
-                    className="size-8 flex items-center justify-center border border-border bg-background hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors cursor-pointer rounded-none disabled:opacity-40 disabled:cursor-not-allowed"
-                    title={
-                      isSchoolYearEnded
-                        ? 'Năm học đã kết thúc. Không thể xóa chủ đề'
-                        : isAllPublished
-                        ? 'Không thể xóa chủ đề khi bộ chủ đề đã công bố'
-                        : t('curriculum.deleteThisTheme', 'Xóa chủ đề này')
-                    }
-                  >
-                    <HugeiconsIcon icon={Delete02Icon} size={16} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Hàng dưới: Badge trạng thái và Trạng thái lưu tự động */}
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <span
-                  className={cn(
-                    'px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase rounded-none shrink-0',
-                    isAllPublished
-                      ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/30'
-                      : 'bg-muted text-muted-foreground border border-border',
-                  )}
-                >
-                  {isAllPublished ? t('curriculum.published', 'Đã công bố') : t('curriculum.draft', 'Bản nháp')}
-                </span>
-
-                <span className="text-[11.5px] text-muted-foreground/70 shrink-0 font-sans tracking-tight select-none">
-                  {isSaving ? (
-                    <span className="text-primary font-medium">{t('common.saving', 'Đang lưu...')}</span>
-                  ) : isDuplicateThemeName ? (
-                    <span className="text-destructive font-medium">{t('curriculum.themeNameAlreadyExists', 'Tên chủ đề đã tồn tại trong bộ chủ đề này')}</span>
-                  ) : duplicateSubThemeIndexes.size > 0 ? (
-                    <span className="text-destructive font-medium">{t('curriculum.subThemeNameAlreadyExists', 'Tên chủ đề nhánh đã tồn tại trong chủ đề này')}</span>
-                  ) : hasChanges ? (
-                    <span className="text-amber-600 font-medium">{t('curriculum.waitingToSave', 'Đang chờ lưu...')}</span>
-                  ) : (
-                    <>
-                      {t('curriculum.savedAtTime', 'Đã lưu lúc')} <span className="font-mono text-muted-foreground font-medium">{formatDateTime(lastSavedAt || updatedAt)}</span>
-                    </>
-                  )}
-                </span>
-              </div>
-            </div>
-
-            {/* Card 1: Thông tin chủ đề (Figma 4772:10432) */}
-            <div className="border border-border bg-card p-4 sm:p-5 rounded-none space-y-4 shadow-2xs">
-              <div className="flex flex-col gap-0.5">
-                <h2 className="text-[14.5px] font-semibold text-foreground">
-                  {t('curriculum.topicInfo')}
-                </h2>
-              </div>
-
-              <div className="space-y-4 pt-1">
-                {/* Field: Tên chủ đề */}
-                <div className="space-y-1.5">
-                  <label className="text-[12.5px] font-medium text-foreground">
-                    {t('curriculum.topicName')}
-                  </label>
-                  <input
-                    ref={topicNameInputRef}
-                    type="text"
-                    value={topicName}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setTopicName(val);
-                      setThemes((prev) => {
-                        const copy = [...prev];
-                        if (copy[selectedTopicIndex]) {
-                          copy[selectedTopicIndex] = { ...copy[selectedTopicIndex], name: val };
+                      <button
+                        type="button"
+                        onClick={() => setShowRightSidebar(!showRightSidebar)}
+                        className={cn(
+                          'size-8 flex items-center justify-center border border-border transition-colors cursor-pointer rounded-none',
+                          showRightSidebar
+                            ? 'bg-muted text-foreground font-medium'
+                            : 'bg-background text-muted-foreground hover:text-foreground hover:bg-muted/50',
+                        )}
+                        title={
+                          showRightSidebar
+                            ? t('curriculum.collapseCalendar', 'Thu gọn lịch')
+                            : t('curriculum.openCalendarAndProgress', 'Mở lịch & tiến độ')
                         }
-                        return copy;
-                      });
-                    }}
-                    disabled={isReadOnly}
-                    placeholder={t('curriculum.topicName')}
-                    className={cn(
-                      'w-full h-8 px-3 bg-background border text-[13px] text-foreground rounded-none outline-none transition-colors',
-                      isDuplicateThemeName
-                        ? 'border-destructive focus:border-destructive text-destructive'
-                        : 'border-border focus:border-primary',
-                      isReadOnly && 'bg-muted/40 text-muted-foreground cursor-not-allowed',
-                    )}
-                  />
-                  {isDuplicateThemeName && (
-                    <p className="text-[12px] text-destructive font-medium mt-1">
-                      Tên chủ đề đã tồn tại trong bộ chủ đề này. Vui lòng nhập tên khác.
-                    </p>
-                  )}
-                </div>
+                      >
+                        <HugeiconsIcon icon={SidebarRightIcon} size={16} />
+                      </button>
 
-                {/* Timing Fields: Ngày bắt đầu, Ngày kết thúc, {t('curriculum.planSubmissionDeadline', 'Hạn nộp kế hoạch')} */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-[12.5px] font-medium text-foreground">
-                      {t('curriculum.startDate')}
-                    </label>
-                    <ThemeDatePicker
-                      value={startDate}
-                      onChange={handleStartDateChange}
-                      disabled={isReadOnly}
-                      type="start"
-                      minDate={themeDateBounds.minAllowedStart || undefined}
-                      maxDate={themeDateBounds.maxAllowedStart || undefined}
-                    />
+                      <button
+                        type="button"
+                        onClick={handleDeleteCurrentTopic}
+                        disabled={isAllPublished || isSchoolYearEnded}
+                        className="size-8 flex items-center justify-center border border-border bg-background hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors cursor-pointer rounded-none disabled:opacity-40 disabled:cursor-not-allowed"
+                        title={
+                          isSchoolYearEnded
+                            ? isVi
+                              ? 'Năm học đã kết thúc. Không thể xóa chủ đề'
+                              : 'Academic year has ended. Cannot delete theme'
+                            : isAllPublished
+                              ? isVi
+                                ? 'Không thể xóa chủ đề khi bộ chủ đề đã công bố'
+                                : 'Cannot delete theme while theme set is published'
+                              : t('curriculum.deleteThisTheme', 'Xóa chủ đề này')
+                        }
+                      >
+                        <HugeiconsIcon icon={Delete02Icon} size={16} />
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="text-[12.5px] font-medium text-foreground">
-                      {t('curriculum.endDate')}
-                    </label>
-                    <ThemeDatePicker
-                      value={endDate}
-                      onChange={handleEndDateChange}
-                      disabled={isReadOnly}
-                      type="end"
-                      referenceStartDate={startDate}
-                      minDate={themeDateBounds.minAllowedEnd || undefined}
-                      maxDate={themeDateBounds.maxAllowedEnd || undefined}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[12.5px] font-medium text-foreground">
-                      Hạn nộp kế hoạch
-                    </label>
-                    <ThemeDatePicker
-                      value={submissionDeadline || (startDate ? addDaysToDate(startDate, -5) : '')}
-                      onChange={(val) => setSubmissionDeadline(val)}
-                      disabled={isReadOnly}
-                      type="deadline"
-                      placeholder="dd/mm/yyyy"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 2: Nhánh chủ đề (Clean theo thiết kế Figma) */}
-            <div className="border border-border bg-card p-5 rounded-none space-y-4 shadow-2xs">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-border/60">
-                <div className="flex flex-col gap-0.5">
-                  <h2 className="text-[14.5px] font-semibold text-foreground">
-                    {t('curriculum.subThemes', 'Nhánh chủ đề')}
-                  </h2>
-                  <p className="text-[12px] text-muted-foreground">
-                    {t('curriculum.subThemeGuideDesc', 'Một chủ đề có thể có nhiều chủ đề nhánh.')}
-                  </p>
-                </div>
-
-                {/* Nút Thêm nhánh */}
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleAddSubTheme}
-                    disabled={isReadOnly || isThemeFull}
-                    className={cn(
-                      'h-8 px-2.5 text-[12.5px] font-medium border-border rounded-none shadow-none flex items-center gap-1.5 transition-colors',
-                      isReadOnly || isThemeFull
-                        ? 'opacity-40 cursor-not-allowed bg-muted/30 text-muted-foreground'
-                        : 'hover:bg-muted text-foreground cursor-pointer',
-                    )}
-                    title={
-                      isSchoolYearEnded
-                        ? 'Năm học đã kết thúc. Không thể thêm chủ đề nhánh'
-                        : isAllPublished
-                        ? 'Bộ chủ đề đã công bố'
-                        : isThemeFull
-                        ? `Chủ đề đã phân bổ đủ thời gian (đến hết ${formatDateVn(endDate)})`
-                        : 'Thêm chủ đề nhánh mới'
-                    }
-                  >
-                    <HugeiconsIcon icon={PlusSignIcon} size={14} />
-                    <span>{isSchoolYearEnded ? 'Năm học đã kết thúc' : isThemeFull ? 'Đã đủ chủ đề nhánh' : 'Thêm chủ đề nhánh'}</span>
-                  </Button>
-                </div>
-              </div>
-
-              {/* Danh sách các nhánh hiển thị clean, phẳng theo Figma */}
-              <div className="space-y-2 pt-1">
-                {subThemes.length === 0 ? (
-                  <div className="py-7 px-4 text-center border border-dashed border-border/80 text-[12.5px] text-muted-foreground bg-muted/10 space-y-3">
-                    <p className="italic">{t('curriculum.noSubThemesInTheme', 'Chủ đề này chưa có chủ đề nhánh nào.')}</p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handleAddSubTheme}
-                      disabled={isReadOnly}
-                      className="h-8 px-3 text-[12.5px] font-medium border-border hover:bg-muted text-foreground rounded-none cursor-pointer shadow-none inline-flex items-center gap-1.5"
+                  {/* Hàng dưới: Badge trạng thái và Trạng thái lưu tự động */}
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span
+                      className={cn(
+                        'px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase rounded-none shrink-0',
+                        isAllPublished
+                          ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/30'
+                          : 'bg-muted text-muted-foreground border border-border',
+                      )}
                     >
-                      <HugeiconsIcon icon={PlusSignIcon} size={14} />
-                      <span>{isSchoolYearEnded ? 'Năm học đã kết thúc' : t('curriculum.addFirstSubTheme', 'Thêm chủ đề nhánh đầu tiên')}</span>
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="border border-border/80 bg-card divide-y divide-border/40">
-                    {subThemes.map((branch, bIdx) => {
-                      const hasDates = branch.startDate && branch.endDate;
-                      let durationDays = 0;
-                      if (hasDates) {
-                        const diffTime = Math.abs(new Date(branch.endDate) - new Date(branch.startDate));
-                        durationDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-                      }
-                      const isSelected = activeSubThemeIndex === bIdx;
-                      const isDuplicateSubName = duplicateSubThemeIndexes.has(bIdx);
+                      {isAllPublished
+                        ? t('curriculum.published', 'Đã công bố')
+                        : t('curriculum.draft', 'Bản nháp')}
+                    </span>
 
-                      return (
-                        <div
-                          key={branch.id || bIdx}
-                          onClick={() => {
-                            if (isSelected) {
-                              setActiveSubThemeIndex(null);
-                            } else {
-                              setActiveSubThemeIndex(bIdx);
-                              // Tự động chuyển lịch sang tháng của nhánh nếu có
-                              if (branch.startDate) {
-                                const parts = branch.startDate.split('-').map(Number);
-                                if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-                                  setCalendarYear(parts[0]);
-                                  setCalendarMonth(parts[1] - 1);
-                                }
-                              }
-                            }
-                          }}
-                          className={cn(
-                            'group px-3.5 py-2.5 flex flex-col gap-1.5 cursor-pointer transition-colors select-none',
-                            isSelected
-                              ? 'bg-primary/[0.04] ring-1 ring-inset ring-primary/25'
-                              : 'hover:bg-muted/20 text-foreground',
+                    <span className="text-[11.5px] text-muted-foreground/70 shrink-0 font-sans tracking-tight select-none">
+                      {isSaving ? (
+                        <span className="text-primary font-medium">
+                          {t('common.saving', 'Đang lưu...')}
+                        </span>
+                      ) : isDuplicateThemeName ? (
+                        <span className="text-destructive font-medium">
+                          {t(
+                            'curriculum.themeNameAlreadyExists',
+                            'Tên chủ đề đã tồn tại trong bộ chủ đề này',
                           )}
-                          title={isSelected ? 'Bấm để bỏ chọn nhánh này' : 'Bấm để xem nhánh này trên lịch'}
+                        </span>
+                      ) : duplicateSubThemeIndexes.size > 0 ? (
+                        <span className="text-destructive font-medium">
+                          {t(
+                            'curriculum.subThemeNameAlreadyExists',
+                            'Tên chủ đề nhánh đã tồn tại trong chủ đề này',
+                          )}
+                        </span>
+                      ) : hasChanges ? (
+                        <span className="text-amber-600 font-medium">
+                          {t('curriculum.waitingToSave', 'Đang chờ lưu...')}
+                        </span>
+                      ) : (
+                        <>
+                          {t('curriculum.savedAtTime', 'Đã lưu lúc')}{' '}
+                          <span className="font-mono text-muted-foreground font-medium">
+                            {formatDateTime(lastSavedAt || updatedAt)}
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Card 1: Thông tin chủ đề (Figma 4772:10432) */}
+                <div className="border border-border bg-card p-4 sm:p-5 rounded-none space-y-4 shadow-2xs">
+                  <div className="flex flex-col gap-0.5">
+                    <h2 className="text-[14.5px] font-semibold text-foreground">
+                      {t('curriculum.topicInfo')}
+                    </h2>
+                  </div>
+
+                  <div className="space-y-4 pt-1">
+                    {/* Field: Tên chủ đề */}
+                    <div className="space-y-1.5">
+                      <label className="text-[12.5px] font-medium text-foreground">
+                        {t('curriculum.topicName')}
+                      </label>
+                      <input
+                        ref={topicNameInputRef}
+                        type="text"
+                        value={topicName}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setTopicName(val);
+                          setThemes((prev) => {
+                            const copy = [...prev];
+                            if (copy[selectedTopicIndex]) {
+                              copy[selectedTopicIndex] = { ...copy[selectedTopicIndex], name: val };
+                            }
+                            return copy;
+                          });
+                        }}
+                        disabled={isReadOnly}
+                        placeholder={t('curriculum.topicName')}
+                        className={cn(
+                          'w-full h-8 px-3 bg-background border text-[13px] text-foreground rounded-none outline-none transition-colors',
+                          isDuplicateThemeName
+                            ? 'border-destructive focus:border-destructive text-destructive'
+                            : 'border-border focus:border-primary',
+                          isReadOnly && 'bg-muted/40 text-muted-foreground cursor-not-allowed',
+                        )}
+                      />
+                      {isDuplicateThemeName && (
+                        <p className="text-[12px] text-destructive font-medium mt-1">
+                          {t(
+                            'curriculum.themeNameExistsDesc',
+                            'Tên chủ đề đã tồn tại trong bộ chủ đề này. Vui lòng nhập tên khác.',
+                          )}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Timing Fields: Ngày bắt đầu, Ngày kết thúc, {t('curriculum.planSubmissionDeadline', 'Hạn nộp kế hoạch')} */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-[12.5px] font-medium text-foreground">
+                          {t('curriculum.startDate')}
+                        </label>
+                        <ThemeDatePicker
+                          value={startDate}
+                          onChange={handleStartDateChange}
+                          disabled={isReadOnly}
+                          type="start"
+                          minDate={themeDateBounds.minAllowedStart || undefined}
+                          maxDate={themeDateBounds.maxAllowedStart || undefined}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-[12.5px] font-medium text-foreground">
+                          {t('curriculum.endDate')}
+                        </label>
+                        <ThemeDatePicker
+                          value={endDate}
+                          onChange={handleEndDateChange}
+                          disabled={isReadOnly}
+                          type="end"
+                          referenceStartDate={startDate}
+                          minDate={themeDateBounds.minAllowedEnd || undefined}
+                          maxDate={themeDateBounds.maxAllowedEnd || undefined}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-[12.5px] font-medium text-foreground">
+                          {t('curriculum.planSubmissionDeadline', 'Hạn nộp kế hoạch')}
+                        </label>
+                        <ThemeDatePicker
+                          value={
+                            submissionDeadline || (startDate ? addDaysToDate(startDate, -5) : '')
+                          }
+                          onChange={(val) => setSubmissionDeadline(val)}
+                          disabled={isReadOnly}
+                          type="deadline"
+                          placeholder="dd/mm/yyyy"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card 2: Nhánh chủ đề (Clean theo thiết kế Figma) */}
+                <div className="border border-border bg-card p-5 rounded-none space-y-4 shadow-2xs">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-border/60">
+                    <div className="flex flex-col gap-0.5">
+                      <h2 className="text-[14.5px] font-semibold text-foreground">
+                        {t('curriculum.subThemes', 'Nhánh chủ đề')}
+                      </h2>
+                      <p className="text-[12px] text-muted-foreground">
+                        {t(
+                          'curriculum.subThemeGuideDesc',
+                          'Một chủ đề có thể có nhiều chủ đề nhánh.',
+                        )}
+                      </p>
+                    </div>
+
+                    {/* Nút Thêm nhánh */}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleAddSubTheme}
+                        disabled={isReadOnly || isThemeFull}
+                        className={cn(
+                          'h-8 px-2.5 text-[12.5px] font-medium border-border rounded-none shadow-none flex items-center gap-1.5 transition-colors',
+                          isReadOnly || isThemeFull
+                            ? 'opacity-40 cursor-not-allowed bg-muted/30 text-muted-foreground'
+                            : 'hover:bg-muted text-foreground cursor-pointer',
+                        )}
+                        title={
+                          isSchoolYearEnded
+                            ? isVi
+                              ? 'Năm học đã kết thúc. Không thể thêm chủ đề nhánh'
+                              : 'Academic year has ended. Cannot add sub-theme'
+                            : isAllPublished
+                              ? isVi
+                                ? 'Bộ chủ đề đã công bố'
+                                : 'Theme set is published'
+                              : isThemeFull
+                                ? t('curriculum.themeFullyAllocated', {
+                                    date: formatDateVn(endDate),
+                                    defaultValue: `Chủ đề đã phân bổ đủ thời gian (đến hết ${formatDateVn(endDate)})`,
+                                  })
+                                : isVi
+                                  ? 'Thêm chủ đề nhánh mới'
+                                  : 'Add new sub-theme'
+                        }
+                      >
+                        <HugeiconsIcon icon={PlusSignIcon} size={14} />
+                        <span>
+                          {isSchoolYearEnded
+                            ? isVi
+                              ? 'Năm học đã kết thúc'
+                              : 'Academic year ended'
+                            : isThemeFull
+                              ? isVi
+                                ? 'Đã đủ chủ đề nhánh'
+                                : 'Sub-themes full'
+                              : t('curriculum.addSubTheme', 'Thêm chủ đề nhánh')}
+                        </span>
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Danh sách các nhánh hiển thị clean, phẳng theo Figma */}
+                  <div className="space-y-2 pt-1">
+                    {subThemes.length === 0 ? (
+                      <div className="py-7 px-4 text-center border border-dashed border-border/80 text-[12.5px] text-muted-foreground bg-muted/10 space-y-3">
+                        <p className="italic">
+                          {t(
+                            'curriculum.noSubThemesInTheme',
+                            'Chủ đề này chưa có chủ đề nhánh nào.',
+                          )}
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleAddSubTheme}
+                          disabled={isReadOnly}
+                          className="h-8 px-3 text-[12.5px] font-medium border-border hover:bg-muted text-foreground rounded-none cursor-pointer shadow-none inline-flex items-center gap-1.5"
                         >
-                          {/* Dòng 1: STT vuông góc + Ô nhập tên nhánh full chiều rộng + Nút xóa ở góc phải */}
-                          <div className="flex items-center gap-2.5 w-full">
-                            <span
-                              className={cn(
-                                'size-5 flex items-center justify-center text-[10.5px] font-mono font-medium rounded-xs shrink-0 transition-colors',
-                                isSelected
-                                  ? 'bg-primary text-primary-foreground font-semibold'
-                                  : 'bg-muted/70 text-muted-foreground/80',
-                              )}
-                            >
-                              {bIdx + 1}
-                            </span>
-                            <input
-                              type="text"
-                              value={branch.name || ''}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (!isSelected) {
+                          <HugeiconsIcon icon={PlusSignIcon} size={14} />
+                          <span>
+                            {isSchoolYearEnded
+                              ? isVi
+                                ? 'Năm học đã kết thúc'
+                                : 'Academic year ended'
+                              : t('curriculum.addFirstSubTheme', 'Thêm chủ đề nhánh đầu tiên')}
+                          </span>
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="border border-border/80 bg-card divide-y divide-border/40">
+                        {subThemes.map((branch, bIdx) => {
+                          const hasDates = branch.startDate && branch.endDate;
+                          let durationDays = 0;
+                          if (hasDates) {
+                            const diffTime = Math.abs(
+                              new Date(branch.endDate) - new Date(branch.startDate),
+                            );
+                            durationDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+                          }
+                          const isSelected = activeSubThemeIndex === bIdx;
+                          const isDuplicateSubName = duplicateSubThemeIndexes.has(bIdx);
+
+                          return (
+                            <div
+                              key={branch.id || bIdx}
+                              onClick={() => {
+                                if (isSelected) {
+                                  setActiveSubThemeIndex(null);
+                                } else {
                                   setActiveSubThemeIndex(bIdx);
+                                  // Tự động chuyển lịch sang tháng của nhánh nếu có
                                   if (branch.startDate) {
                                     const parts = branch.startDate.split('-').map(Number);
-                                    if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+                                    if (
+                                      parts.length === 3 &&
+                                      !isNaN(parts[0]) &&
+                                      !isNaN(parts[1])
+                                    ) {
                                       setCalendarYear(parts[0]);
                                       setCalendarMonth(parts[1] - 1);
                                     }
                                   }
                                 }
                               }}
-                              onChange={(e) => handleUpdateSubTheme(bIdx, 'name', e.target.value)}
-                              disabled={isReadOnly}
-                              placeholder={`Tên chủ đề nhánh ${bIdx + 1}...`}
                               className={cn(
-                                'flex-1 min-w-0 h-7 px-2 bg-transparent text-[13px] text-foreground outline-none transition-colors rounded-xs',
-                                isDuplicateSubName
-                                  ? 'border border-destructive focus:ring-1 focus:ring-destructive text-destructive font-medium'
-                                  : 'border-0 hover:bg-muted/30 focus:bg-background focus:ring-1 focus:ring-border',
-                                isSelected ? 'font-medium' : 'font-normal',
-                                isReadOnly && 'cursor-not-allowed text-muted-foreground',
+                                'group px-3.5 py-2.5 flex flex-col gap-1.5 cursor-pointer transition-colors select-none',
+                                isSelected
+                                  ? 'bg-primary/[0.04] ring-1 ring-inset ring-primary/25'
+                                  : 'hover:bg-muted/20 text-foreground',
                               )}
-                            />
-
-                            {/* Nút xóa nhánh ở góc trên bên phải (chỉ hiện khi hover vào nhánh cuối) */}
-                            {!isReadOnly && bIdx === subThemes.length - 1 ? (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteSubTheme(bIdx);
-                                }}
-                                className="size-6 flex items-center justify-center text-muted-foreground/40 hover:text-destructive hover:bg-destructive/10 rounded-xs transition-all cursor-pointer opacity-0 group-hover:opacity-100 focus:opacity-100 shrink-0"
-                                title={t('curriculum.deleteThisSubThemeAtEnd', 'Xóa nhánh ở cuối này')}
-                              >
-                                <HugeiconsIcon icon={Cancel01Icon} size={14} />
-                              </button>
-                            ) : (
-                              <div className="size-6 shrink-0" aria-hidden="true" />
-                            )}
-                          </div>
-
-                          {isDuplicateSubName && (
-                            <p className="text-[11px] text-destructive font-medium pl-[30px] -mt-1">
-                              Tên chủ đề nhánh đã tồn tại trong chủ đề này. Vui lòng nhập tên khác.
-                            </p>
-                          )}
-
-                          {/* Dòng 2: Ngày tháng bên trái - Ô thời lượng tuần nằm SÁT PHẢI (chuẩn 76px x 24px cả 3 hàng) */}
-                          <div
-                            className="flex items-center justify-between gap-3 pl-[30px] select-none text-xs"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {/* Bên trái: Khoảng thời gian */}
-                            {hasDates ? (
-                              <div className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
-                                <HugeiconsIcon icon={Calendar03Icon} size={13} className="text-muted-foreground/60 shrink-0" />
-                                <span className="font-medium text-foreground/80 tracking-tight whitespace-nowrap">
-                                  {formatDateRangeClean(branch.startDate, branch.endDate)}
+                              title={
+                                isSelected
+                                  ? isVi
+                                    ? 'Bấm để bỏ chọn nhánh này'
+                                    : 'Click to deselect this sub-theme'
+                                  : isVi
+                                    ? 'Bấm để xem nhánh này trên lịch'
+                                    : 'Click to view this sub-theme on calendar'
+                              }
+                            >
+                              {/* Dòng 1: STT vuông góc + Ô nhập tên nhánh full chiều rộng + Nút xóa ở góc phải */}
+                              <div className="flex items-center gap-2.5 w-full">
+                                <span
+                                  className={cn(
+                                    'size-5 flex items-center justify-center text-[10.5px] font-mono font-medium rounded-xs shrink-0 transition-colors',
+                                    isSelected
+                                      ? 'bg-primary text-primary-foreground font-semibold'
+                                      : 'bg-muted/70 text-muted-foreground/80',
+                                  )}
+                                >
+                                  {bIdx + 1}
                                 </span>
-                              </div>
-                            ) : (
-                              <div className="flex items-center gap-1.5 text-xs text-muted-foreground/60 italic">
-                                <HugeiconsIcon icon={Calendar03Icon} size={13} className="text-muted-foreground/40 shrink-0" />
-                                <span>{t('curriculum.notScheduledWeeks', 'Chưa chọn tuần')}</span>
-                              </div>
-                            )}
-
-                            {/* Bên phải: Ô thời lượng tuần NẰM SÁT PHẢI - CÙNG KÍCH THƯỚC CHÍNH XÁC w-[76px] h-[24px] CHO TẤT CẢ CÁC HÀNG */}
-                            {hasDates ? (
-                              !isReadOnly && bIdx === subThemes.length - 1 ? (
-                                (() => {
-                                  let themeTotalWeeks = 0;
-                                  if (startDate && endDate) {
-                                    const diffDays = Math.round((new Date(endDate) - new Date(startDate)) / 86400000) + 1;
-                                    themeTotalWeeks = Math.round(diffDays / 7);
-                                  }
-                                  let precedingWeeks = 0;
-                                  for (let i = 0; i < bIdx; i++) {
-                                    const b = subThemes[i];
-                                    let w = 1;
-                                    if (b?.startDate && b?.endDate) {
-                                      const d = Math.round((new Date(b.endDate) - new Date(b.startDate)) / 86400000) + 1;
-                                      w = Math.min(5, Math.max(1, Math.round(d / 7) || 1));
+                                <input
+                                  type="text"
+                                  value={branch.name || ''}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (!isSelected) {
+                                      setActiveSubThemeIndex(bIdx);
+                                      if (branch.startDate) {
+                                        const parts = branch.startDate.split('-').map(Number);
+                                        if (
+                                          parts.length === 3 &&
+                                          !isNaN(parts[0]) &&
+                                          !isNaN(parts[1])
+                                        ) {
+                                          setCalendarYear(parts[0]);
+                                          setCalendarMonth(parts[1] - 1);
+                                        }
+                                      }
                                     }
-                                    precedingWeeks += w;
+                                  }}
+                                  onChange={(e) =>
+                                    handleUpdateSubTheme(bIdx, 'name', e.target.value)
                                   }
-                                  const maxAllowed = themeTotalWeeks > 0
-                                    ? Math.max(1, Math.min(5, themeTotalWeeks - precedingWeeks))
-                                    : 5;
-                                  const currentWeeks = Math.min(maxAllowed, Math.max(1, Math.round(durationDays / 7) || 1));
+                                  disabled={isReadOnly}
+                                  placeholder={
+                                    isVi
+                                      ? `Tên chủ đề nhánh ${bIdx + 1}...`
+                                      : `Sub-theme ${bIdx + 1} name...`
+                                  }
+                                  className={cn(
+                                    'flex-1 min-w-0 h-7 px-2 bg-transparent text-[13px] text-foreground outline-none transition-colors rounded-xs',
+                                    isDuplicateSubName
+                                      ? 'border border-destructive focus:ring-1 focus:ring-destructive text-destructive font-medium'
+                                      : 'border-0 hover:bg-muted/30 focus:bg-background focus:ring-1 focus:ring-border',
+                                    isSelected ? 'font-medium' : 'font-normal',
+                                    isReadOnly && 'cursor-not-allowed text-muted-foreground',
+                                  )}
+                                />
 
-                                  return (
-                                    <DropdownMenu>
-                                      <DropdownMenuTrigger asChild>
-                                        <button
-                                          type="button"
-                                          className="w-[82px] h-7 px-2.5 flex items-center justify-between text-[12px] font-medium text-foreground bg-muted/40 hover:bg-muted/70 border border-border/70 hover:border-border rounded-xs transition-colors cursor-pointer outline-none shrink-0 focus-visible:ring-1 focus-visible:ring-ring"
-                                          title={`Thời lượng nhánh cuối (tối đa ${maxAllowed} tuần)`}
-                                        >
-                                          <span>{t('curriculum.weeksCount', '{{count}} tuần', { count: currentWeeks })}</span>
-                                          <HugeiconsIcon icon={ArrowDown01Icon} size={12} className="text-muted-foreground/60 shrink-0" />
-                                        </button>
-                                      </DropdownMenuTrigger>
-                                      <DropdownMenuContent
-                                        align="end"
-                                        sideOffset={4}
-                                        className="min-w-0 w-[82px] p-1 bg-popover text-popover-foreground border border-border/80 shadow-md rounded-xs z-50 animate-in fade-in-50 zoom-in-95 duration-100"
-                                      >
-                                        {Array.from({ length: maxAllowed }, (_, i) => i + 1).map((w) => {
-                                          const isCur = w === currentWeeks;
-                                          return (
-                                            <DropdownMenuItem
-                                              key={w}
-                                              onClick={() => handleChangeBranchDuration(bIdx, w)}
-                                              className={cn(
-                                                'flex items-center justify-start px-2 py-1.5 text-xs font-medium rounded-xs cursor-pointer transition-colors',
-                                                isCur
-                                                  ? 'bg-primary/10 text-primary font-semibold'
-                                                  : 'text-foreground hover:bg-muted/70',
-                                              )}
+                                {/* Nút xóa nhánh ở góc trên bên phải (chỉ hiện khi hover vào nhánh cuối) */}
+                                {!isReadOnly && bIdx === subThemes.length - 1 ? (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDeleteSubTheme(bIdx);
+                                    }}
+                                    className="size-6 flex items-center justify-center text-muted-foreground/40 hover:text-destructive hover:bg-destructive/10 rounded-xs transition-all cursor-pointer opacity-0 group-hover:opacity-100 focus:opacity-100 shrink-0"
+                                    title={t(
+                                      'curriculum.deleteThisSubThemeAtEnd',
+                                      'Xóa nhánh ở cuối này',
+                                    )}
+                                  >
+                                    <HugeiconsIcon icon={Cancel01Icon} size={14} />
+                                  </button>
+                                ) : (
+                                  <div className="size-6 shrink-0" aria-hidden="true" />
+                                )}
+                              </div>
+
+                              {isDuplicateSubName && (
+                                <p className="text-[11px] text-destructive font-medium pl-[30px] -mt-1">
+                                  {t(
+                                    'curriculum.subThemeNameExistsDesc',
+                                    'Tên chủ đề nhánh đã tồn tại trong chủ đề này. Vui lòng nhập tên khác.',
+                                  )}
+                                </p>
+                              )}
+
+                              {/* Dòng 2: Ngày tháng bên trái - Ô thời lượng tuần nằm SÁT PHẢI (chuẩn 76px x 24px cả 3 hàng) */}
+                              <div
+                                className="flex items-center justify-between gap-3 pl-[30px] select-none text-xs"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {/* Bên trái: Khoảng thời gian */}
+                                {hasDates ? (
+                                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+                                    <HugeiconsIcon
+                                      icon={Calendar03Icon}
+                                      size={13}
+                                      className="text-muted-foreground/60 shrink-0"
+                                    />
+                                    <span className="font-medium text-foreground/80 tracking-tight whitespace-nowrap">
+                                      {formatDateRangeClean(branch.startDate, branch.endDate)}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground/60 italic">
+                                    <HugeiconsIcon
+                                      icon={Calendar03Icon}
+                                      size={13}
+                                      className="text-muted-foreground/40 shrink-0"
+                                    />
+                                    <span>
+                                      {t('curriculum.notScheduledWeeks', 'Chưa chọn tuần')}
+                                    </span>
+                                  </div>
+                                )}
+
+                                {/* Bên phải: Ô thời lượng tuần NẰM SÁT PHẢI - CÙNG KÍCH THƯỚC CHÍNH XÁC w-[76px] h-[24px] CHO TẤT CẢ CÁC HÀNG */}
+                                {hasDates ? (
+                                  !isReadOnly && bIdx === subThemes.length - 1 ? (
+                                    (() => {
+                                      let themeTotalWeeks = 0;
+                                      if (startDate && endDate) {
+                                        const diffDays =
+                                          Math.round(
+                                            (new Date(endDate) - new Date(startDate)) / 86400000,
+                                          ) + 1;
+                                        themeTotalWeeks = Math.round(diffDays / 7);
+                                      }
+                                      let precedingWeeks = 0;
+                                      for (let i = 0; i < bIdx; i++) {
+                                        const b = subThemes[i];
+                                        let w = 1;
+                                        if (b?.startDate && b?.endDate) {
+                                          const d =
+                                            Math.round(
+                                              (new Date(b.endDate) - new Date(b.startDate)) /
+                                                86400000,
+                                            ) + 1;
+                                          w = Math.min(5, Math.max(1, Math.round(d / 7) || 1));
+                                        }
+                                        precedingWeeks += w;
+                                      }
+                                      const maxAllowed =
+                                        themeTotalWeeks > 0
+                                          ? Math.max(
+                                              1,
+                                              Math.min(5, themeTotalWeeks - precedingWeeks),
+                                            )
+                                          : 5;
+                                      const currentWeeks = Math.min(
+                                        maxAllowed,
+                                        Math.max(1, Math.round(durationDays / 7) || 1),
+                                      );
+
+                                      return (
+                                        <DropdownMenu>
+                                          <DropdownMenuTrigger asChild>
+                                            <button
+                                              type="button"
+                                              className="w-[82px] h-7 px-2.5 flex items-center justify-between text-[12px] font-medium text-foreground bg-muted/40 hover:bg-muted/70 border border-border/70 hover:border-border rounded-xs transition-colors cursor-pointer outline-none shrink-0 focus-visible:ring-1 focus-visible:ring-ring"
+                                              title={
+                                                isVi
+                                                  ? `Thời lượng nhánh cuối (tối đa ${maxAllowed} tuần)`
+                                                  : `Last sub-theme duration (max ${maxAllowed} weeks)`
+                                              }
                                             >
-                                              <span>{t('curriculum.weeksCount', '{{count}} tuần', { count: w })}</span>
-                                            </DropdownMenuItem>
-                                          );
+                                              <span>
+                                                {t('curriculum.weeksCount', '{{count}} tuần', {
+                                                  count: currentWeeks,
+                                                })}
+                                              </span>
+                                              <HugeiconsIcon
+                                                icon={ArrowDown01Icon}
+                                                size={12}
+                                                className="text-muted-foreground/60 shrink-0"
+                                              />
+                                            </button>
+                                          </DropdownMenuTrigger>
+                                          <DropdownMenuContent
+                                            align="end"
+                                            sideOffset={4}
+                                            className="min-w-0 w-[82px] p-1 bg-popover text-popover-foreground border border-border/80 shadow-md rounded-xs z-50 animate-in fade-in-50 zoom-in-95 duration-100"
+                                          >
+                                            {Array.from(
+                                              { length: maxAllowed },
+                                              (_, i) => i + 1,
+                                            ).map((w) => {
+                                              const isCur = w === currentWeeks;
+                                              return (
+                                                <DropdownMenuItem
+                                                  key={w}
+                                                  onClick={() =>
+                                                    handleChangeBranchDuration(bIdx, w)
+                                                  }
+                                                  className={cn(
+                                                    'flex items-center justify-start px-2 py-1.5 text-xs font-medium rounded-xs cursor-pointer transition-colors',
+                                                    isCur
+                                                      ? 'bg-primary/10 text-primary font-semibold'
+                                                      : 'text-foreground hover:bg-muted/70',
+                                                  )}
+                                                >
+                                                  <span>
+                                                    {t('curriculum.weeksCount', '{{count}} tuần', {
+                                                      count: w,
+                                                    })}
+                                                  </span>
+                                                </DropdownMenuItem>
+                                              );
+                                            })}
+                                          </DropdownMenuContent>
+                                        </DropdownMenu>
+                                      );
+                                    })()
+                                  ) : (
+                                    <div className="w-[82px] h-7 px-2.5 flex items-center justify-between text-[12px] font-medium text-muted-foreground/80 bg-muted/20 border border-border/40 rounded-xs select-none shrink-0">
+                                      <span>
+                                        {t('curriculum.weeksCount', '{{count}} tuần', {
+                                          count: Math.round(durationDays / 7) || 1,
                                         })}
-                                      </DropdownMenuContent>
-                                    </DropdownMenu>
-                                  );
-                                })()
-                              ) : (
-                                <div className="w-[82px] h-7 px-2.5 flex items-center justify-between text-[12px] font-medium text-muted-foreground/80 bg-muted/20 border border-border/40 rounded-xs select-none shrink-0">
-                                  <span>{t('curriculum.weeksCount', '{{count}} tuần', { count: Math.round(durationDays / 7) || 1 })}</span>
-                                  <span className="w-3 shrink-0" aria-hidden="true" />
-                                </div>
-                              )
-                            ) : null}
-                          </div>
-                        </div>
-                      );
-                    })}
+                                      </span>
+                                      <span className="w-3 shrink-0" aria-hidden="true" />
+                                    </div>
+                                  )
+                                ) : null}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                )}
+                </div>
+
+                {/* Card 3: Ghi chú chủ đề (Figma 4772:10575) */}
+                <div className="border border-border bg-card p-5 rounded-none space-y-3 shadow-2xs">
+                  <div className="flex flex-col gap-0.5">
+                    <h2 className="text-[14.5px] font-semibold text-foreground">
+                      {t('curriculum.note')}
+                    </h2>
+                    <p className="text-[12px] text-muted-foreground">{t('curriculum.noteDesc')}</p>
+                  </div>
+
+                  <textarea
+                    rows={3}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    disabled={isReadOnly}
+                    placeholder={t('curriculum.note')}
+                    className={cn(
+                      'w-full p-3 bg-background border border-border text-[13px] text-foreground rounded-none outline-none focus:border-primary transition-colors resize-none placeholder:text-muted-foreground',
+                      isReadOnly && 'bg-muted/40 text-muted-foreground cursor-not-allowed',
+                    )}
+                  />
+                </div>
+
+                {/* Chú thích hướng dẫn sử dụng clean, không màu, không icon (nằm bên dưới Ghi chú) */}
+                <div className="text-[12px] text-muted-foreground leading-relaxed select-none px-1 pt-1">
+                  <span className="font-medium text-foreground">
+                    {t('curriculum.themeGuidanceNote', 'Hướng dẫn:')}
+                  </span>{' '}
+                  {t(
+                    'curriculum.themeGuidanceFullText',
+                    'Thời gian chủ đề chính gồm các tuần trọn vẹn từ 2 đến 6 tuần (Thứ Hai – Chủ Nhật). Các chủ đề nhánh (từ 1 đến 5 tuần, không được là 6 tuần) cần được phân bổ nối tiếp liên tục để phủ trọn vẹn thời gian của chủ đề. Bạn có thể nhấp trực tiếp vào tên nhánh để sửa tên, chọn tuần trên lịch hoặc điều chỉnh thời lượng (từ 1 đến 5 tuần) cho từng nhánh.',
+                  )}
+                </div>
               </div>
-            </div>
 
-            {/* Card 3: Ghi chú chủ đề (Figma 4772:10575) */}
-            <div className="border border-border bg-card p-5 rounded-none space-y-3 shadow-2xs">
-              <div className="flex flex-col gap-0.5">
-                <h2 className="text-[14.5px] font-semibold text-foreground">
-                  {t('curriculum.note')}
-                </h2>
-                <p className="text-[12px] text-muted-foreground">
-                  {t('curriculum.noteDesc')}
-                </p>
-              </div>
-
-              <textarea
-                rows={3}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                disabled={isReadOnly}
-                placeholder={t('curriculum.note')}
-                className={cn(
-                  'w-full p-3 bg-background border border-border text-[13px] text-foreground rounded-none outline-none focus:border-primary transition-colors resize-none placeholder:text-muted-foreground',
-                  isReadOnly && 'bg-muted/40 text-muted-foreground cursor-not-allowed',
-                )}
-              />
-            </div>
-
-            {/* Chú thích hướng dẫn sử dụng clean, không màu, không icon (nằm bên dưới Ghi chú) */}
-            <div className="text-[12px] text-muted-foreground leading-relaxed select-none px-1 pt-1">
-              <span className="font-medium text-foreground">{t('curriculum.themeGuidanceNote', 'Hướng dẫn:')}</span> {t('curriculum.themeGuidanceFullText', 'Thời gian chủ đề chính gồm các tuần trọn vẹn từ 2 đến 6 tuần (Thứ Hai – Chủ Nhật). Các chủ đề nhánh (từ 1 đến 5 tuần, không được là 6 tuần) cần được phân bổ nối tiếp liên tục để phủ trọn vẹn thời gian của chủ đề. Bạn có thể nhấp trực tiếp vào tên nhánh để sửa tên, chọn tuần trên lịch hoặc điều chỉnh thời lượng (từ 1 đến 5 tuần) cho từng nhánh.')}
-            </div>
-
-          </div>
-
-          {/* Bottom Action Bar: Chỉ hiển thị ở cột giữa nếu đã thu gọn sidebar lịch */}
-          {!showRightSidebar && !isSchoolYearEnded && (
-            <div className="p-3 px-6 bg-card border-t border-border flex items-center justify-end shrink-0 select-none">
-              <div className="flex items-center gap-2.5">
-                {isAllPublished ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleTogglePublish}
-                    className="h-10 px-4 border border-border bg-card hover:bg-muted text-foreground text-[13.5px] font-medium rounded-none shadow-none cursor-pointer flex items-center gap-2 transition-colors"
-                  >
-                    <HugeiconsIcon icon={Cancel01Icon} size={16} className="text-muted-foreground" />
-                    <span>{t('curriculum.unpublish', 'Gỡ công bố')}</span>
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    disabled={!hasSelectedTopic || themes.length === 0}
-                    onClick={handleTogglePublish}
-                    className="h-10 px-4 bg-[#1447e6] hover:bg-[#1447e6]/90 text-white text-[13.5px] font-semibold rounded-none shadow-sm cursor-pointer flex items-center gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                    title={!hasSelectedTopic || themes.length === 0 ? 'Cần tạo ít nhất một chủ đề để công bố' : 'Công bố bộ chủ đề'}
-                  >
-                    <HugeiconsIcon icon={SentIcon} size={16} className="text-white" />
-                    <span>Công bố bộ chủ đề</span>
-                  </Button>
-                )}
-              </div>
-            </div>
+              {/* Bottom Action Bar: Chỉ hiển thị ở cột giữa nếu đã thu gọn sidebar lịch */}
+              {!showRightSidebar && !isSchoolYearEnded && (
+                <div className="p-3 px-6 bg-card border-t border-border flex items-center justify-end shrink-0 select-none">
+                  <div className="flex items-center gap-2.5">
+                    {isAllPublished ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={Boolean(themeSetInfo?.isUsed)}
+                        onClick={handleTogglePublish}
+                        title={
+                          themeSetInfo?.isUsed
+                            ? t(
+                                'curriculum.cannotUnpublishUsedThemeSet',
+                                'Bộ chủ đề đã được sử dụng ở khối này, không thể gỡ công bố',
+                              )
+                            : t('curriculum.unpublish', 'Gỡ công bố')
+                        }
+                        className="h-10 px-4 border border-border bg-card hover:bg-muted text-foreground text-[13.5px] font-medium rounded-none shadow-none cursor-pointer flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <HugeiconsIcon
+                          icon={Cancel01Icon}
+                          size={16}
+                          className="text-muted-foreground"
+                        />
+                        <span>{t('curriculum.unpublish', 'Gỡ công bố')}</span>
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        disabled={!hasSelectedTopic || themes.length === 0}
+                        onClick={handleTogglePublish}
+                        className="h-10 px-4 bg-[#1447e6] hover:bg-[#1447e6]/90 text-white text-[13.5px] font-semibold rounded-none shadow-sm cursor-pointer flex items-center gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        title={
+                          !hasSelectedTopic || themes.length === 0
+                            ? t(
+                                'curriculum.mustCreateThemeToPublish',
+                                'Cần tạo ít nhất một chủ đề để công bố',
+                              )
+                            : t('curriculum.publishThemeSet', 'Công bố bộ chủ đề')
+                        }
+                      >
+                        <HugeiconsIcon icon={SentIcon} size={16} className="text-white" />
+                        <span>{t('curriculum.publishThemeSet', 'Công bố bộ chủ đề')}</span>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </>
           )}
-          </>
-        )}
         </div>
 
         {/* Right Column: Topic Settings & Calendar Sidebar */}
@@ -3131,7 +3775,9 @@ export function CurriculumThemeDetailPage() {
             <div className="fixed inset-y-0 right-0 z-50 w-[340px] max-w-[92vw] shadow-2xl border-l border-border bg-card overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden h-full flex flex-col xl:static xl:z-auto xl:w-[320px] 2xl:w-[340px] xl:shadow-none animate-in slide-in-from-right duration-200">
               {/* Mobile close bar */}
               <div className="xl:hidden p-3 border-b border-border flex items-center justify-between bg-muted/30 shrink-0">
-                <span className="text-[13px] font-semibold text-foreground">{t('curriculum.calendarAndProgress', 'Lịch chủ đề & tiến độ')}</span>
+                <span className="text-[13px] font-semibold text-foreground">
+                  {t('curriculum.calendarAndProgress', 'Lịch chủ đề & tiến độ')}
+                </span>
                 <button
                   type="button"
                   onClick={() => setShowRightSidebar(false)}
@@ -3144,468 +3790,626 @@ export function CurriculumThemeDetailPage() {
 
               {/* Section: Lịch chủ đề 2 tháng liên tiếp */}
               <div className="p-3.5 space-y-3">
-              {/* Month Header Toolbar: Hiển thị 2 tháng liên tiếp */}
-              <div className="flex items-center justify-between py-1 border-b border-border/70 pb-2">
-                <button
-                  type="button"
-                  onClick={handlePrevMonth}
-                  disabled={isPrevDisabled}
-                  className={cn(
-                    'size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors rounded-none',
-                    isPrevDisabled
-                      ? 'opacity-25 cursor-not-allowed hover:bg-transparent text-muted-foreground/40'
-                      : 'cursor-pointer'
-                  )}
-                  title={isPrevDisabled ? t('curriculum.firstMonthInYear', 'Đã ở tháng đầu tiên của năm học') : t('curriculum.prevOneMonth', 'Lùi 1 tháng')}
-                >
-                  <HugeiconsIcon icon={ArrowLeft01Icon} size={15} />
-                </button>
+                {/* Month Header Toolbar: Hiển thị 2 tháng liên tiếp */}
+                <div className="flex items-center justify-between py-1 border-b border-border/70 pb-2">
+                  <button
+                    type="button"
+                    onClick={handlePrevMonth}
+                    disabled={isPrevDisabled}
+                    className={cn(
+                      'size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors rounded-none',
+                      isPrevDisabled
+                        ? 'opacity-25 cursor-not-allowed hover:bg-transparent text-muted-foreground/40'
+                        : 'cursor-pointer',
+                    )}
+                    title={
+                      isPrevDisabled
+                        ? t('curriculum.firstMonthInYear', 'Đã ở tháng đầu tiên của năm học')
+                        : t('curriculum.prevOneMonth', 'Lùi 1 tháng')
+                    }
+                  >
+                    <HugeiconsIcon icon={ArrowLeft01Icon} size={15} />
+                  </button>
 
-                <span className="text-[13px] font-semibold text-foreground tracking-tight tabular-nums select-none">
-                  {t('curriculum.monthLabel', 'Tháng')} {calendarMonth + 1}/{calendarYear} – {month2 + 1}/{month2Year}
-                </span>
+                  <span className="text-[13px] font-semibold text-foreground tracking-tight tabular-nums select-none">
+                    {t('curriculum.monthLabel', 'Tháng')} {calendarMonth + 1}/{calendarYear} –{' '}
+                    {month2 + 1}/{month2Year}
+                  </span>
 
-                <button
-                  type="button"
-                  onClick={handleNextMonth}
-                  disabled={isNextDisabled}
-                  className={cn(
-                    'size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors rounded-none',
-                    isNextDisabled
-                      ? 'opacity-25 cursor-not-allowed hover:bg-transparent text-muted-foreground/40'
-                      : 'cursor-pointer'
-                  )}
-                  title={isNextDisabled ? t('curriculum.lastMonthInYear', 'Đã ở tháng cuối cùng của năm học') : t('curriculum.nextOneMonth', 'Tiến 1 tháng')}
-                >
-                  <HugeiconsIcon icon={ArrowRight01Icon} size={15} />
-                </button>
-              </div>
-
-              {/* 2 Tháng Lịch Liên Tiếp (Stacked 2 Months - Full height tự nhiên, không scrollbar con) */}
-              <div className="space-y-4 pt-0.5">
-                {[
-                  { key: 'm1', year: calendarYear, month: calendarMonth, days: calendarDaysM1, isFirst: true },
-                  { key: 'm2', year: month2Year, month: month2, days: calendarDaysM2, isFirst: false },
-                ].map((mObj) => (
-                  <div key={mObj.key} className={cn('flex flex-col gap-1.5', !mObj.isFirst && 'pt-3.5 border-t border-border/70')}>
-                    <div className="flex items-center justify-between px-0.5">
-                      <span className="text-[13px] font-bold text-foreground tracking-tight">
-                        {t('curriculum.monthLabel', 'Tháng')} {mObj.month + 1}/{mObj.year}
-                      </span>
-                    </div>
-
-                    {/* Weekday headers: T2, T3, T4, T5, T6, T7, CN */}
-                    <div className="grid grid-cols-7 text-center text-[11px] font-medium text-muted-foreground/80 py-1">
-                      {WEEKDAYS.map((wd) => (
-                        <div key={wd}>{wd}</div>
-                      ))}
-                    </div>
-
-                    {/* Dates Grid */}
-                    <div className="grid grid-cols-7 gap-y-1 text-center text-[12px]">
-                      {mObj.days.map((d, i) => {
-                        // Nếu là ngày ngoài tháng (trailing/leading days của tháng khác), chỉ hiện số mờ không tô màu
-                        // để tránh trùng lặp ngày giữa 2 tháng!
-                        if (!d.isCurrentMonth) {
-                          return (
-                            <div
-                              key={i}
-                              className="h-8 flex items-center justify-center select-none opacity-20 pointer-events-none text-muted-foreground/30 text-[12px] font-light"
-                            >
-                              {d.day}
-                            </div>
-                          );
-                        }
-
-                        const col = i % 7; // 0 = T2, ..., 6 = CN
-                        const normStart = (startDate || '').slice(0, 10);
-                        const normEnd = (endDate || '').slice(0, 10);
-                        const isSelectedDate = Boolean(
-                          normStart && normEnd && d.dateStr >= normStart && d.dateStr <= normEnd,
-                        );
-
-                        // Phân biệt: Ngày ngoài năm học vs Ngày trong năm học nhưng chưa có chủ đề
-                        const isOutsideAcademicYear = Boolean(
-                          academicYearBounds.start &&
-                          academicYearBounds.end &&
-                          (d.dateStr < academicYearBounds.start || d.dateStr > academicYearBounds.end),
-                        );
-
-                        // If not in selected theme, check other themes
-                        const otherTheme = !isSelectedDate ? getThemeForDate(d.dateStr) : null;
-                        const isInOtherTheme = Boolean(otherTheme);
-
-                        // Ngày trong năm học nhưng chưa thuộc chủ đề nào
-                        const isUnassignedInAcademicYear = Boolean(
-                          !isOutsideAcademicYear && !isSelectedDate && !isInOtherTheme,
-                        );
-
-                        // Thông tin ngày nghỉ lễ / Tết / Sự kiện
-                        const matchedHoliday = getHolidayForDate(d.dateStr);
-                        const isHolidayDay = Boolean(matchedHoliday && !matchedHoliday.isTeachingAllowed);
-                        const isSchoolEventDay = Boolean(matchedHoliday && matchedHoliday.isTeachingAllowed);
-
-                        // Consecutive connectivity in the same week row
-                        const prevObj = col > 0 ? mObj.days[i - 1] : null;
-                        const nextObj = col < 6 ? mObj.days[i + 1] : null;
-                        const prevDate = prevObj?.isCurrentMonth ? prevObj.dateStr : null;
-                        const nextDate = nextObj?.isCurrentMonth ? nextObj.dateStr : null;
-
-                        // Holiday connectivity
-                        const prevHoliday = prevDate ? getHolidayForDate(prevDate) : null;
-                        const nextHoliday = nextDate ? getHolidayForDate(nextDate) : null;
-                        const prevSameHoliday = Boolean(
-                          isHolidayDay &&
-                            prevHoliday &&
-                            !prevHoliday.isTeachingAllowed &&
-                            (prevHoliday.id === matchedHoliday?.id || prevHoliday.name === matchedHoliday?.name),
-                        );
-                        const nextSameHoliday = Boolean(
-                          isHolidayDay &&
-                            nextHoliday &&
-                            !nextHoliday.isTeachingAllowed &&
-                            (nextHoliday.id === matchedHoliday?.id || nextHoliday.name === matchedHoliday?.name),
-                        );
-
-                        // Other theme connectivity
-                        const prevTheme = prevDate ? getThemeForDate(prevDate) : null;
-                        const nextTheme = nextDate ? getThemeForDate(nextDate) : null;
-                        const prevSameOtherTheme = Boolean(
-                          isInOtherTheme && prevTheme && (prevTheme.id === otherTheme?.id || prevTheme.code === otherTheme?.code),
-                        );
-                        const nextSameOtherTheme = Boolean(
-                          isInOtherTheme && nextTheme && (nextTheme.id === otherTheme?.id || nextTheme.code === otherTheme?.code),
-                        );
-
-                        // Sub-theme matching
-                        const matchedSubTheme = isSelectedDate ? getSubThemeForDate(d.dateStr) : null;
-                        const matchedSubIdx = matchedSubTheme
-                          ? subThemes.findIndex((st) => st.id === matchedSubTheme.id)
-                          : -1;
-                        const isSubThemeStart = Boolean(matchedSubTheme && d.dateStr === matchedSubTheme.startDate);
-
-                        // Phân loại: Ngày đã có nhánh vs Chưa xếp nhánh
-                        const isAssignedSubTheme = Boolean(isSelectedDate && matchedSubTheme);
-                        const isUnassignedInTheme = Boolean(isSelectedDate && !matchedSubTheme);
-
-                        const prevSubTheme = prevDate && normStart && normEnd && prevDate >= normStart && prevDate <= normEnd
-                          ? getSubThemeForDate(prevDate)
-                          : null;
-                        const nextSubTheme = nextDate && normStart && normEnd && nextDate >= normStart && nextDate <= normEnd
-                          ? getSubThemeForDate(nextDate)
-                          : null;
-
-                        const prevInAssigned = Boolean(col > 0 && isAssignedSubTheme && prevSubTheme);
-                        const nextInAssigned = Boolean(col < 6 && isAssignedSubTheme && nextSubTheme);
-
-                        const prevInUnassigned = Boolean(
-                          col > 0 && isUnassignedInTheme && prevDate && normStart && normEnd && prevDate >= normStart && prevDate <= normEnd && !prevSubTheme,
-                        );
-                        const nextInUnassigned = Boolean(
-                          col < 6 && isUnassignedInTheme && nextDate && normStart && normEnd && nextDate >= normStart && nextDate <= normEnd && !nextSubTheme,
-                        );
-
-                        // Kiểm tra ngày có thuộc nhánh đang chọn hay không
-                        const isDateInActiveBranch = Boolean(
-                          activeBranch?.startDate &&
-                          activeBranch?.endDate &&
-                          d.dateStr >= activeBranch.startDate &&
-                          d.dateStr <= activeBranch.endDate,
-                        );
-
-                        const prevInActiveBranch = Boolean(
-                          isDateInActiveBranch &&
-                          col > 0 &&
-                          prevDate &&
-                          activeBranch?.startDate &&
-                          activeBranch?.endDate &&
-                          prevDate >= activeBranch.startDate &&
-                          prevDate <= activeBranch.endDate,
-                        );
-                        const nextInActiveBranch = Boolean(
-                          isDateInActiveBranch &&
-                          col < 6 &&
-                          nextDate &&
-                          activeBranch?.startDate &&
-                          activeBranch?.endDate &&
-                          nextDate >= activeBranch.startDate &&
-                          nextDate <= activeBranch.endDate,
-                        );
-
-                        return (
-                          <div
-                            key={i}
-                            onClick={() => {
-                              if (isOutsideAcademicYear || !hasSelectedTopic) return;
-                              handleDateClick(d.dateStr);
-                            }}
-                            className={cn(
-                              'h-8 flex items-center justify-center relative select-none transition-all',
-                              isOutsideAcademicYear
-                                ? 'opacity-20 pointer-events-none select-none bg-transparent cursor-not-allowed'
-                                : !hasSelectedTopic
-                                ? 'cursor-default opacity-60'
-                                : 'cursor-pointer group/day',
-                            )}
-                            title={
-                              isOutsideAcademicYear
-                                ? `Ngày ${formatDateVn(d.dateStr)} · Ngoài khung năm học`
-                                : isHolidayDay
-                                ? `Ngày ${formatDateVn(d.dateStr)} · ${matchedHoliday.name} (Nghỉ lễ)`
-                                : isSchoolEventDay
-                                ? `Ngày ${formatDateVn(d.dateStr)} · ${matchedHoliday.name} (Sự kiện)`
-                                : !hasSelectedTopic
-                                ? `Ngày ${formatDateVn(d.dateStr)} · Chưa tạo/chọn chủ đề`
-                                : isUnassignedInAcademicYear
-                                  ? `Ngày ${formatDateVn(d.dateStr)} · Trong năm học (Chưa xếp chủ đề)`
-                                  : isAssignedSubTheme
-                                    ? `Ngày ${formatDateVn(d.dateStr)} · Chủ đề: ${topicName} · Nhánh: ${matchedSubTheme.name}`
-                                    : isUnassignedInTheme
-                                      ? `Ngày ${formatDateVn(d.dateStr)} · Chủ đề: ${topicName} (Chưa xếp nhánh)`
-                                      : isInOtherTheme
-                                        ? `Ngày ${formatDateVn(d.dateStr)} · Chủ đề: ${otherTheme.name} (Khoá)`
-                                        : `Ngày ${formatDateVn(d.dateStr)} · Ngoài thời gian chủ đề này (Khoá)`
-                            }
-                          >
-                            {/* Nền ngày nghỉ lễ: Dải màu vàng nhạt tinh tế, đồng nhất và phẳng như các dải chủ đề */}
-                            {isHolidayDay && !isSelectedDate && (
-                              <div
-                                className={cn(
-                                  'absolute inset-y-0.5 bg-amber-100/75 dark:bg-amber-950/40 transition-colors',
-                                  prevSameHoliday ? 'left-0' : 'left-0.5',
-                                  nextSameHoliday ? 'right-0' : 'right-0.5',
-                                )}
-                              />
-                            )}
-
-                            {/* Ngày trong năm học nhưng chưa có chủ đề (không phải ngày nghỉ): Viền nét đứt nhẹ */}
-                            {isUnassignedInAcademicYear && !isHolidayDay && (
-                              <div className="absolute inset-0.5 border border-dashed border-border/80 bg-muted/15 pointer-events-none" />
-                            )}
-
-                            {/* Ngày trong chủ đề ĐÃ CÓ NHÁNH */}
-                            {isAssignedSubTheme && (
-                              <div
-                                className={cn(
-                                  'absolute inset-y-0.5 bg-[#1447e6]',
-                                  prevInAssigned ? 'left-0' : 'left-0.5',
-                                  nextInAssigned ? 'right-0' : 'right-0.5',
-                                )}
-                              />
-                            )}
-
-                            {/* Cảnh báo ngày trong chủ đề đang chọn trùng với ngày nghỉ lễ */}
-                            {isHolidayDay && isSelectedDate && (
-                              <div
-                                className={cn(
-                                  'absolute inset-y-0.5 border-y border-amber-400 z-15 pointer-events-none',
-                                  prevSameHoliday ? 'left-0' : 'left-0.5 border-l',
-                                  nextSameHoliday ? 'right-0' : 'right-0.5 border-r',
-                                )}
-                                style={{
-                                  background:
-                                    'repeating-linear-gradient(45deg, rgba(245, 158, 11, 0.4), rgba(245, 158, 11, 0.4) 3px, rgba(20, 71, 230, 0.75) 3px, rgba(20, 71, 230, 0.75) 7px)',
-                                }}
-                              />
-                            )}
-
-                            {/* Ngày trong chủ đề CHƯA XẾP NHÁNH (Dải sọc chéo mờ) */}
-                            {isUnassignedInTheme && !isHolidayDay && (
-                              <div
-                                className={cn(
-                                  'absolute inset-y-0.5 border-y border-[#1447e6]/35 z-10 pointer-events-none',
-                                  prevInUnassigned ? 'left-0' : 'left-0.5 border-l',
-                                  nextInUnassigned ? 'right-0' : 'right-0.5 border-r',
-                                )}
-                                style={{
-                                  background:
-                                    'repeating-linear-gradient(45deg, rgba(20, 71, 230, 0.08), rgba(20, 71, 230, 0.08) 5px, rgba(20, 71, 230, 0.20) 5px, rgba(20, 71, 230, 0.20) 10px)',
-                                }}
-                              />
-                            )}
-
-                            {/* Chủ đề khác - Dải màu xám nhạt nhẹ nhàng (nếu không phải ngày nghỉ lễ) */}
-                            {isInOtherTheme && !isHolidayDay && (
-                              <div
-                                className={cn(
-                                  'absolute inset-y-0.5 bg-slate-100/90 dark:bg-slate-800/40 transition-colors group-hover/day:bg-slate-200/70 dark:group-hover/day:bg-slate-700/50',
-                                  prevSameOtherTheme ? 'left-0' : 'left-0.5',
-                                  nextSameOtherTheme ? 'right-0' : 'right-0.5',
-                                )}
-                              />
-                            )}
-
-                            {/* Nhánh đang chọn: Nâng sáng nhẹ + Viền trắng mỏng liền mạch */}
-                            {isDateInActiveBranch && (
-                              <div
-                                className={cn(
-                                  'absolute inset-y-0.5 bg-white/18 border-y border-white/85 z-15 pointer-events-none',
-                                  prevInActiveBranch ? 'left-0' : 'left-0.5 border-l',
-                                  nextInActiveBranch ? 'right-0' : 'right-0.5 border-r',
-                                )}
-                              />
-                            )}
-
-                            {/* Badge mốc bắt đầu của chủ đề nhánh (N1, N2, ...) */}
-                            {isSubThemeStart && matchedSubIdx !== -1 && (
-                              <span
-                                className={cn(
-                                  'absolute top-0.5 left-0.5 z-20 text-[8px] font-mono font-bold leading-none px-0.5 py-0.2 rounded-none shadow-xs transition-colors',
-                                  activeSubThemeIndex === matchedSubIdx
-                                    ? 'bg-white text-[#1447e6] ring-1 ring-[#1447e6]/40 font-extrabold shadow-sm'
-                                    : 'bg-slate-900 text-white',
-                                )}
-                                title={`Bắt đầu Nhánh ${matchedSubIdx + 1}: ${matchedSubTheme.name}`}
-                              >
-                                N{matchedSubIdx + 1}
-                              </span>
-                            )}
-
-                            {/* Số ngày */}
-                            <span
-                              className={cn(
-                                'relative z-20 w-full h-full flex items-center justify-center text-[12px] transition-colors',
-                                isAssignedSubTheme && 'text-white font-semibold',
-                                isUnassignedInTheme && !isHolidayDay && 'text-[#1447e6] dark:text-blue-400 font-bold',
-                                isHolidayDay && !isSelectedDate && 'text-amber-800 dark:text-amber-200 font-semibold',
-                                isInOtherTheme && !isHolidayDay && 'text-muted-foreground/80 dark:text-muted-foreground font-normal',
-                                isUnassignedInAcademicYear && !isHolidayDay && 'text-foreground/80 font-normal',
-                                isOutsideAcademicYear && 'text-muted-foreground/30 font-light',
-                                !isSelectedDate && !isInOtherTheme && !isUnassignedInAcademicYear && !isOutsideAcademicYear && !isHolidayDay && 'text-foreground/75',
-                              )}
-                            >
-                              {d.day}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Thanh chú thích tinh gọn & cân đối (Lưới 2 cột đều nhau) */}
-              <div className="pt-2.5 border-t border-border/60 grid grid-cols-2 gap-x-2 gap-y-2 text-[11px] text-muted-foreground select-none">
-                <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap" title="Chủ đề đang xem">
-                  <span className="size-2.5 bg-[#1447e6] shrink-0" />
-                  <span className="font-medium text-foreground/85">{t('curriculum.thisTheme', 'Chủ đề này')}</span>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap" title="Chưa xếp nhánh">
-                  <span
-                    className="size-2.5 border border-[#1447e6]/40 shrink-0"
-                    style={{
-                      background:
-                        'repeating-linear-gradient(45deg, rgba(20, 71, 230, 0.2), rgba(20, 71, 230, 0.2) 2px, rgba(20, 71, 230, 0.4) 2px, rgba(20, 71, 230, 0.4) 4px)',
-                    }}
-                  />
-                  <span>{t('curriculum.unallocatedSubTheme', 'Chưa xếp nhánh')}</span>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap" title="Ngày nghỉ lễ">
-                  <span className="size-2.5 bg-amber-100/80 border border-amber-300/40 dark:bg-amber-950/50 dark:border-amber-700/40 shrink-0" />
-                  <span>Nghỉ lễ</span>
+                  <button
+                    type="button"
+                    onClick={handleNextMonth}
+                    disabled={isNextDisabled}
+                    className={cn(
+                      'size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors rounded-none',
+                      isNextDisabled
+                        ? 'opacity-25 cursor-not-allowed hover:bg-transparent text-muted-foreground/40'
+                        : 'cursor-pointer',
+                    )}
+                    title={
+                      isNextDisabled
+                        ? t('curriculum.lastMonthInYear', 'Đã ở tháng cuối cùng của năm học')
+                        : t('curriculum.nextOneMonth', 'Tiến 1 tháng')
+                    }
+                  >
+                    <HugeiconsIcon icon={ArrowRight01Icon} size={15} />
+                  </button>
                 </div>
 
-                {/* Popover Hướng dẫn quy ước màu sắc chuẩn UX */}
-                <div className="flex items-center">
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <button
-                        type="button"
-                        className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-                        title="Xem quy ước hiển thị lịch"
-                      >
-                        <HugeiconsIcon icon={InformationCircleIcon} size={12} className="shrink-0" />
-                        <span>Quy ước</span>
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      side="top"
-                      align="end"
-                      sideOffset={8}
-                      className="w-72 p-3 bg-card border border-border shadow-md rounded-none text-[11.5px] space-y-2.5 z-50"
+                {/* 2 Tháng Lịch Liên Tiếp (Stacked 2 Months - Full height tự nhiên, không scrollbar con) */}
+                <div className="space-y-4 pt-0.5">
+                  {[
+                    {
+                      key: 'm1',
+                      year: calendarYear,
+                      month: calendarMonth,
+                      days: calendarDaysM1,
+                      isFirst: true,
+                    },
+                    {
+                      key: 'm2',
+                      year: month2Year,
+                      month: month2,
+                      days: calendarDaysM2,
+                      isFirst: false,
+                    },
+                  ].map((mObj) => (
+                    <div
+                      key={mObj.key}
+                      className={cn(
+                        'flex flex-col gap-1.5',
+                        !mObj.isFirst && 'pt-3.5 border-t border-border/70',
+                      )}
                     >
-                      <div className="flex items-center justify-between pb-1 border-b border-border/60">
-                        <span className="font-semibold text-foreground text-[12px]">
-                          Quy ước hiển thị lịch
+                      <div className="flex items-center justify-between px-0.5">
+                        <span className="text-[13px] font-bold text-foreground tracking-tight">
+                          {t('curriculum.monthLabel', 'Tháng')} {mObj.month + 1}/{mObj.year}
                         </span>
                       </div>
 
-                      <div className="space-y-1.5 text-[11px]">
-                        <div className="flex items-center gap-2">
-                          <span className="size-3 bg-[#1447e6] shrink-0" />
-                          <span className="text-foreground">{t('curriculum.selectedTheme', 'Chủ đề đang chọn')}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="size-3 border border-[#1447e6]/40 shrink-0"
-                            style={{
-                              background:
-                                'repeating-linear-gradient(45deg, rgba(20, 71, 230, 0.2), rgba(20, 71, 230, 0.2) 2px, rgba(20, 71, 230, 0.4) 2px, rgba(20, 71, 230, 0.4) 4px)',
-                            }}
-                          />
-                          <span className="text-foreground">{t('curriculum.unallocatedSubTheme', 'Chưa xếp nhánh')}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="size-3 bg-amber-100/80 border border-amber-300/40 dark:bg-amber-950/50 dark:border-amber-700/40 shrink-0" />
-                          <span className="text-foreground">Ngày nghỉ lễ</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="size-3 bg-slate-100 dark:bg-slate-800/60 border border-border/60 shrink-0" />
-                          <span className="text-muted-foreground">{t('curriculum.otherTheme', 'Chủ đề khác')}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="size-3 border border-dashed border-border/80 bg-muted/20 shrink-0" />
-                          <span className="text-muted-foreground">{t('curriculum.noThemeYet', 'Chưa có chủ đề')}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="size-3 opacity-25 bg-muted/40 shrink-0" />
-                          <span className="text-muted-foreground/70">{t('curriculum.outOfSchoolYear', 'Ngoài năm học')}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-mono font-bold px-1 py-0.2 bg-slate-900 text-white shrink-0">
-                            N1
-                          </span>
-                          <span className="text-foreground">{t('curriculum.branchStartMilestone', 'Mốc bắt đầu chủ đề nhánh')}</span>
-                        </div>
+                      {/* Weekday headers: T2, T3, T4, T5, T6, T7, CN */}
+                      <div className="grid grid-cols-7 text-center text-[11px] font-medium text-muted-foreground/80 py-1">
+                        {WEEKDAYS.map((wd) => (
+                          <div key={wd}>{wd}</div>
+                        ))}
                       </div>
-                    </PopoverContent>
-                  </Popover>
-                </div>
-              </div>
 
-              {/* Thanh thao tác: Công bố bộ chủ đề */}
-              {!isSchoolYearEnded && (
-                <div className="pt-2.5 border-t border-border/70 select-none">
-                  <div className="flex items-center gap-2">
-                    {isAllPublished ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={handleTogglePublish}
-                        className="w-full h-10 px-4 border border-border bg-card hover:bg-muted text-foreground text-[13.5px] font-medium rounded-none shadow-none cursor-pointer flex items-center justify-center gap-2 transition-colors"
+                      {/* Dates Grid */}
+                      <div className="grid grid-cols-7 gap-y-1 text-center text-[12px]">
+                        {mObj.days.map((d, i) => {
+                          // Nếu là ngày ngoài tháng (trailing/leading days của tháng khác), chỉ hiện số mờ không tô màu
+                          // để tránh trùng lặp ngày giữa 2 tháng!
+                          if (!d.isCurrentMonth) {
+                            return (
+                              <div
+                                key={i}
+                                className="h-8 flex items-center justify-center select-none opacity-20 pointer-events-none text-muted-foreground/30 text-[12px] font-light"
+                              >
+                                {d.day}
+                              </div>
+                            );
+                          }
+
+                          const col = i % 7; // 0 = T2, ..., 6 = CN
+                          const normStart = (startDate || '').slice(0, 10);
+                          const normEnd = (endDate || '').slice(0, 10);
+                          const isSelectedDate = Boolean(
+                            normStart && normEnd && d.dateStr >= normStart && d.dateStr <= normEnd,
+                          );
+
+                          // Phân biệt: Ngày ngoài năm học vs Ngày trong năm học nhưng chưa có chủ đề
+                          const isOutsideAcademicYear = Boolean(
+                            academicYearBounds.start &&
+                            academicYearBounds.end &&
+                            (d.dateStr < academicYearBounds.start ||
+                              d.dateStr > academicYearBounds.end),
+                          );
+
+                          // If not in selected theme, check other themes
+                          const otherTheme = !isSelectedDate ? getThemeForDate(d.dateStr) : null;
+                          const isInOtherTheme = Boolean(otherTheme);
+
+                          // Ngày trong năm học nhưng chưa thuộc chủ đề nào
+                          const isUnassignedInAcademicYear = Boolean(
+                            !isOutsideAcademicYear && !isSelectedDate && !isInOtherTheme,
+                          );
+
+                          // Thông tin ngày nghỉ lễ / Tết / Sự kiện
+                          const matchedHoliday = getHolidayForDate(d.dateStr);
+                          const isHolidayDay = Boolean(
+                            matchedHoliday && !matchedHoliday.isTeachingAllowed,
+                          );
+                          const isSchoolEventDay = Boolean(
+                            matchedHoliday && matchedHoliday.isTeachingAllowed,
+                          );
+
+                          // Consecutive connectivity in the same week row
+                          const prevObj = col > 0 ? mObj.days[i - 1] : null;
+                          const nextObj = col < 6 ? mObj.days[i + 1] : null;
+                          const prevDate = prevObj?.isCurrentMonth ? prevObj.dateStr : null;
+                          const nextDate = nextObj?.isCurrentMonth ? nextObj.dateStr : null;
+
+                          // Holiday connectivity
+                          const prevHoliday = prevDate ? getHolidayForDate(prevDate) : null;
+                          const nextHoliday = nextDate ? getHolidayForDate(nextDate) : null;
+                          const prevSameHoliday = Boolean(
+                            isHolidayDay &&
+                            prevHoliday &&
+                            !prevHoliday.isTeachingAllowed &&
+                            (prevHoliday.id === matchedHoliday?.id ||
+                              prevHoliday.name === matchedHoliday?.name),
+                          );
+                          const nextSameHoliday = Boolean(
+                            isHolidayDay &&
+                            nextHoliday &&
+                            !nextHoliday.isTeachingAllowed &&
+                            (nextHoliday.id === matchedHoliday?.id ||
+                              nextHoliday.name === matchedHoliday?.name),
+                          );
+
+                          // Other theme connectivity
+                          const prevTheme = prevDate ? getThemeForDate(prevDate) : null;
+                          const nextTheme = nextDate ? getThemeForDate(nextDate) : null;
+                          const prevSameOtherTheme = Boolean(
+                            isInOtherTheme &&
+                            prevTheme &&
+                            (prevTheme.id === otherTheme?.id ||
+                              prevTheme.code === otherTheme?.code),
+                          );
+                          const nextSameOtherTheme = Boolean(
+                            isInOtherTheme &&
+                            nextTheme &&
+                            (nextTheme.id === otherTheme?.id ||
+                              nextTheme.code === otherTheme?.code),
+                          );
+
+                          // Sub-theme matching
+                          const matchedSubTheme = isSelectedDate
+                            ? getSubThemeForDate(d.dateStr)
+                            : null;
+                          const matchedSubIdx = matchedSubTheme
+                            ? subThemes.findIndex((st) => st.id === matchedSubTheme.id)
+                            : -1;
+                          const isSubThemeStart = Boolean(
+                            matchedSubTheme && d.dateStr === matchedSubTheme.startDate,
+                          );
+
+                          // Phân loại: Ngày đã có nhánh vs Chưa xếp nhánh
+                          const isAssignedSubTheme = Boolean(isSelectedDate && matchedSubTheme);
+                          const isUnassignedInTheme = Boolean(isSelectedDate && !matchedSubTheme);
+
+                          const prevSubTheme =
+                            prevDate &&
+                            normStart &&
+                            normEnd &&
+                            prevDate >= normStart &&
+                            prevDate <= normEnd
+                              ? getSubThemeForDate(prevDate)
+                              : null;
+                          const nextSubTheme =
+                            nextDate &&
+                            normStart &&
+                            normEnd &&
+                            nextDate >= normStart &&
+                            nextDate <= normEnd
+                              ? getSubThemeForDate(nextDate)
+                              : null;
+
+                          const prevInAssigned = Boolean(
+                            col > 0 && isAssignedSubTheme && prevSubTheme,
+                          );
+                          const nextInAssigned = Boolean(
+                            col < 6 && isAssignedSubTheme && nextSubTheme,
+                          );
+
+                          const prevInUnassigned = Boolean(
+                            col > 0 &&
+                            isUnassignedInTheme &&
+                            prevDate &&
+                            normStart &&
+                            normEnd &&
+                            prevDate >= normStart &&
+                            prevDate <= normEnd &&
+                            !prevSubTheme,
+                          );
+                          const nextInUnassigned = Boolean(
+                            col < 6 &&
+                            isUnassignedInTheme &&
+                            nextDate &&
+                            normStart &&
+                            normEnd &&
+                            nextDate >= normStart &&
+                            nextDate <= normEnd &&
+                            !nextSubTheme,
+                          );
+
+                          // Kiểm tra ngày có thuộc nhánh đang chọn hay không
+                          const isDateInActiveBranch = Boolean(
+                            activeBranch?.startDate &&
+                            activeBranch?.endDate &&
+                            d.dateStr >= activeBranch.startDate &&
+                            d.dateStr <= activeBranch.endDate,
+                          );
+
+                          const prevInActiveBranch = Boolean(
+                            isDateInActiveBranch &&
+                            col > 0 &&
+                            prevDate &&
+                            activeBranch?.startDate &&
+                            activeBranch?.endDate &&
+                            prevDate >= activeBranch.startDate &&
+                            prevDate <= activeBranch.endDate,
+                          );
+                          const nextInActiveBranch = Boolean(
+                            isDateInActiveBranch &&
+                            col < 6 &&
+                            nextDate &&
+                            activeBranch?.startDate &&
+                            activeBranch?.endDate &&
+                            nextDate >= activeBranch.startDate &&
+                            nextDate <= activeBranch.endDate,
+                          );
+
+                          return (
+                            <div
+                              key={i}
+                              onClick={() => {
+                                if (isOutsideAcademicYear || !hasSelectedTopic) return;
+                                handleDateClick(d.dateStr);
+                              }}
+                              className={cn(
+                                'h-8 flex items-center justify-center relative select-none transition-all',
+                                isOutsideAcademicYear
+                                  ? 'opacity-65 pointer-events-none select-none bg-transparent cursor-not-allowed'
+                                  : !hasSelectedTopic
+                                    ? 'cursor-default opacity-60'
+                                    : 'cursor-pointer group/day',
+                              )}
+                              title={
+                                isOutsideAcademicYear
+                                  ? isVi
+                                    ? `Ngày ${formatDateVn(d.dateStr)} · Ngoài khung năm học`
+                                    : `${formatDateVn(d.dateStr)} · Outside school year`
+                                  : isHolidayDay
+                                    ? isVi
+                                      ? `Ngày ${formatDateVn(d.dateStr)} · ${matchedHoliday.name} (Nghỉ lễ)`
+                                      : `${formatDateVn(d.dateStr)} · ${matchedHoliday.name} (Holiday)`
+                                    : isSchoolEventDay
+                                      ? isVi
+                                        ? `Ngày ${formatDateVn(d.dateStr)} · ${matchedHoliday.name} (Sự kiện)`
+                                        : `${formatDateVn(d.dateStr)} · ${matchedHoliday.name} (Event)`
+                                      : !hasSelectedTopic
+                                        ? isVi
+                                          ? `Ngày ${formatDateVn(d.dateStr)} · Chưa tạo/chọn chủ đề`
+                                          : `${formatDateVn(d.dateStr)} · No theme selected`
+                                        : isUnassignedInAcademicYear
+                                          ? isVi
+                                            ? `Ngày ${formatDateVn(d.dateStr)} · Trong năm học (Chưa xếp chủ đề)`
+                                            : `${formatDateVn(d.dateStr)} · In school year (Unassigned)`
+                                          : isAssignedSubTheme
+                                            ? isVi
+                                              ? `Ngày ${formatDateVn(d.dateStr)} · Chủ đề: ${topicName} · Nhánh: ${matchedSubTheme.name}`
+                                              : `${formatDateVn(d.dateStr)} · Theme: ${topicName} · Sub-theme: ${matchedSubTheme.name}`
+                                            : isUnassignedInTheme
+                                              ? isVi
+                                                ? `Ngày ${formatDateVn(d.dateStr)} · Chủ đề: ${topicName} (Chưa xếp nhánh)`
+                                                : `${formatDateVn(d.dateStr)} · Theme: ${topicName} (No sub-theme)`
+                                              : isInOtherTheme
+                                                ? isVi
+                                                  ? `Ngày ${formatDateVn(d.dateStr)} · Chủ đề: ${otherTheme.name} (Khoá)`
+                                                  : `${formatDateVn(d.dateStr)} · Theme: ${otherTheme.name} (Locked)`
+                                                : isVi
+                                                  ? `Ngày ${formatDateVn(d.dateStr)} · Ngoài thời gian chủ đề này (Khoá)`
+                                                  : `${formatDateVn(d.dateStr)} · Outside this theme timeframe (Locked)`
+                              }
+                            >
+                              {/* Nền ngày nghỉ lễ: Dải màu vàng nhạt tinh tế, đồng nhất và phẳng như các dải chủ đề */}
+                              {isHolidayDay && !isSelectedDate && (
+                                <div
+                                  className={cn(
+                                    'absolute inset-y-0.5 bg-amber-100/75 dark:bg-amber-950/40 transition-colors',
+                                    prevSameHoliday ? 'left-0' : 'left-0.5',
+                                    nextSameHoliday ? 'right-0' : 'right-0.5',
+                                  )}
+                                />
+                              )}
+
+                              {/* Ngày trong năm học nhưng chưa có chủ đề (không phải ngày nghỉ): Viền nét đứt nhẹ */}
+                              {isUnassignedInAcademicYear && !isHolidayDay && (
+                                <div className="absolute inset-0.5 border border-dashed border-border/80 bg-muted/15 pointer-events-none" />
+                              )}
+
+                              {/* Ngày trong chủ đề ĐÃ CÓ NHÁNH */}
+                              {isAssignedSubTheme && (
+                                <div
+                                  className={cn(
+                                    'absolute inset-y-0.5 bg-[#1447e6]',
+                                    prevInAssigned ? 'left-0' : 'left-0.5',
+                                    nextInAssigned ? 'right-0' : 'right-0.5',
+                                  )}
+                                />
+                              )}
+
+                              {/* Cảnh báo ngày trong chủ đề đang chọn trùng với ngày nghỉ lễ */}
+                              {isHolidayDay && isSelectedDate && (
+                                <div
+                                  className={cn(
+                                    'absolute inset-y-0.5 border-y border-amber-400 z-15 pointer-events-none',
+                                    prevSameHoliday ? 'left-0' : 'left-0.5 border-l',
+                                    nextSameHoliday ? 'right-0' : 'right-0.5 border-r',
+                                  )}
+                                  style={{
+                                    background:
+                                      'repeating-linear-gradient(45deg, rgba(245, 158, 11, 0.4), rgba(245, 158, 11, 0.4) 3px, rgba(20, 71, 230, 0.75) 3px, rgba(20, 71, 230, 0.75) 7px)',
+                                  }}
+                                />
+                              )}
+
+                              {/* Ngày trong chủ đề CHƯA XẾP NHÁNH (Dải sọc chéo mờ) */}
+                              {isUnassignedInTheme && !isHolidayDay && (
+                                <div
+                                  className={cn(
+                                    'absolute inset-y-0.5 border-y border-[#1447e6]/35 z-10 pointer-events-none',
+                                    prevInUnassigned ? 'left-0' : 'left-0.5 border-l',
+                                    nextInUnassigned ? 'right-0' : 'right-0.5 border-r',
+                                  )}
+                                  style={{
+                                    background:
+                                      'repeating-linear-gradient(45deg, rgba(20, 71, 230, 0.08), rgba(20, 71, 230, 0.08) 5px, rgba(20, 71, 230, 0.20) 5px, rgba(20, 71, 230, 0.20) 10px)',
+                                  }}
+                                />
+                              )}
+
+                              {/* Chủ đề khác - Dải màu xám nhạt nhẹ nhàng (nếu không phải ngày nghỉ lễ) */}
+                              {isInOtherTheme && !isHolidayDay && (
+                                <div
+                                  className={cn(
+                                    'absolute inset-y-0.5 bg-slate-100/90 dark:bg-slate-800/40 transition-colors group-hover/day:bg-slate-200/70 dark:group-hover/day:bg-slate-700/50',
+                                    prevSameOtherTheme ? 'left-0' : 'left-0.5',
+                                    nextSameOtherTheme ? 'right-0' : 'right-0.5',
+                                  )}
+                                />
+                              )}
+
+                              {/* Nhánh đang chọn: Nâng sáng nhẹ + Viền trắng mỏng liền mạch */}
+                              {isDateInActiveBranch && (
+                                <div
+                                  className={cn(
+                                    'absolute inset-y-0.5 bg-white/18 border-y border-white/85 z-15 pointer-events-none',
+                                    prevInActiveBranch ? 'left-0' : 'left-0.5 border-l',
+                                    nextInActiveBranch ? 'right-0' : 'right-0.5 border-r',
+                                  )}
+                                />
+                              )}
+
+                              {/* Badge mốc bắt đầu của chủ đề nhánh (N1, N2, ...) */}
+                              {isSubThemeStart && matchedSubIdx !== -1 && (
+                                <span
+                                  className={cn(
+                                    'absolute top-0.5 left-0.5 z-20 text-[8px] font-mono font-bold leading-none px-0.5 py-0.2 rounded-none shadow-xs transition-colors',
+                                    activeSubThemeIndex === matchedSubIdx
+                                      ? 'bg-white text-[#1447e6] ring-1 ring-[#1447e6]/40 font-extrabold shadow-sm'
+                                      : 'bg-slate-900 text-white',
+                                  )}
+                                  title={
+                                    isVi
+                                      ? `Bắt đầu Nhánh ${matchedSubIdx + 1}: ${matchedSubTheme.name}`
+                                      : `Start of Sub-theme ${matchedSubIdx + 1}: ${matchedSubTheme.name}`
+                                  }
+                                >
+                                  N{matchedSubIdx + 1}
+                                </span>
+                              )}
+
+                              {/* Số ngày */}
+                              <span
+                                className={cn(
+                                  'relative z-20 w-full h-full flex items-center justify-center text-[12px] transition-colors',
+                                  isAssignedSubTheme && 'text-white font-semibold',
+                                  isUnassignedInTheme &&
+                                    !isHolidayDay &&
+                                    'text-[#1447e6] dark:text-blue-400 font-bold',
+                                  isHolidayDay &&
+                                    !isSelectedDate &&
+                                    'text-amber-800 dark:text-amber-200 font-semibold',
+                                  isInOtherTheme &&
+                                    !isHolidayDay &&
+                                    'text-muted-foreground/80 dark:text-muted-foreground font-normal',
+                                  isUnassignedInAcademicYear &&
+                                    !isHolidayDay &&
+                                    'text-foreground/80 font-normal',
+                                  isOutsideAcademicYear && 'text-muted-foreground/80 font-normal',
+                                  !isSelectedDate &&
+                                    !isInOtherTheme &&
+                                    !isUnassignedInAcademicYear &&
+                                    !isOutsideAcademicYear &&
+                                    !isHolidayDay &&
+                                    'text-foreground/75',
+                                )}
+                              >
+                                {d.day}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Thanh chú thích tinh gọn & cân đối (Lưới 2 cột đều nhau) */}
+                <div className="pt-2.5 border-t border-border/60 grid grid-cols-2 gap-x-2 gap-y-2 text-[11px] text-muted-foreground select-none">
+                  <div
+                    className="flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+                    title={t('curriculum.thisTheme', 'Chủ đề đang xem')}
+                  >
+                    <span className="size-3 shrink-0 box-border border border-[#1447e6] bg-[#1447e6] rounded-none" />
+                    <span className="font-medium text-foreground/85">
+                      {t('curriculum.thisTheme', 'Chủ đề này')}
+                    </span>
+                  </div>
+                  <div
+                    className="flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+                    title={t('curriculum.unallocatedSubTheme', 'Chưa xếp nhánh')}
+                  >
+                    <span
+                      className="size-3 shrink-0 box-border border border-[#1447e6]/50 rounded-none"
+                      style={{
+                        background:
+                          'repeating-linear-gradient(45deg, rgba(20, 71, 230, 0.2), rgba(20, 71, 230, 0.2) 2px, rgba(20, 71, 230, 0.4) 2px, rgba(20, 71, 230, 0.4) 4px)',
+                      }}
+                    />
+                    <span>{t('curriculum.unallocatedSubTheme', 'Chưa xếp nhánh')}</span>
+                  </div>
+                  <div
+                    className="flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+                    title={t('planning.holidayDayTitle', 'Ngày nghỉ lễ')}
+                  >
+                    <span className="size-3 shrink-0 box-border bg-amber-100/90 dark:bg-amber-950/60 border border-amber-400/60 dark:border-amber-700/60 rounded-none" />
+                    <span>{t('planning.holidayShortLegend', 'Nghỉ lễ')}</span>
+                  </div>
+
+                  {/* Popover Hướng dẫn quy ước màu sắc chuẩn UX */}
+                  <div className="flex items-center">
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                          title={t('curriculum.viewCalendarConventions', 'Xem quy ước hiển thị lịch')}
+                        >
+                          <HugeiconsIcon
+                            icon={InformationCircleIcon}
+                            size={12}
+                            className="shrink-0"
+                          />
+                          <span>{t('curriculum.conventions', 'Quy ước')}</span>
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        side="top"
+                        align="end"
+                        sideOffset={8}
+                        className="w-72 p-3 bg-card border border-border shadow-md rounded-none text-[11.5px] space-y-2.5 z-50"
                       >
-                        <HugeiconsIcon icon={Cancel01Icon} size={16} className="text-muted-foreground" />
-                        <span>{t('curriculum.unpublishThemeSet', 'Gỡ công bố bộ chủ đề')}</span>
-                      </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        disabled={!hasSelectedTopic || themes.length === 0 || isTeacher || isSaving}
-                        onClick={handleTogglePublish}
-                        className="w-full h-10 px-4 bg-[#1447e6] hover:bg-[#1447e6]/90 text-white text-[13.5px] font-semibold rounded-none shadow-sm cursor-pointer flex items-center justify-center gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                        title={!hasSelectedTopic || themes.length === 0 ? 'Cần tạo ít nhất một chủ đề để công bố' : 'Công bố bộ chủ đề'}
-                      >
-                        <HugeiconsIcon icon={SentIcon} size={16} className="text-white" />
-                        <span>Công bố bộ chủ đề</span>
-                      </Button>
-                    )}
+                        <div className="flex items-center justify-between pb-1 border-b border-border/60">
+                          <span className="font-semibold text-foreground text-[12px]">
+                            {t('curriculum.calendarConventions', 'Quy ước hiển thị lịch')}
+                          </span>
+                        </div>
+
+                        <div className="space-y-1.5 text-[11px]">
+                          <div className="flex items-center gap-2">
+                            <span className="size-3 shrink-0 box-border border border-[#1447e6] bg-[#1447e6] rounded-none" />
+                            <span className="text-foreground">
+                              {t('curriculum.selectedTheme', 'Chủ đề đang chọn')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="size-3 shrink-0 box-border border border-[#1447e6]/50 rounded-none"
+                              style={{
+                                background:
+                                  'repeating-linear-gradient(45deg, rgba(20, 71, 230, 0.2), rgba(20, 71, 230, 0.2) 2px, rgba(20, 71, 230, 0.4) 2px, rgba(20, 71, 230, 0.4) 4px)',
+                              }}
+                            />
+                            <span className="text-foreground">
+                              {t('curriculum.unallocatedSubTheme', 'Chưa xếp nhánh')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="size-3 shrink-0 box-border bg-amber-100/90 dark:bg-amber-950/60 border border-amber-400/60 dark:border-amber-700/60 rounded-none" />
+                            <span className="text-foreground">
+                              {t('planning.holidayDayTitle', 'Ngày nghỉ lễ')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="size-3 shrink-0 box-border bg-slate-100 dark:bg-slate-800/60 border border-border/70 rounded-none" />
+                            <span className="text-muted-foreground">
+                              {t('curriculum.otherTheme', 'Chủ đề khác')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="size-3 shrink-0 box-border border border-dashed border-border/80 bg-muted/20 rounded-none" />
+                            <span className="text-muted-foreground">
+                              {t('curriculum.noThemeYet', 'Chưa có chủ đề')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="size-3 shrink-0 box-border opacity-25 bg-muted/40 border border-transparent rounded-none" />
+                            <span className="text-muted-foreground/70">
+                              {t('curriculum.outOfSchoolYear', 'Ngoài năm học')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-mono font-bold px-1 py-0.2 bg-slate-900 text-white shrink-0 rounded-none">
+                              N1
+                            </span>
+                            <span className="text-foreground">
+                              {t('curriculum.branchStartMilestone', 'Mốc bắt đầu chủ đề nhánh')}
+                            </span>
+                          </div>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
                   </div>
                 </div>
-              )}
+
+                {/* Thanh thao tác: Công bố bộ chủ đề */}
+                {!isSchoolYearEnded && (
+                  <div className="pt-2.5 border-t border-border/70 select-none">
+                    <div className="flex items-center gap-2">
+                      {isAllPublished ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={Boolean(themeSetInfo?.isUsed)}
+                          onClick={handleTogglePublish}
+                          title={
+                            themeSetInfo?.isUsed
+                              ? t(
+                                  'curriculum.cannotUnpublishUsedThemeSet',
+                                  'Bộ chủ đề đã được sử dụng ở khối này, không thể gỡ công bố',
+                                )
+                              : t('curriculum.unpublishThemeSet', 'Gỡ công bố bộ chủ đề')
+                          }
+                          className="w-full h-10 px-4 border border-border bg-card hover:bg-muted text-foreground text-[13.5px] font-medium rounded-none shadow-none cursor-pointer flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          <HugeiconsIcon
+                            icon={Cancel01Icon}
+                            size={16}
+                            className="text-muted-foreground"
+                          />
+                          <span>{t('curriculum.unpublishThemeSet', 'Gỡ công bố bộ chủ đề')}</span>
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          disabled={
+                            !hasSelectedTopic || themes.length === 0 || isTeacher || isSaving
+                          }
+                          onClick={handleTogglePublish}
+                          className="w-full h-10 px-4 bg-[#1447e6] hover:bg-[#1447e6]/90 text-white text-[13.5px] font-semibold rounded-none shadow-sm cursor-pointer flex items-center justify-center gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                          title={
+                            !hasSelectedTopic || themes.length === 0
+                              ? t(
+                                  'curriculum.mustCreateThemeToPublish',
+                                  'Cần tạo ít nhất một chủ đề để công bố',
+                                )
+                              : t('curriculum.publishThemeSet', 'Công bố bộ chủ đề')
+                          }
+                        >
+                          <HugeiconsIcon icon={SentIcon} size={16} className="text-white" />
+                          <span>{t('curriculum.publishThemeSet', 'Công bố bộ chủ đề')}</span>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        </>
-      )}
+          </>
+        )}
       </div>
     </div>
   );

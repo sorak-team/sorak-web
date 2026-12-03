@@ -65,75 +65,57 @@ const STANDARD_GOAL_FALLBACKS = {
   MT11: 'Trẻ thích nghe hát, vận động theo nhạc và tham gia tạo hình đơn giản.',
 };
 
-// Format timestamp/Date to HH:mm - DD/MM/YYYY chuẩn UX
+// Format timestamp/Date to HH:mm:ss DD/MM/YYYY chuẩn UX đồng bộ hệ thống
 const formatDateTime = (val) => {
+  const formatFull = (d) => {
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    const seconds = String(d.getSeconds()).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${hours}:${minutes}:${seconds} ${day}/${month}/${year}`;
+  };
+
   if (!val) {
-    const now = new Date();
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const year = now.getFullYear();
-    return `${hours}:${minutes} - ${day}/${month}/${year}`;
+    return formatFull(new Date());
   }
 
-  // 1. Đã đúng định dạng chuẩn "HH:mm - DD/MM/YYYY"
-  if (typeof val === 'string' && /^\d{2}:\d{2}\s*-\s*\d{2}\/\d{2}\/\d{4}$/.test(val)) {
+  // 1. Đã đúng định dạng chuẩn "HH:mm:ss DD/MM/YYYY"
+  if (typeof val === 'string' && /^\d{2}:\d{2}:\d{2}\s+\d{2}\/\d{2}\/\d{4}$/.test(val)) {
     return val;
   }
 
   // 2. Chuỗi ngày định dạng Việt Nam "DD/MM/YYYY" (ví dụ: "13/10/2026")
   if (typeof val === 'string') {
-    const vnMatch = val.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+    const vnMatch = val.match(
+      /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/,
+    );
     if (vnMatch) {
       const now = new Date();
       const day = vnMatch[1].padStart(2, '0');
       const month = vnMatch[2].padStart(2, '0');
       const year = vnMatch[3];
-      const hours = vnMatch[4] ? vnMatch[4].padStart(2, '0') : String(now.getHours()).padStart(2, '0');
-      const minutes = vnMatch[5] ? vnMatch[5].padStart(2, '0') : String(now.getMinutes()).padStart(2, '0');
-      return `${hours}:${minutes} - ${day}/${month}/${year}`;
+      const hours = vnMatch[4]
+        ? vnMatch[4].padStart(2, '0')
+        : String(now.getHours()).padStart(2, '0');
+      const minutes = vnMatch[5]
+        ? vnMatch[5].padStart(2, '0')
+        : String(now.getMinutes()).padStart(2, '0');
+      const seconds = vnMatch[6]
+        ? vnMatch[6].padStart(2, '0')
+        : String(now.getSeconds()).padStart(2, '0');
+      return `${hours}:${minutes}:${seconds} ${day}/${month}/${year}`;
     }
   }
 
-  // 3. Đối tượng Date (kiểm tra tính hợp lệ tránh Invalid Date / NaN)
-  if (val instanceof Date) {
-    if (!isNaN(val.getTime())) {
-      const hours = String(val.getHours()).padStart(2, '0');
-      const minutes = String(val.getMinutes()).padStart(2, '0');
-      const day = String(val.getDate()).padStart(2, '0');
-      const month = String(val.getMonth() + 1).padStart(2, '0');
-      const year = val.getFullYear();
-      return `${hours}:${minutes} - ${day}/${month}/${year}`;
-    }
-    const now = new Date();
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const year = now.getFullYear();
-    return `${hours}:${minutes} - ${day}/${month}/${year}`;
-  }
-
-  // 4. Thử parse chuỗi chuẩn ISO (YYYY-MM-DD...)
-  const d = new Date(val);
+  // 3. Đối tượng Date hoặc chuỗi ISO
+  const d = val instanceof Date ? val : new Date(val);
   if (!isNaN(d.getTime())) {
-    const hours = String(d.getHours()).padStart(2, '0');
-    const minutes = String(d.getMinutes()).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const year = d.getFullYear();
-    return `${hours}:${minutes} - ${day}/${month}/${year}`;
+    return formatFull(d);
   }
 
-  // Fallback về thời gian hiện tại
-  const now = new Date();
-  const hours = String(now.getHours()).padStart(2, '0');
-  const minutes = String(now.getMinutes()).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const year = now.getFullYear();
-  return `${hours}:${minutes} - ${day}/${month}/${year}`;
+  return formatFull(new Date());
 };
 
 const normalizeGoalCode = (code) => {
@@ -248,7 +230,8 @@ const reindexGoalTree = (domains) => {
 };
 
 export function CurriculumGoalDetailPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = !i18n?.language?.startsWith('en');
   const navigate = useNavigate();
   const { yearId = '2026-2027', ageGroup = 'nhatre' } = useParams();
 
@@ -292,9 +275,15 @@ export function CurriculumGoalDetailPage() {
   }, [academicYears.length, fetchAcademicYears]);
 
   const matchedYear = useMemo(() => {
-    const cleanYear = String(yearId || '').replace('–', '-').replace(/^năm\s*học\s*/i, '').trim();
+    const cleanYear = String(yearId || '')
+      .replace('–', '-')
+      .replace(/^năm\s*học\s*/i, '')
+      .trim();
     return academicYears.find((y) => {
-      const yCleanName = String(y.name || '').replace('–', '-').replace(/^năm\s*học\s*/i, '').trim();
+      const yCleanName = String(y.name || '')
+        .replace('–', '-')
+        .replace(/^năm\s*học\s*/i, '')
+        .trim();
       return (
         String(y.id) === String(yearId) ||
         (y.publicId && String(y.publicId) === String(yearId)) ||
@@ -314,7 +303,7 @@ export function CurriculumGoalDetailPage() {
       bankInfo?.isSchoolYearEnded === true ||
       bankInfo?.schoolYearStatus === 'COMPLETED' ||
       bankInfo?.schoolYearStatus === 'ENDED' ||
-      (isYear2025 && (!matchedYear || matchedYear.status !== 'ACTIVE'))
+      (isYear2025 && (!matchedYear || matchedYear.status !== 'ACTIVE')),
     );
   }, [matchedYear, bankInfo, yearId]);
 
@@ -347,7 +336,9 @@ export function CurriculumGoalDetailPage() {
       });
       const safeYear = (yearId || '2026-2027').replace(/\s+/g, '_');
       downloadBlob(blob, `Khung_Chuong_Trinh_GDMN_${safeYear}.xlsx`);
-      toast.success(t('curriculum.exportFrameworkSuccess', 'Đã xuất khung chương trình GDMN thành công'));
+      toast.success(
+        t('curriculum.exportFrameworkSuccess', 'Đã xuất khung chương trình GDMN thành công'),
+      );
     } catch (err) {
       toast.error(t('curriculum.exportError', 'Lỗi khi xuất khung chương trình'), {
         description: err.message || t('common.tryAgainLater', 'Vui lòng thử lại sau.'),
@@ -386,7 +377,11 @@ export function CurriculumGoalDetailPage() {
   // Toggle publish status for the entire goal bank
   const handleTogglePublish = async () => {
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Không thể thay đổi trạng thái công bố.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Không thể thay đổi trạng thái công bố.'
+          : 'Academic year has ended. Cannot change publication status.',
+      );
       return;
     }
     const nextStatus = isPublished ? 'DRAFT' : 'PUBLISHED';
@@ -394,9 +389,16 @@ export function CurriculumGoalDetailPage() {
     if (nextStatus === 'PUBLISHED') {
       // Validate BR-80, BR-82, BR-205: Check that ALL goals have at least 1 educational content
       const allGoalsList = goalTree.flatMap((d) => d.children || []);
-      const emptyGoal = allGoalsList.find((g) => (g.contentsCount ?? (g.contents || []).length) === 0);
+      const emptyGoal = allGoalsList.find(
+        (g) => (g.contentsCount ?? (g.contents || []).length) === 0,
+      );
       if (emptyGoal) {
-        toast.error(t('curriculum.cannotPublishNoContent', 'Không thể xuất bản khung giáo dục vì một hoặc nhiều mục tiêu giáo dục chưa có nội dung giáo dục.'));
+        toast.error(
+          t(
+            'curriculum.cannotPublishNoContent',
+            'Không thể xuất bản khung giáo dục vì một hoặc nhiều mục tiêu giáo dục chưa có nội dung giáo dục.',
+          ),
+        );
         return;
       }
     }
@@ -408,7 +410,13 @@ export function CurriculumGoalDetailPage() {
         status: nextStatus,
       });
       if (res && res.success === false) {
-        throw new Error(res.message || t('curriculum.cannotUpdateBankStatus', 'Không thể cập nhật trạng thái ngân hàng mục tiêu'));
+        throw new Error(
+          res.message ||
+            t(
+              'curriculum.cannotUpdateBankStatus',
+              'Không thể cập nhật trạng thái ngân hàng mục tiêu',
+            ),
+        );
       }
 
       const updatedStatus = res.info?.status || nextStatus;
@@ -419,12 +427,21 @@ export function CurriculumGoalDetailPage() {
 
       toast.success(
         nextStatus === 'PUBLISHED'
-          ? t('curriculum.publishBankSuccess', 'Đã công bố toàn bộ mục tiêu trong năm học cho khối này!')
-          : t('curriculum.unpublishBankSuccess', 'Đã chuyển toàn bộ mục tiêu về bản nháp (Được phép chỉnh sửa và lưu)'),
+          ? t(
+              'curriculum.publishBankSuccess',
+              'Đã công bố toàn bộ mục tiêu trong năm học cho khối này!',
+            )
+          : t(
+              'curriculum.unpublishBankSuccess',
+              'Đã chuyển toàn bộ mục tiêu về bản nháp (Được phép chỉnh sửa và lưu)',
+            ),
       );
     } catch (err) {
       console.warn('Failed to update goal bank status on server:', err);
-      const errMsg = err.response?.data?.message || err.message || t('curriculum.cannotPublishBank', 'Không thể công bố ngân hàng mục tiêu.');
+      const errMsg =
+        err.response?.data?.message ||
+        err.message ||
+        t('curriculum.cannotPublishBank', 'Không thể công bố ngân hàng mục tiêu.');
       toast.error(errMsg);
     }
   };
@@ -512,7 +529,12 @@ export function CurriculumGoalDetailPage() {
   // Move goal up or down within a domain
   const handleMoveGoal = (domainId, goalId, direction) => {
     if (isPublished) {
-      toast.warning(t('curriculum.publishedWarningReorder', 'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để thay đổi thứ tự.'));
+      toast.warning(
+        t(
+          'curriculum.publishedWarningReorder',
+          'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để thay đổi thứ tự.',
+        ),
+      );
       return;
     }
     setGoalTree((prevTree) => {
@@ -546,11 +568,20 @@ export function CurriculumGoalDetailPage() {
   // Handle Goal Item CRUD
   const handleEditGoal = (goal) => {
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Khung chương trình giáo dục ở chế độ chỉ xem.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Khung chương trình giáo dục ở chế độ chỉ xem.'
+          : 'Academic year has ended. Curriculum framework is read-only.',
+      );
       return;
     }
     if (isPublished) {
-      toast.warning(t('curriculum.publishedWarningEdit', 'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để chỉnh sửa mục tiêu.'));
+      toast.warning(
+        t(
+          'curriculum.publishedWarningEdit',
+          'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để chỉnh sửa mục tiêu.',
+        ),
+      );
       return;
     }
     setEditingGoal(goal);
@@ -559,11 +590,20 @@ export function CurriculumGoalDetailPage() {
 
   const handleAddGoal = () => {
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Khung chương trình giáo dục ở chế độ chỉ xem.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Khung chương trình giáo dục ở chế độ chỉ xem.'
+          : 'Academic year has ended. Curriculum framework is read-only.',
+      );
       return;
     }
     if (isPublished) {
-      toast.warning(t('curriculum.publishedWarningAdd', 'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để thêm mục tiêu mới.'));
+      toast.warning(
+        t(
+          'curriculum.publishedWarningAdd',
+          'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để thêm mục tiêu mới.',
+        ),
+      );
       return;
     }
     setEditingGoal(null);
@@ -572,11 +612,20 @@ export function CurriculumGoalDetailPage() {
 
   const handleDeleteGoal = async (goalId) => {
     if (isSchoolYearEnded) {
-      toast.warning('Năm học đã kết thúc. Khung chương trình giáo dục ở chế độ chỉ xem.');
+      toast.warning(
+        isVi
+          ? 'Năm học đã kết thúc. Khung chương trình giáo dục ở chế độ chỉ xem.'
+          : 'Academic year has ended. Curriculum framework is read-only.',
+      );
       return;
     }
     if (isPublished) {
-      toast.error(t('curriculum.publishedErrorDelete', 'Không thể xóa mục tiêu khi ngân hàng mục tiêu đã công bố.'));
+      toast.error(
+        t(
+          'curriculum.publishedErrorDelete',
+          'Không thể xóa mục tiêu khi ngân hàng mục tiêu đã công bố.',
+        ),
+      );
       return;
     }
     try {
@@ -604,7 +653,12 @@ export function CurriculumGoalDetailPage() {
 
   const handleSaveGoal = async (goalData) => {
     if (isPublished) {
-      toast.warning(t('curriculum.publishedWarningEdit', 'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để chỉnh sửa.'));
+      toast.warning(
+        t(
+          'curriculum.publishedWarningEdit',
+          'Ngân hàng mục tiêu đã công bố. Vui lòng gỡ công bố để chỉnh sửa.',
+        ),
+      );
       return;
     }
 
@@ -622,23 +676,44 @@ export function CurriculumGoalDetailPage() {
     });
 
     const isDuplicate = allExistingGoals.some((g) => {
-      if (editingGoal && (g.id === editingGoal.id || (editingGoal.code && g.code === editingGoal.code))) {
+      if (
+        editingGoal &&
+        (g.id === editingGoal.id || (editingGoal.code && g.code === editingGoal.code))
+      ) {
         return false;
       }
       return (g.title || '').trim().toLowerCase() === normalizedNewTitle;
     });
 
     if (isDuplicate) {
-      const msg = t('curriculum.goalAlreadyExists', 'Mục tiêu đã tồn tại trong ngân hàng mục tiêu. Vui lòng kiểm tra hoặc nhập nội dung khác.');
+      const msg = t(
+        'curriculum.goalAlreadyExists',
+        'Mục tiêu đã tồn tại trong ngân hàng mục tiêu. Vui lòng kiểm tra hoặc nhập nội dung khác.',
+      );
       throw new Error(msg);
     }
 
     const DOMAIN_DEFS = {
-      PHYSICAL: { title: 'Phát triển thể chất', domainLabel: 'Thể chất' },
-      COGNITIVE: { title: 'Phát triển nhận thức', domainLabel: 'Nhận thức' },
-      LANGUAGE: { title: 'Phát triển ngôn ngữ', domainLabel: 'Ngôn ngữ' },
-      SOCIO_EMOTIONAL: { title: 'Phát triển tình cảm - KNXH', domainLabel: 'Tình cảm - KNXH' },
-      AESTHETIC: { title: 'Phát triển thẩm mỹ', domainLabel: 'Thẩm mỹ' },
+      PHYSICAL: {
+        title: t('curriculum.domainPhysical', 'Phát triển thể chất'),
+        domainLabel: t('planning.domainPhysical', 'Thể chất'),
+      },
+      COGNITIVE: {
+        title: t('curriculum.domainCognitive', 'Phát triển nhận thức'),
+        domainLabel: t('planning.domainCognitive', 'Nhận thức'),
+      },
+      LANGUAGE: {
+        title: t('curriculum.domainLanguage', 'Phát triển ngôn ngữ'),
+        domainLabel: t('planning.domainLanguage', 'Ngôn ngữ'),
+      },
+      SOCIO_EMOTIONAL: {
+        title: t('curriculum.domainSocioEmotional', 'Phát triển tình cảm - KNXH'),
+        domainLabel: t('planning.domainSocioEmotional', 'Tình cảm - KNXH'),
+      },
+      AESTHETIC: {
+        title: t('curriculum.domainAesthetic', 'Phát triển thẩm mỹ'),
+        domainLabel: t('planning.domainAesthetic', 'Thẩm mỹ'),
+      },
     };
 
     if (editingGoal) {
@@ -651,7 +726,10 @@ export function CurriculumGoalDetailPage() {
         });
       } catch (err) {
         console.error('API updateGoal failed:', err);
-        const errMsg = err?.response?.data?.message || err?.message || t('curriculum.updateGoalError', 'Có lỗi xảy ra khi cập nhật mục tiêu');
+        const errMsg =
+          err?.response?.data?.message ||
+          err?.message ||
+          t('curriculum.updateGoalError', 'Có lỗi xảy ra khi cập nhật mục tiêu');
         throw new Error(errMsg);
       }
 
@@ -697,8 +775,17 @@ export function CurriculumGoalDetailPage() {
           });
 
           if (!targetDomainFound) {
-            const def = DOMAIN_DEFS[targetDomainKey] || { title: targetDomainKey, domainLabel: targetDomainKey };
-            const domainOrder = ['PHYSICAL', 'COGNITIVE', 'LANGUAGE', 'SOCIO_EMOTIONAL', 'AESTHETIC'];
+            const def = DOMAIN_DEFS[targetDomainKey] || {
+              title: targetDomainKey,
+              domainLabel: targetDomainKey,
+            };
+            const domainOrder = [
+              'PHYSICAL',
+              'COGNITIVE',
+              'LANGUAGE',
+              'SOCIO_EMOTIONAL',
+              'AESTHETIC',
+            ];
             const newDomainNode = {
               id: `dom-${targetDomainKey.toLowerCase()}`,
               code: `${domainOrder.indexOf(targetDomainKey) + 1}.`,
@@ -787,23 +874,14 @@ export function CurriculumGoalDetailPage() {
       data-node-id="4947:13246"
       data-name="Curriculum Goal Detail Page"
     >
-      {/* Warning banner for ended school year */}
-      {isSchoolYearEnded && (
-        <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-[13px] font-medium flex items-center gap-2 shrink-0">
-          <span>⚠️ Năm học đã kết thúc. Khung chương trình giáo dục ở chế độ chỉ xem.</span>
-        </div>
-      )}
-
       {/* 1. Page Title Header & Primary Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/70 shrink-0">
         <div className="flex flex-col gap-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-[22px] sm:text-[24px] font-bold text-foreground tracking-tight">
-              {t('curriculum.tabGoals', 'Ngân hàng mục tiêu')}
+              {t('curriculum.tabGoals', 'Ngân hàng mục tiêu')} -{' '}
+              {getGradeLabelFull(ageGroup).replace(/\s*\([^)]*\)/g, '').trim()}
             </h1>
-            <span className="px-2 py-0.5 text-[11px] font-medium bg-muted text-foreground border border-border">
-              {getGradeLabelFull(ageGroup)}
-            </span>
             <span
               className={cn(
                 'px-2 py-0.5 text-[11px] font-medium tracking-wide uppercase',
@@ -812,11 +890,20 @@ export function CurriculumGoalDetailPage() {
                   : 'bg-muted text-muted-foreground border border-border',
               )}
             >
-              {isPublished ? t('curriculum.published', 'Đã công bố') : t('curriculum.draft', 'Bản nháp')}
+              {isPublished
+                ? t('curriculum.published', 'Đã công bố')
+                : t('curriculum.draft', 'Bản nháp')}
             </span>
           </div>
           <p className="text-[12.5px] text-muted-foreground font-normal">
-            {t('curriculum.goalBankHeaderDesc', 'Quản lý và thiết lập hệ thống mục tiêu giáo dục theo các lĩnh vực phát triển')} · {t('common.updated', 'Cập nhật')}: <span className="font-mono text-foreground font-medium">{formatDateTime(updatedAt)}</span>
+            {t(
+              'curriculum.goalBankHeaderDesc',
+              'Quản lý và thiết lập hệ thống mục tiêu giáo dục theo các lĩnh vực phát triển',
+            )}{' '}
+            · {t('curriculum.savedAtTime', 'Đã lưu lúc')}{' '}
+            <span className="font-mono text-foreground font-medium">
+              {formatDateTime(updatedAt)}
+            </span>
           </p>
         </div>
 
@@ -843,7 +930,11 @@ export function CurriculumGoalDetailPage() {
                   ? 'bg-[#1447e6]/50 opacity-50 cursor-not-allowed'
                   : 'bg-[#1447e6] hover:bg-[#1447e6]/90 cursor-pointer',
               )}
-              title={isPublished ? t('curriculum.unpublishToAddGoal', 'Vui lòng gỡ công bố để thêm mục tiêu') : t('curriculum.addGoal', 'Thêm mục tiêu')}
+              title={
+                isPublished
+                  ? t('curriculum.unpublishToAddGoal', 'Vui lòng gỡ công bố để thêm mục tiêu')
+                  : t('curriculum.addGoal', 'Thêm mục tiêu')
+              }
             >
               <HugeiconsIcon icon={PlusSignIcon} size={14} />
               <span>{t('curriculum.addGoal', 'Thêm mục tiêu')}</span>
@@ -851,13 +942,22 @@ export function CurriculumGoalDetailPage() {
           )}
 
           {/* Button Công bố / Gỡ công bố ngân hàng */}
-          {!isSchoolYearEnded && (
-            isPublished ? (
+          {!isSchoolYearEnded &&
+            (isPublished ? (
               <Button
                 type="button"
                 variant="outline"
+                disabled={Boolean(bankInfo?.isUsed)}
                 onClick={handleTogglePublish}
-                className="h-8 px-3.5 border border-border bg-card hover:bg-muted text-foreground text-[12.5px] font-medium rounded-none shadow-none cursor-pointer flex items-center gap-1.5 transition-colors"
+                title={
+                  bankInfo?.isUsed
+                    ? t(
+                        'curriculum.cannotUnpublishUsedGoalBank',
+                        'Ngân hàng mục tiêu đã được sử dụng ở khối này, không thể gỡ công bố',
+                      )
+                    : t('curriculum.unpublish', 'Gỡ công bố')
+                }
+                className="h-8 px-3.5 border border-border bg-card hover:bg-muted text-foreground text-[12.5px] font-medium rounded-none shadow-none cursor-pointer flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <HugeiconsIcon icon={Cancel01Icon} size={14} className="text-muted-foreground" />
                 <span>{t('curriculum.unpublish', 'Gỡ công bố')}</span>
@@ -871,8 +971,7 @@ export function CurriculumGoalDetailPage() {
                 <HugeiconsIcon icon={SentIcon} size={14} />
                 <span>{t('curriculum.publishBank', 'Công bố ngân hàng')}</span>
               </Button>
-            )
-          )}
+            ))}
         </div>
       </div>
 
@@ -890,7 +989,10 @@ export function CurriculumGoalDetailPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('curriculum.searchGoalCodePlaceholder', 'Tìm kiếm mã MT, tên mục tiêu...')}
+              placeholder={t(
+                'curriculum.searchGoalCodePlaceholder',
+                'Tìm kiếm mã MT, tên mục tiêu...',
+              )}
               className="w-full h-8 pl-8 pr-2.5 bg-background border border-border text-[12.5px] text-foreground placeholder:text-muted-foreground rounded-none outline-none focus:border-primary transition-colors"
             />
           </div>
@@ -935,16 +1037,21 @@ export function CurriculumGoalDetailPage() {
         {/* Table Header Bar */}
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-muted/30 text-[13px] font-medium text-foreground select-none">
           <div className="flex items-center gap-2.5">
-            <span className="font-semibold text-foreground">{t('curriculum.goalStructure', 'Cấu trúc mục tiêu')}</span>
+            <span className="font-semibold text-foreground">
+              {t('curriculum.goalStructure', 'Cấu trúc mục tiêu')}
+            </span>
             <span className="text-muted-foreground/40">•</span>
             <span className="text-muted-foreground text-[12px] font-mono">
-              {t('curriculum.goalsCountUnitWithTotal', '{{count}} mục tiêu', { count: totalGoalsCount })}
+              {t('curriculum.goalsCountUnitWithTotal', '{{count}} mục tiêu', {
+                count: totalGoalsCount,
+              })}
             </span>
           </div>
           <div className="text-[12px] text-muted-foreground font-normal">
             <span>{t('common.show', 'Hiển thị')}: </span>
             <span className="font-mono font-semibold text-foreground">
-              {filteredTree.reduce((acc, d) => acc + (d.children || []).length, 0)}/{totalGoalsCount}
+              {filteredTree.reduce((acc, d) => acc + (d.children || []).length, 0)}/
+              {totalGoalsCount}
             </span>
             <span> {t('curriculum.goalsCountUnit', 'mục tiêu')}</span>
           </div>
@@ -952,205 +1059,252 @@ export function CurriculumGoalDetailPage() {
 
         {/* Tree Rows */}
         <div className="divide-y divide-border/60">
-            {isLoading ? (
-              <div className="p-8 text-center text-muted-foreground text-[13px]">
-                {t('curriculum.loadingGoals', 'Đang tải dữ liệu mục tiêu...')}
-              </div>
-            ) : filteredTree.length === 0 ? (
-              <div className="p-8 text-center text-muted-foreground text-[13px]">
-                {t('curriculum.emptyGoals', 'Không tìm thấy mục tiêu nào')}
-              </div>
-            ) : (
-              filteredTree.map((domain) => {
-                const isDomainExpanded = !!expandedNodes[domain.id];
-                const goals = domain.children || [];
+          {isLoading ? (
+            <div className="p-8 text-center text-muted-foreground text-[13px]">
+              {t('curriculum.loadingGoals', 'Đang tải dữ liệu mục tiêu...')}
+            </div>
+          ) : filteredTree.length === 0 ? (
+            <div className="p-8 text-center text-muted-foreground text-[13px]">
+              {t('curriculum.emptyGoals', 'Không tìm thấy mục tiêu nào')}
+            </div>
+          ) : (
+            filteredTree.map((domain) => {
+              const isDomainExpanded = !!expandedNodes[domain.id];
+              const goals = domain.children || [];
 
-                return (
-                  <div key={domain.id} className="text-[13.5px]">
-                    {/* Level 1: Domain Row */}
-                    <div
-                      onClick={() => toggleNode(domain.id)}
-                      className="flex items-center justify-between px-4 py-2.5 bg-muted/20 hover:bg-muted/35 cursor-pointer select-none transition-colors group border-b border-border/50"
-                    >
-                      <div className="flex items-center gap-2.5 font-semibold text-[13.5px] text-foreground">
-                        <button
-                          type="button"
-                          className="size-5 flex items-center justify-center text-muted-foreground group-hover:text-foreground"
-                        >
-                          <HugeiconsIcon
-                            icon={isDomainExpanded ? ArrowDown01Icon : ArrowRight01Icon}
-                            size={14}
-                          />
-                        </button>
-                        <span>{domain.code}</span>
-                        <span>{domain.title}</span>
-                      </div>
-
-                      <span className="px-2 py-0.5 bg-background border border-border/70 text-[11.5px] font-mono text-muted-foreground font-normal">
-                        {t('curriculum.goalsCountUnitWithTotal', '{{count}} mục tiêu', { count: goals.length })}
-                      </span>
+              return (
+                <div key={domain.id} className="text-[13.5px]">
+                  {/* Level 1: Domain Row */}
+                  <div
+                    onClick={() => toggleNode(domain.id)}
+                    className="flex items-center justify-between px-4 py-2.5 bg-muted/20 hover:bg-muted/35 cursor-pointer select-none transition-colors group border-b border-border/50"
+                  >
+                    <div className="flex items-center gap-2.5 font-semibold text-[13.5px] text-foreground">
+                      <button
+                        type="button"
+                        className="size-5 flex items-center justify-center text-muted-foreground group-hover:text-foreground"
+                      >
+                        <HugeiconsIcon
+                          icon={isDomainExpanded ? ArrowDown01Icon : ArrowRight01Icon}
+                          size={14}
+                        />
+                      </button>
+                      <span>{domain.code}</span>
+                      <span>{domain.title}</span>
                     </div>
 
-                    {/* Level 2: Direct Goal Items under Domain with Reorder controls */}
-                    {isDomainExpanded && (
-                      <div className="divide-y divide-border/30 bg-background">
-                        {goals.length === 0 ? (
-                          <div className="py-3 px-4 pl-10 text-[12.5px] text-muted-foreground italic">
-                            {t('curriculum.noGoalsInDomain', 'Chưa có mục tiêu nào trong lĩnh vực này')}
-                          </div>
-                        ) : (
-                          goals.map((goal, goalIndex) => {
-                            const isFirst = goalIndex === 0;
-                            const isLast = goalIndex === goals.length - 1;
+                    <span className="px-2 py-0.5 bg-background border border-border/70 text-[11.5px] font-mono text-muted-foreground font-normal">
+                      {t('curriculum.goalsCountUnitWithTotal', '{{count}} mục tiêu', {
+                        count: goals.length,
+                      })}
+                    </span>
+                  </div>
 
-                            return (
+                  {/* Level 2: Direct Goal Items under Domain with Reorder controls */}
+                  {isDomainExpanded && (
+                    <div className="divide-y divide-border/30 bg-background">
+                      {goals.length === 0 ? (
+                        <div className="py-3 px-4 pl-10 text-[12.5px] text-muted-foreground italic">
+                          {t(
+                            'curriculum.noGoalsInDomain',
+                            'Chưa có mục tiêu nào trong lĩnh vực này',
+                          )}
+                        </div>
+                      ) : (
+                        goals.map((goal, goalIndex) => {
+                          const isFirst = goalIndex === 0;
+                          const isLast = goalIndex === goals.length - 1;
+
+                          return (
+                            <div
+                              key={goal.id}
+                              className="group/row flex items-center justify-between px-4 py-2.5 pl-8 sm:pl-10 hover:bg-muted/25 transition-colors border-b border-border/30 last:border-b-0"
+                            >
+                              {/* Left: Code, Title, Inline Indicator Badge (Click to open detail) */}
                               <div
-                                key={goal.id}
-                                className="group/row flex items-center justify-between px-4 py-2.5 pl-8 sm:pl-10 hover:bg-muted/25 transition-colors border-b border-border/30 last:border-b-0"
+                                onClick={() =>
+                                  navigate(`/curriculum/goals/${yearId}/${ageGroup}/${goal.id}`)
+                                }
+                                className="flex items-start sm:items-center gap-3 min-w-0 pr-4 flex-1 cursor-pointer group/title"
+                                title={t(
+                                  'curriculum.clickToViewAndSetContent',
+                                  'Bấm để xem chi tiết và thiết lập nội dung giáo dục',
+                                )}
                               >
-                                {/* Left: Code, Title, Inline Indicator Badge (Click to open detail) */}
-                                <div
-                                  onClick={() => navigate(`/curriculum/goals/${yearId}/${ageGroup}/${goal.id}`)}
-                                  className="flex items-start sm:items-center gap-3 min-w-0 pr-4 flex-1 cursor-pointer group/title"
-                                  title={t('curriculum.clickToViewAndSetContent', 'Bấm để xem chi tiết và thiết lập nội dung giáo dục')}
-                                >
-                                  <span className="px-2 py-0.5 bg-muted/70 border border-border/80 text-[12px] font-bold text-foreground shrink-0 min-w-[56px] text-center font-mono select-none">
-                                    {goal.code}
+                                <span className="px-2 py-0.5 bg-muted/70 border border-border/80 text-[12px] font-bold text-foreground shrink-0 min-w-[56px] text-center font-mono select-none">
+                                  {goal.code}
+                                </span>
+                                <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1 leading-relaxed">
+                                  <span className="text-[13px] font-medium text-foreground group-hover/title:underline transition-colors">
+                                    {goal.title}
                                   </span>
-                                  <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1 leading-relaxed">
-                                    <span className="text-[13px] font-medium text-foreground group-hover/title:underline transition-colors">
-                                      {goal.title}
+                                  {goal.indicatorCode && ageGroup?.toLowerCase() !== 'mam' && (
+                                    <span className="inline-flex items-center px-1.5 py-0.2 text-[10.5px] font-medium text-muted-foreground bg-muted/50 border border-border/60 shrink-0 select-none font-mono">
+                                      {goal.indicatorCode}
                                     </span>
-                                    {goal.indicatorCode && ageGroup?.toLowerCase() !== 'mam' && (
-                                      <span className="inline-flex items-center px-1.5 py-0.2 text-[10.5px] font-medium text-muted-foreground bg-muted/50 border border-border/60 shrink-0 select-none font-mono">
-                                        {goal.indicatorCode}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-
-                                {/* Right: Clean icon buttons (Reorder up/down, Edit, Delete) */}
-                                <div
-                                  className={cn(
-                                    'flex items-center gap-0.5 transition-opacity shrink-0',
-                                    isPublished
-                                      ? 'opacity-30'
-                                      : 'opacity-40 group-hover/row:opacity-100',
-                                  )}
-                                >
-                                  {/* Di chuyển lên */}
-                                  <button
-                                    type="button"
-                                    disabled={isFirst || isPublished}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleMoveGoal(domain.id, goal.id, -1);
-                                    }}
-                                    className={cn(
-                                      'size-7 flex items-center justify-center rounded-none transition-colors select-none',
-                                      isFirst || isPublished
-                                        ? 'opacity-25 cursor-not-allowed text-muted-foreground'
-                                        : 'text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer',
-                                    )}
-                                    title={
-                                      isPublished
-                                        ? t('curriculum.unpublishToReorder', 'Vui lòng gỡ công bố để thay đổi thứ tự')
-                                        : isFirst
-                                        ? t('curriculum.alreadyFirstPosition', 'Đang ở vị trí đầu tiên')
-                                        : t('curriculum.moveGoalUp', 'Chuyển mục tiêu lên trên')
-                                    }
-                                    aria-label={t('curriculum.moveGoalUp', 'Chuyển mục tiêu lên trên')}
-                                  >
-                                    <HugeiconsIcon icon={ArrowUp01Icon} size={15} />
-                                  </button>
-
-                                  {/* Di chuyển xuống */}
-                                  <button
-                                    type="button"
-                                    disabled={isLast || isPublished}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleMoveGoal(domain.id, goal.id, 1);
-                                    }}
-                                    className={cn(
-                                      'size-7 flex items-center justify-center rounded-none transition-colors select-none',
-                                      isLast || isPublished
-                                        ? 'opacity-25 cursor-not-allowed text-muted-foreground'
-                                        : 'text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer',
-                                    )}
-                                    title={
-                                      isPublished
-                                        ? t('curriculum.unpublishToReorder', 'Vui lòng gỡ công bố để thay đổi thứ tự')
-                                        : isLast
-                                        ? t('curriculum.alreadyLastPosition', 'Đang ở vị trí cuối cùng')
-                                        : t('curriculum.moveGoalDown', 'Chuyển mục tiêu xuống dưới')
-                                    }
-                                    aria-label={t('curriculum.moveGoalDown', 'Chuyển mục tiêu xuống dưới')}
-                                  >
-                                    <HugeiconsIcon icon={ArrowDown01Icon} size={15} />
-                                  </button>
-
-                                  {!isSchoolYearEnded && (
-                                    <>
-                                      {/* Subtle separator */}
-                                      <div className="h-3.5 w-px bg-border/60 mx-1" />
-
-                                      {/* Chỉnh sửa */}
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleEditGoal({ ...goal, domain: domain.domain });
-                                        }}
-                                        className={cn(
-                                          'size-7 flex items-center justify-center rounded-none transition-colors',
-                                          isPublished
-                                            ? 'text-muted-foreground/50 hover:text-muted-foreground cursor-pointer'
-                                            : 'text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer',
-                                        )}
-                                        title={isPublished ? t('curriculum.publishedWarningEdit', 'Vui lòng gỡ công bố để chỉnh sửa') : t('common.edit', 'Chỉnh sửa')}
-                                        aria-label={t('common.edit', 'Chỉnh sửa')}
-                                      >
-                                        <HugeiconsIcon icon={Edit01Icon} size={15} />
-                                      </button>
-
-                                      {/* Xóa */}
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          if (isPublished) {
-                                            toast.error(t('curriculum.publishedErrorDelete', 'Không thể xóa mục tiêu khi ngân hàng mục tiêu đã công bố.'));
-                                            return;
-                                          }
-                                          setGoalToDelete(goal);
-                                        }}
-                                        className={cn(
-                                          'size-7 flex items-center justify-center rounded-none transition-colors',
-                                          isPublished
-                                            ? 'text-muted-foreground/50 hover:text-muted-foreground cursor-pointer'
-                                            : 'text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer',
-                                        )}
-                                        title={isPublished ? 'Vui lòng gỡ công bố để xóa' : t('common.delete', 'Xóa')}
-                                        aria-label={t('common.delete', 'Xóa')}
-                                      >
-                                        <HugeiconsIcon icon={Delete02Icon} size={15} />
-                                      </button>
-                                    </>
                                   )}
                                 </div>
                               </div>
-                            );
-                          })
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
+
+                              {/* Right: Clean icon buttons (Reorder up/down, Edit, Delete) */}
+                              <div
+                                className={cn(
+                                  'flex items-center gap-0.5 transition-opacity shrink-0',
+                                  isPublished
+                                    ? 'opacity-30'
+                                    : 'opacity-40 group-hover/row:opacity-100',
+                                )}
+                              >
+                                {/* Di chuyển lên */}
+                                <button
+                                  type="button"
+                                  disabled={isFirst || isPublished}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleMoveGoal(domain.id, goal.id, -1);
+                                  }}
+                                  className={cn(
+                                    'size-7 flex items-center justify-center rounded-none transition-colors select-none',
+                                    isFirst || isPublished
+                                      ? 'opacity-25 cursor-not-allowed text-muted-foreground'
+                                      : 'text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer',
+                                  )}
+                                  title={
+                                    isPublished
+                                      ? t(
+                                          'curriculum.unpublishToReorder',
+                                          'Vui lòng gỡ công bố để thay đổi thứ tự',
+                                        )
+                                      : isFirst
+                                        ? t(
+                                            'curriculum.alreadyFirstPosition',
+                                            'Đang ở vị trí đầu tiên',
+                                          )
+                                        : t('curriculum.moveGoalUp', 'Chuyển mục tiêu lên trên')
+                                  }
+                                  aria-label={t(
+                                    'curriculum.moveGoalUp',
+                                    'Chuyển mục tiêu lên trên',
+                                  )}
+                                >
+                                  <HugeiconsIcon icon={ArrowUp01Icon} size={15} />
+                                </button>
+
+                                {/* Di chuyển xuống */}
+                                <button
+                                  type="button"
+                                  disabled={isLast || isPublished}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleMoveGoal(domain.id, goal.id, 1);
+                                  }}
+                                  className={cn(
+                                    'size-7 flex items-center justify-center rounded-none transition-colors select-none',
+                                    isLast || isPublished
+                                      ? 'opacity-25 cursor-not-allowed text-muted-foreground'
+                                      : 'text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer',
+                                  )}
+                                  title={
+                                    isPublished
+                                      ? t(
+                                          'curriculum.unpublishToReorder',
+                                          'Vui lòng gỡ công bố để thay đổi thứ tự',
+                                        )
+                                      : isLast
+                                        ? t(
+                                            'curriculum.alreadyLastPosition',
+                                            'Đang ở vị trí cuối cùng',
+                                          )
+                                        : t('curriculum.moveGoalDown', 'Chuyển mục tiêu xuống dưới')
+                                  }
+                                  aria-label={t(
+                                    'curriculum.moveGoalDown',
+                                    'Chuyển mục tiêu xuống dưới',
+                                  )}
+                                >
+                                  <HugeiconsIcon icon={ArrowDown01Icon} size={15} />
+                                </button>
+
+                                {!isSchoolYearEnded && (
+                                  <>
+                                    {/* Subtle separator */}
+                                    <div className="h-3.5 w-px bg-border/60 mx-1" />
+
+                                    {/* Chỉnh sửa */}
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleEditGoal({ ...goal, domain: domain.domain });
+                                      }}
+                                      className={cn(
+                                        'size-7 flex items-center justify-center rounded-none transition-colors',
+                                        isPublished
+                                          ? 'text-muted-foreground/50 hover:text-muted-foreground cursor-pointer'
+                                          : 'text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer',
+                                      )}
+                                      title={
+                                        isPublished
+                                          ? t(
+                                              'curriculum.publishedWarningEdit',
+                                              'Vui lòng gỡ công bố để chỉnh sửa',
+                                            )
+                                          : t('common.edit', 'Chỉnh sửa')
+                                      }
+                                      aria-label={t('common.edit', 'Chỉnh sửa')}
+                                    >
+                                      <HugeiconsIcon icon={Edit01Icon} size={15} />
+                                    </button>
+
+                                    {/* Xóa */}
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (isPublished) {
+                                          toast.error(
+                                            t(
+                                              'curriculum.publishedErrorDelete',
+                                              'Không thể xóa mục tiêu khi ngân hàng mục tiêu đã công bố.',
+                                            ),
+                                          );
+                                          return;
+                                        }
+                                        setGoalToDelete(goal);
+                                      }}
+                                      className={cn(
+                                        'size-7 flex items-center justify-center rounded-none transition-colors',
+                                        isPublished
+                                          ? 'text-muted-foreground/50 hover:text-muted-foreground cursor-pointer'
+                                          : 'text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer',
+                                      )}
+                                      title={
+                                        isPublished
+                                          ? t(
+                                              'curriculum.unpublishToDeleteGoal',
+                                              'Vui lòng gỡ công bố để xóa',
+                                            )
+                                          : t('common.delete', 'Xóa')
+                                      }
+                                      aria-label={t('common.delete', 'Xóa')}
+                                    >
+                                      <HugeiconsIcon icon={Delete02Icon} size={15} />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
+      </div>
 
       {/* 5. Floating Mascot AI Assistant Button (bottom-right) - Tạm thời ẩn */}
       {/* <button
@@ -1187,7 +1341,9 @@ export function CurriculumGoalDetailPage() {
         isOpen={isImportDrawerOpen}
         onClose={() => setIsImportDrawerOpen(false)}
         onSuccess={() => {
-          toast.success(t('curriculum.importGoalsSuccess', 'Đã import thành công danh sách mục tiêu!'));
+          toast.success(
+            t('curriculum.importGoalsSuccess', 'Đã import thành công danh sách mục tiêu!'),
+          );
         }}
       />
 
@@ -1206,7 +1362,10 @@ export function CurriculumGoalDetailPage() {
               {t('curriculum.confirmDeleteGoalTitle', 'Xác nhận xóa mục tiêu giáo dục')}
             </DialogTitle>
             <DialogDescription className="text-[12.5px] text-muted-foreground leading-relaxed pt-1">
-              {t('curriculum.confirmDeleteGoalDesc', 'Mục tiêu giáo dục và toàn bộ danh sách nội dung liên quan sẽ bị xóa khỏi ngân hàng mục tiêu. Thao tác này không thể hoàn tác.')}
+              {t(
+                'curriculum.confirmDeleteGoalDesc',
+                'Mục tiêu giáo dục và toàn bộ danh sách nội dung liên quan sẽ bị xóa khỏi ngân hàng mục tiêu. Thao tác này không thể hoàn tác.',
+              )}
             </DialogDescription>
           </DialogHeader>
 

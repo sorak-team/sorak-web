@@ -1,11 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  Cancel01Icon,
-  FileAttachmentIcon,
-  Tick01Icon,
-} from '@hugeicons/core-free-icons';
+import { Cancel01Icon, FileAttachmentIcon, Tick01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
@@ -20,7 +16,9 @@ export function GoalImportDrawer({ isOpen, onClose, onImportSuccess }) {
     setIsImporting(true);
     setTimeout(() => {
       setIsImporting(false);
-      toast.success(t('curriculum.importSuccess', 'Đã import thành công 120 mục tiêu giáo dục vào ngân hàng!'));
+      toast.success(
+        t('curriculum.importSuccess', 'Đã import thành công 120 mục tiêu giáo dục vào ngân hàng!'),
+      );
       if (onImportSuccess) onImportSuccess();
       onClose();
     }, 600);
@@ -43,7 +41,10 @@ export function GoalImportDrawer({ isOpen, onClose, onImportSuccess }) {
               {t('curriculum.importEducationalGoals', 'Import mục tiêu giáo dục')}
             </h2>
             <p className="text-[12.5px] text-muted-foreground font-normal">
-              {t('curriculum.importGoalsSubtitle', 'Nhập mục tiêu theo chuẩn Thông tư 51 từ file Excel hoặc CSV.')}
+              {t(
+                'curriculum.importGoalsSubtitle',
+                'Nhập mục tiêu theo chuẩn Thông tư 51 từ file Excel hoặc CSV.',
+              )}
             </p>
           </div>
           <button
@@ -78,22 +79,30 @@ export function GoalImportDrawer({ isOpen, onClose, onImportSuccess }) {
 
           {/* Mapping settings */}
           <div className="space-y-2">
-            <h3 className="text-[13px] font-semibold text-foreground">{t('curriculum.mapData', 'Map dữ liệu')}</h3>
+            <h3 className="text-[13px] font-semibold text-foreground">
+              {t('curriculum.mapData', 'Map dữ liệu')}
+            </h3>
             <div className="space-y-2 text-[12.5px]">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{t('curriculum.developmentDomain', 'Lĩnh vực phát triển')}</span>
+                <span className="text-muted-foreground">
+                  {t('curriculum.developmentDomain', 'Lĩnh vực phát triển')}
+                </span>
                 <select className="h-7 px-2 border border-border bg-background rounded-none text-[12px]">
                   <option>{t('curriculum.colADomain', 'Cột A - Lĩnh vực')}</option>
                 </select>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{t('curriculum.goalCode', 'Mã mục tiêu')}</span>
+                <span className="text-muted-foreground">
+                  {t('curriculum.goalCode', 'Mã mục tiêu')}
+                </span>
                 <select className="h-7 px-2 border border-border bg-background rounded-none text-[12px]">
                   <option>{t('curriculum.colBCode', 'Cột B - Mã')}</option>
                 </select>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{t('curriculum.goalContent', 'Nội dung mục tiêu')}</span>
+                <span className="text-muted-foreground">
+                  {t('curriculum.goalContent', 'Nội dung mục tiêu')}
+                </span>
                 <select className="h-7 px-2 border border-border bg-background rounded-none text-[12px]">
                   <option>{t('curriculum.colCContent', 'Cột C - Nội dung')}</option>
                 </select>
@@ -123,7 +132,9 @@ export function GoalImportDrawer({ isOpen, onClose, onImportSuccess }) {
             disabled={isImporting}
             className="h-8 px-4 rounded-none bg-[#1447e6] hover:bg-[#1447e6]/90 text-white text-[13px] font-medium shadow-none cursor-pointer"
           >
-            {isImporting ? t('curriculum.importing', 'Đang import...') : t('curriculum.importIntoBank', 'Import vào ngân hàng')}
+            {isImporting
+              ? t('curriculum.importing', 'Đang import...')
+              : t('curriculum.importIntoBank', 'Import vào ngân hàng')}
           </Button>
         </div>
       </div>

@@ -88,11 +88,10 @@ export function ThemeCreateModal({
               ) : (
                 <>
                   <option value="2026–2027">
-                    {t('common.schoolYear', 'Năm học')} 2026–2027 ({t('common.current', 'Hiện tại')})
+                    {t('common.schoolYear', 'Năm học')} 2026–2027 ({t('common.current', 'Hiện tại')}
+                    )
                   </option>
-                  <option value="2027–2028">
-                    {t('common.schoolYear', 'Năm học')} 2027–2028
-                  </option>
+                  <option value="2027–2028">{t('common.schoolYear', 'Năm học')} 2027–2028</option>
                 </>
               )}
             </select>
@@ -134,7 +133,12 @@ export function ThemeCreateModal({
                   checked={template === 'clone'}
                   onChange={() => setTemplate('clone')}
                 />
-                <span>{t('curriculum.cloneFromPreviousYear', 'Sao chép từ niên khóa 2025–2026 (Khuyên dùng)')}</span>
+                <span>
+                  {t(
+                    'curriculum.cloneFromPreviousYear',
+                    'Sao chép từ niên khóa 2025–2026 (Khuyên dùng)',
+                  )}
+                </span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
