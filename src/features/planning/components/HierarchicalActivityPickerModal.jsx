@@ -15,7 +15,11 @@ export const getDomainSections = (t) => [
   { domain: 'PHYSICAL', code: '1.', label: t('domains.physicalTitle', 'Phát triển thể chất') },
   { domain: 'COGNITIVE', code: '2.', label: t('domains.cognitiveTitle', 'Phát triển nhận thức') },
   { domain: 'LANGUAGE', code: '3.', label: t('domains.languageTitle', 'Phát triển ngôn ngữ') },
-  { domain: 'SOCIO_EMOTIONAL', code: '4.', label: t('domains.socialEmotionalTitle', 'Phát triển tình cảm - kỹ năng xã hội') },
+  {
+    domain: 'SOCIO_EMOTIONAL',
+    code: '4.',
+    label: t('domains.socialEmotionalTitle', 'Phát triển tình cảm - kỹ năng xã hội'),
+  },
   { domain: 'AESTHETIC', code: '5.', label: t('domains.aestheticTitle', 'Phát triển thẩm mỹ') },
 ];
 
@@ -61,11 +65,12 @@ export const formatGoalCode = (code) => {
 };
 
 const getActivityUsage = (act, activeThemeForDate, t) => {
-  const slots = act.scheduledSlots && act.scheduledSlots.length > 0
-    ? act.scheduledSlots
-    : act.scheduleInfo
-      ? [act.scheduleInfo]
-      : [];
+  const slots =
+    act.scheduledSlots && act.scheduledSlots.length > 0
+      ? act.scheduledSlots
+      : act.scheduleInfo
+        ? [act.scheduleInfo]
+        : [];
 
   if (slots.length === 0) {
     return {
@@ -75,28 +80,40 @@ const getActivityUsage = (act, activeThemeForDate, t) => {
     };
   }
 
-  const activeThemeId = String(activeThemeForDate?.themeId || activeThemeForDate?.id || '').trim().toLowerCase();
-  const activeThemeNumId = String(activeThemeForDate?._theme_id || '').trim().toLowerCase();
-  const activeThemeName = (activeThemeForDate?.themeName || activeThemeForDate?.name || '').trim().toLowerCase();
+  const activeThemeId = String(activeThemeForDate?.themeId || activeThemeForDate?.id || '')
+    .trim()
+    .toLowerCase();
+  const activeThemeNumId = String(activeThemeForDate?._theme_id || '')
+    .trim()
+    .toLowerCase();
+  const activeThemeName = (activeThemeForDate?.themeName || activeThemeForDate?.name || '')
+    .trim()
+    .toLowerCase();
 
   const currentThemeDates = [];
   const otherThemesMap = new Map();
 
   slots.forEach((s) => {
     const sDate = formatSlotDate(s);
-    const sThId = String(s.themeId || s._theme_id || '').trim().toLowerCase();
-    const sThNumId = String(s._theme_id || '').trim().toLowerCase();
+    const sThId = String(s.themeId || s._theme_id || '')
+      .trim()
+      .toLowerCase();
+    const sThNumId = String(s._theme_id || '')
+      .trim()
+      .toLowerCase();
     const sThName = (s.themeName || '').trim().toLowerCase();
     const sThCode = String(s.themeCode || '').trim();
 
     const isCurrentTheme = Boolean(
-      activeThemeForDate && (
-        (activeThemeId && (sThId === activeThemeId || sThNumId === activeThemeId)) ||
+      activeThemeForDate &&
+      ((activeThemeId && (sThId === activeThemeId || sThNumId === activeThemeId)) ||
         (activeThemeNumId && (sThId === activeThemeNumId || sThNumId === activeThemeNumId)) ||
         (activeThemeName && sThName && sThName === activeThemeName) ||
-        (activeThemeForDate.startDate && activeThemeForDate.endDate && s.scheduledDate &&
-         s.scheduledDate >= activeThemeForDate.startDate && s.scheduledDate <= activeThemeForDate.endDate)
-      )
+        (activeThemeForDate.startDate &&
+          activeThemeForDate.endDate &&
+          s.scheduledDate &&
+          s.scheduledDate >= activeThemeForDate.startDate &&
+          s.scheduledDate <= activeThemeForDate.endDate)),
     );
 
     if (isCurrentTheme) {
@@ -105,10 +122,19 @@ const getActivityUsage = (act, activeThemeForDate, t) => {
       let label = '';
       if (sThCode) {
         const cleanCode = sThCode.replace(/\D/g, '').padStart(2, '0');
-        label = t ? t('planning.themePrefix', { index: cleanCode, defaultValue: `Chủ đề ${cleanCode}` }) : `Chủ đề ${cleanCode}`;
+        label = t
+          ? t('planning.themePrefix', { index: cleanCode, defaultValue: `Chủ đề ${cleanCode}` })
+          : `Chủ đề ${cleanCode}`;
       } else if (s.themeName) {
         const match = s.themeName.match(/Chủ đề\s*\d+/i);
-        label = match ? (t ? t('planning.themePrefix', { index: match[0].replace(/\D/g, ''), defaultValue: match[0] }) : match[0]) : s.themeName;
+        label = match
+          ? t
+            ? t('planning.themePrefix', {
+                index: match[0].replace(/\D/g, ''),
+                defaultValue: match[0],
+              })
+            : match[0]
+          : s.themeName;
       } else {
         label = t ? t('planning.otherThemeLabel', 'Chủ đề khác') : 'Chủ đề khác';
       }
@@ -186,7 +212,7 @@ export function HierarchicalActivityPickerModal({
       return themeAllocations?.[0] || null;
     }
     const found = themeAllocations.find(
-      (th) => targetDateIso >= th.startDate && targetDateIso <= th.endDate
+      (th) => targetDateIso >= th.startDate && targetDateIso <= th.endDate,
     );
     return found || themeAllocations[0] || null;
   }, [propActiveTheme, targetDateIso, themeAllocations]);
@@ -279,23 +305,43 @@ export function HierarchicalActivityPickerModal({
       }
 
       if (activeThemeForDate) {
-        const activeThemeIdStr = String(activeThemeForDate.themeId || activeThemeForDate.id || '').trim();
-        const activeThemeNumId = activeThemeForDate._theme_id ? String(activeThemeForDate._theme_id).trim() : '';
-        const curThName = (activeThemeForDate.themeName || activeThemeForDate.name || '').trim().toLowerCase();
-        const curThCode = String(activeThemeForDate.code || activeThemeForDate.themeCode || '').replace(/\D/g, '');
+        const activeThemeIdStr = String(
+          activeThemeForDate.themeId || activeThemeForDate.id || '',
+        ).trim();
+        const activeThemeNumId = activeThemeForDate._theme_id
+          ? String(activeThemeForDate._theme_id).trim()
+          : '';
+        const curThName = (activeThemeForDate.themeName || activeThemeForDate.name || '')
+          .trim()
+          .toLowerCase();
+        const curThCode = String(
+          activeThemeForDate.code || activeThemeForDate.themeCode || '',
+        ).replace(/\D/g, '');
 
         // Lọc theo Chủ đề của hoạt động: Không hiển thị hoạt động thuộc chủ đề khác
-        const actThId = String(act.themeId || act.theme_id || act._theme_id || '').trim().toLowerCase();
-        const actThDbId = String(act._theme_id || '').trim().toLowerCase();
+        const actThId = String(act.themeId || act.theme_id || act._theme_id || '')
+          .trim()
+          .toLowerCase();
+        const actThDbId = String(act._theme_id || '')
+          .trim()
+          .toLowerCase();
         const actThName = (act.themeName || '').trim().toLowerCase();
         const actThCode = String(act.themeCode || '').replace(/\D/g, '');
 
         if (actThId || actThDbId || actThName || actThCode) {
           const matchActTheme =
-            (activeThemeIdStr && (actThId === activeThemeIdStr.toLowerCase() || actThId === activeThemeNumId.toLowerCase())) ||
-            (activeThemeNumId && (actThDbId === activeThemeNumId.toLowerCase() || actThId === activeThemeNumId.toLowerCase())) ||
+            (activeThemeIdStr &&
+              (actThId === activeThemeIdStr.toLowerCase() ||
+                actThId === activeThemeNumId.toLowerCase())) ||
+            (activeThemeNumId &&
+              (actThDbId === activeThemeNumId.toLowerCase() ||
+                actThId === activeThemeNumId.toLowerCase())) ||
             (curThCode && actThCode && actThCode === curThCode) ||
-            (curThName && actThName && (actThName === curThName || actThName.includes(curThName) || curThName.includes(actThName)));
+            (curThName &&
+              actThName &&
+              (actThName === curThName ||
+                actThName.includes(curThName) ||
+                curThName.includes(actThName)));
 
           if (!matchActTheme) {
             return false;
@@ -304,7 +350,9 @@ export function HierarchicalActivityPickerModal({
 
         if (allowedGoalSet) {
           if (allowedGoalSet.size === 0) return false;
-          const rawCode = String(act.goalCode || '').trim().toUpperCase();
+          const rawCode = String(act.goalCode || '')
+            .trim()
+            .toUpperCase();
           const cleanCode = rawCode.split('(')[0].trim();
           const digits = cleanCode.replace(/\D/g, '');
           const idStr = String(act.goalId || '').trim();
@@ -313,11 +361,10 @@ export function HierarchicalActivityPickerModal({
             (idStr && allowedGoalSet.has(idStr)) ||
             (rawCode && allowedGoalSet.has(rawCode)) ||
             (cleanCode && allowedGoalSet.has(cleanCode)) ||
-            (digits && (
-              allowedGoalSet.has(digits) ||
-              allowedGoalSet.has(String(parseInt(digits, 10))) ||
-              allowedGoalSet.has(String(parseInt(digits, 10)).padStart(2, '0'))
-            ));
+            (digits &&
+              (allowedGoalSet.has(digits) ||
+                allowedGoalSet.has(String(parseInt(digits, 10))) ||
+                allowedGoalSet.has(String(parseInt(digits, 10)).padStart(2, '0'))));
 
           if (!matchGoal) return false;
         }
@@ -325,16 +372,23 @@ export function HierarchicalActivityPickerModal({
         if (allowedContentSet) {
           const cId = act.contentId ? String(act.contentId).trim() : null;
           const cNumId = act.contentNumId ? String(act.contentNumId).trim() : null;
-          const isContentDirectlyAllowed = (cId && allowedContentSet.has(cId)) || (cNumId && allowedContentSet.has(cNumId));
+          const isContentDirectlyAllowed =
+            (cId && allowedContentSet.has(cId)) || (cNumId && allowedContentSet.has(cNumId));
 
           if (!isContentDirectlyAllowed) {
             const contentHasTheme = (act.contentAllocatedThemes || []).some((th) => {
               const thId = String(th.themeId || th.id || th._theme_id || '').trim();
-              return (activeThemeIdStr && thId === activeThemeIdStr) || (activeThemeNumId && thId === activeThemeNumId);
+              return (
+                (activeThemeIdStr && thId === activeThemeIdStr) ||
+                (activeThemeNumId && thId === activeThemeNumId)
+              );
             });
             const goalHasTheme = (act.goalAllocatedThemes || []).some((th) => {
               const thId = String(th.themeId || th.id || th._theme_id || '').trim();
-              return (activeThemeIdStr && thId === activeThemeIdStr) || (activeThemeNumId && thId === activeThemeNumId);
+              return (
+                (activeThemeIdStr && thId === activeThemeIdStr) ||
+                (activeThemeNumId && thId === activeThemeNumId)
+              );
             });
 
             if (!contentHasTheme && !goalHasTheme) {
@@ -359,8 +413,7 @@ export function HierarchicalActivityPickerModal({
       if (q) {
         const matchTitle = act.title?.toLowerCase().includes(q);
         const matchGoal =
-          act.goalCode?.toLowerCase().includes(q) ||
-          act.goalTitle?.toLowerCase().includes(q);
+          act.goalCode?.toLowerCase().includes(q) || act.goalTitle?.toLowerCase().includes(q);
         const matchContent = act.contentTitle?.toLowerCase().includes(q);
         const matchObjective = act.objective?.toLowerCase().includes(q);
         return matchTitle || matchGoal || matchContent || matchObjective;
@@ -419,7 +472,10 @@ export function HierarchicalActivityPickerModal({
 
   const currentViewTitle = useMemo(() => {
     if (searchQuery.trim()) {
-      return t('planning.searchResultFor', { query: searchQuery, defaultValue: `Kết quả tìm kiếm cho: "${searchQuery}"` });
+      return t('planning.searchResultFor', {
+        query: searchQuery,
+        defaultValue: `Kết quả tìm kiếm cho: "${searchQuery}"`,
+      });
     }
     if (selectedDomain === 'ALL') {
       return t('planning.allDomains', 'Tất cả');
@@ -456,13 +512,9 @@ export function HierarchicalActivityPickerModal({
                 {day.name || day.shortName} ({day.date})
               </span>
               <span className="text-muted-foreground/40 select-none">·</span>
-              <span className="font-medium text-foreground">
-                {slotDef.name}
-              </span>
+              <span className="font-medium text-foreground">{slotDef.name}</span>
               {slotDef.defaultTime && (
-                <span className="text-muted-foreground font-normal">
-                  ({slotDef.defaultTime})
-                </span>
+                <span className="text-muted-foreground font-normal">({slotDef.defaultTime})</span>
               )}
               {(activeThemeForDate || cleanSubThemeName) && (
                 <>
@@ -476,9 +528,7 @@ export function HierarchicalActivityPickerModal({
                     <span className="text-muted-foreground/40 font-light select-none">›</span>
                   )}
                   {cleanSubThemeName && (
-                    <span className="text-muted-foreground font-normal">
-                      {cleanSubThemeName}
-                    </span>
+                    <span className="text-muted-foreground font-normal">{cleanSubThemeName}</span>
                   )}
                 </>
               )}
@@ -509,7 +559,7 @@ export function HierarchicalActivityPickerModal({
                   'px-2 py-0.5 text-[11px] transition-colors cursor-pointer rounded-none border',
                   selectedDomain === 'ALL'
                     ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200/80 dark:border-blue-800/80 font-semibold'
-                    : 'border-transparent text-muted-foreground hover:text-foreground hover:underline'
+                    : 'border-transparent text-muted-foreground hover:text-foreground hover:underline',
                 )}
               >
                 {t('planning.allDomains', 'Tất cả')}
@@ -535,8 +585,8 @@ export function HierarchicalActivityPickerModal({
                       isDomainActive
                         ? 'bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold border-l-blue-600 dark:border-l-blue-400'
                         : hasActs
-                        ? 'border-l-transparent text-foreground/80 hover:bg-muted/50 hover:text-foreground font-normal'
-                        : 'border-l-transparent opacity-30 text-muted-foreground cursor-not-allowed'
+                          ? 'border-l-transparent text-foreground/80 hover:bg-muted/50 hover:text-foreground font-normal'
+                          : 'border-l-transparent opacity-30 text-muted-foreground cursor-not-allowed',
                     )}
                   >
                     <span className="truncate">
@@ -582,15 +632,21 @@ export function HierarchicalActivityPickerModal({
                     {t('planning.noMatchingActivity', 'Không tìm thấy hoạt động nào phù hợp')}
                   </p>
                   <p className="text-[12px] max-w-md text-muted-foreground leading-relaxed">
-                    {t('planning.noActivityInFilterDesc', 'Không có hoạt động giáo dục nào thuộc điều kiện lọc hiện tại. Thử chọn Tất cả hoặc xóa từ khóa tìm kiếm.')}
+                    {t(
+                      'planning.noActivityInFilterDesc',
+                      'Không có hoạt động giáo dục nào thuộc điều kiện lọc hiện tại. Thử chọn Tất cả hoặc xóa từ khóa tìm kiếm.',
+                    )}
                   </p>
                 </div>
               ) : (
                 groupedDisplayed.map((dg) => {
-                  const isCollapsed = selectedDomain === 'ALL' && !searchQuery.trim() && collapsedDomains.has(dg.domain);
+                  const isCollapsed =
+                    selectedDomain === 'ALL' &&
+                    !searchQuery.trim() &&
+                    collapsedDomains.has(dg.domain);
                   const totalActsInDomain = dg.goalGroups.reduce(
                     (sum, gg) => sum + gg.activities.length,
-                    0
+                    0,
                   );
 
                   return (
@@ -599,7 +655,11 @@ export function HierarchicalActivityPickerModal({
                       {selectedDomain === 'ALL' && (
                         <div
                           onClick={() => toggleDomainCollapse(dg.domain)}
-                          title={isCollapsed ? t('planning.clickToExpand', 'Nhấp để mở rộng') : t('planning.clickToCollapse', 'Nhấp để thu gọn')}
+                          title={
+                            isCollapsed
+                              ? t('planning.clickToExpand', 'Nhấp để mở rộng')
+                              : t('planning.clickToCollapse', 'Nhấp để thu gọn')
+                          }
                           className="flex items-center justify-between pt-2 pb-1.5 border-b border-border/70 cursor-pointer hover:bg-muted/30 px-1 -mx-1 transition-colors group select-none"
                         >
                           <div className="flex items-center gap-2 min-w-0">
@@ -608,14 +668,17 @@ export function HierarchicalActivityPickerModal({
                               size={14}
                               className={cn(
                                 'text-muted-foreground group-hover:text-foreground transition-transform duration-200 shrink-0',
-                                isCollapsed && '-rotate-90'
+                                isCollapsed && '-rotate-90',
                               )}
                             />
                             <span className="text-[12px] font-bold text-foreground/85 uppercase tracking-wider truncate">
                               {dg.code} {dg.label}
                             </span>
                             <span className="text-[11px] font-normal text-muted-foreground/80 shrink-0">
-                              {t('planning.totalActsInDomain', { count: totalActsInDomain, defaultValue: `(${totalActsInDomain} hoạt động)` })}
+                              {t('planning.totalActsInDomain', {
+                                count: totalActsInDomain,
+                                defaultValue: `(${totalActsInDomain} hoạt động)`,
+                              })}
                             </span>
                           </div>
                         </div>
@@ -633,8 +696,12 @@ export function HierarchicalActivityPickerModal({
                                     {formatGoalCode(goalGroup.goalCode)}
                                   </span>
                                 )}
-                                <span className="font-medium text-[13px] text-foreground/90 truncate flex-1 min-w-0" title={goalGroup.goalTitle}>
-                                  {goalGroup.goalTitle || t('planning.educationalObjectiveGroup', 'Mục tiêu giáo dục')}
+                                <span
+                                  className="font-medium text-[13px] text-foreground/90 truncate flex-1 min-w-0"
+                                  title={goalGroup.goalTitle}
+                                >
+                                  {goalGroup.goalTitle ||
+                                    t('planning.educationalObjectiveGroup', 'Mục tiêu giáo dục')}
                                 </span>
                               </div>
 
@@ -651,10 +718,15 @@ export function HierarchicalActivityPickerModal({
                                         onSelectActivity(act, day.key, slotDef.key, day.date);
                                         onClose();
                                       }}
-                                      title={act.objective ? `${t('planning.educationalObjectiveGroup', 'Mục tiêu giáo dục')}: ${act.objective}` : act.title}
+                                      title={
+                                        act.objective
+                                          ? `${t('planning.educationalObjectiveGroup', 'Mục tiêu giáo dục')}: ${act.objective}`
+                                          : act.title
+                                      }
                                       className={cn(
                                         'p-3 rounded-none bg-card border border-border/80 hover:border-primary/50 hover:shadow-xs transition-all flex flex-col justify-between gap-2.5 group cursor-pointer select-none',
-                                        isCurrent && 'bg-primary/5 border-primary/50 ring-1 ring-primary/20'
+                                        isCurrent &&
+                                          'bg-primary/5 border-primary/50 ring-1 ring-primary/20',
                                       )}
                                     >
                                       {/* Khối Thông tin Hoạt động & Nội dung giáo dục */}
@@ -662,7 +734,9 @@ export function HierarchicalActivityPickerModal({
                                         {/* Hiển thị tên chủ đề trên từng hoạt động để giáo viên nhận biết trước khi chọn */}
                                         <div className="flex items-center gap-1.5">
                                           <span className="text-[10.5px] font-medium px-1.5 py-0.5 bg-muted/80 text-muted-foreground border border-border/70 rounded-none truncate max-w-full">
-                                            {act.themeName || activeThemeForDate?.themeName || t('planning.themeEducLabel', 'Chủ đề giáo dục')}
+                                            {act.themeName ||
+                                              activeThemeForDate?.themeName ||
+                                              t('planning.themeEducLabel', 'Chủ đề giáo dục')}
                                           </span>
                                         </div>
 
@@ -675,8 +749,12 @@ export function HierarchicalActivityPickerModal({
                                             className="text-[11.5px] text-muted-foreground flex items-center gap-1.5 leading-normal"
                                             title={`${t('planning.eduContentPrefix', 'Nội dung:')} ${act.contentTitle}`}
                                           >
-                                            <span className="text-muted-foreground/60 font-medium shrink-0">{t('planning.eduContentPrefix', 'Nội dung:')}</span>
-                                            <span className="truncate text-foreground/75 font-normal">{act.contentTitle}</span>
+                                            <span className="text-muted-foreground/60 font-medium shrink-0">
+                                              {t('planning.eduContentPrefix', 'Nội dung:')}
+                                            </span>
+                                            <span className="truncate text-foreground/75 font-normal">
+                                              {act.contentTitle}
+                                            </span>
                                           </div>
                                         )}
                                       </div>
@@ -693,40 +771,64 @@ export function HierarchicalActivityPickerModal({
                                                 defaultValue: `Các ngày đã xếp trong chủ đề này (${usage.currentTheme.count} lần): ${usage.currentTheme.dates.join(', ')}`,
                                               })}
                                             >
-                                              <span className="shrink-0">{t('planning.currentThemeScheduleCount', 'Chủ đề này')}</span>
-                                              <span className="text-muted-foreground/40 font-light select-none shrink-0">·</span>
-                                              <span className="truncate">
-                                                {usage.currentTheme.dates.length <= 2 ? (
-                                                  t('planning.scheduledOnce', { dates: usage.currentTheme.dates.join(', '), defaultValue: `Đã xếp ${usage.currentTheme.dates.join(', ')}` })
-                                                ) : (
-                                                  t('planning.scheduledMultiple', {
-                                                    count: usage.currentTheme.count,
-                                                    dates: `${usage.currentTheme.dates.slice(0, 2).join(', ')} +${usage.currentTheme.dates.length - 2}`,
-                                                    defaultValue: `Đã xếp ${usage.currentTheme.count} lần (${usage.currentTheme.dates.slice(0, 2).join(', ')} +${usage.currentTheme.dates.length - 2})`,
-                                                  })
+                                              <span className="shrink-0">
+                                                {t(
+                                                  'planning.currentThemeScheduleCount',
+                                                  'Chủ đề này',
                                                 )}
+                                              </span>
+                                              <span className="text-muted-foreground/40 font-light select-none shrink-0">
+                                                ·
+                                              </span>
+                                              <span className="truncate">
+                                                {usage.currentTheme.dates.length <= 2
+                                                  ? t('planning.scheduledOnce', {
+                                                      dates: usage.currentTheme.dates.join(', '),
+                                                      defaultValue: `Đã xếp ${usage.currentTheme.dates.join(', ')}`,
+                                                    })
+                                                  : t('planning.scheduledMultiple', {
+                                                      count: usage.currentTheme.count,
+                                                      dates: `${usage.currentTheme.dates.slice(0, 2).join(', ')} +${usage.currentTheme.dates.length - 2}`,
+                                                      defaultValue: `Đã xếp ${usage.currentTheme.count} lần (${usage.currentTheme.dates.slice(0, 2).join(', ')} +${usage.currentTheme.dates.length - 2})`,
+                                                    })}
                                               </span>
                                             </span>
                                           ) : usage.otherThemes.length > 0 ? (
                                             <span
                                               className="text-muted-foreground flex items-center gap-1.5 truncate text-[11px]"
-                                              title={usage.otherThemes[0].dates?.length > 0 ? `${usage.otherThemes[0].label}: ${usage.otherThemes[0].dates.join(', ')}` : undefined}
+                                              title={
+                                                usage.otherThemes[0].dates?.length > 0
+                                                  ? `${usage.otherThemes[0].label}: ${usage.otherThemes[0].dates.join(', ')}`
+                                                  : undefined
+                                              }
                                             >
-                                              <span className="font-medium text-foreground/80 shrink-0">{usage.otherThemes[0].label}</span>
-                                              <span className="text-muted-foreground/40 font-light select-none shrink-0">·</span>
+                                              <span className="font-medium text-foreground/80 shrink-0">
+                                                {usage.otherThemes[0].label}
+                                              </span>
+                                              <span className="text-muted-foreground/40 font-light select-none shrink-0">
+                                                ·
+                                              </span>
                                               <span className="truncate">
-                                                {t('planning.scheduledInOtherTheme', { count: usage.otherThemes[0].count, defaultValue: `Đã xếp ${usage.otherThemes[0].count} lần` })}
+                                                {t('planning.scheduledInOtherTheme', {
+                                                  count: usage.otherThemes[0].count,
+                                                  defaultValue: `Đã xếp ${usage.otherThemes[0].count} lần`,
+                                                })}
                                               </span>
                                             </span>
                                           ) : (
-                                            <span className="text-muted-foreground/50 font-normal">{t('planning.notScheduledYetAct', 'Chưa xếp lịch')}</span>
+                                            <span className="text-muted-foreground/50 font-normal">
+                                              {t('planning.notScheduledYetAct', 'Chưa xếp lịch')}
+                                            </span>
                                           )}
                                         </div>
 
                                         <div className="shrink-0">
                                           {isCurrent ? (
                                             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-none">
-                                              <HugeiconsIcon icon={CheckmarkCircle01Icon} size={12} />
+                                              <HugeiconsIcon
+                                                icon={CheckmarkCircle01Icon}
+                                                size={12}
+                                              />
                                               <span>{t('planning.selectingAct', 'Đang chọn')}</span>
                                             </span>
                                           ) : (

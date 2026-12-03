@@ -78,8 +78,7 @@ export function GoalCommandMenu({
     };
   }, [isOpen]);
 
-  const currentGoal =
-    goals.find((g) => g.id === currentGoalId || g.code === currentGoalId) || null;
+  const currentGoal = goals.find((g) => g.id === currentGoalId || g.code === currentGoalId) || null;
 
   const displayCode = currentGoal?.code || currentGoalCode || 'MT';
   const displayTitle = currentGoal?.title || currentGoalTitle || '';
@@ -108,11 +107,7 @@ export function GoalCommandMenu({
   };
 
   return (
-    <div
-      className="relative inline-flex items-center"
-      ref={menuRef}
-      data-name="GoalCommandMenu"
-    >
+    <div className="relative inline-flex items-center" ref={menuRef} data-name="GoalCommandMenu">
       {/* Breadcrumb Trigger Button matching ClassCommandMenu */}
       <div className="group inline-flex items-center border border-border bg-background hover:bg-muted/70 transition-colors h-7 px-2 gap-1 rounded-none text-[13px] font-normal text-foreground">
         <button
@@ -128,11 +123,7 @@ export function GoalCommandMenu({
               · {displayTitle}
             </span>
           )}
-          <HugeiconsIcon
-            icon={UnfoldMoreIcon}
-            size={14}
-            className="text-muted-foreground"
-          />
+          <HugeiconsIcon icon={UnfoldMoreIcon} size={14} className="text-muted-foreground" />
         </button>
 
         {/* Detach / Close [x] separator and button - shown on hover */}
@@ -184,8 +175,7 @@ export function GoalCommandMenu({
               </div>
             ) : (
               filteredGoals.map((g) => {
-                const isSelected =
-                  g.id === currentGoalId || g.code === currentGoalId;
+                const isSelected = g.id === currentGoalId || g.code === currentGoalId;
                 return (
                   <button
                     key={g.id || g.code}

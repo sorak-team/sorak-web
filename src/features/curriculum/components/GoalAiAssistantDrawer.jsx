@@ -15,60 +15,86 @@ import { toast } from 'sonner';
 import { curriculumApi } from '../curriculum.api';
 
 export function GoalAiAssistantDrawer({ isOpen, onClose, onApplyProposal }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = !i18n?.language?.startsWith('en');
 
   const quickChips = useMemo(
     () => [
       {
         id: 'num',
         label: t('curriculum.aiChipNum', 'Chuẩn hoá cách đánh số'),
-        prompt: t('curriculum.aiChipNumPrompt', 'Chuẩn hoá cách đánh số mã mục tiêu theo chuẩn Thông tư 51.'),
+        prompt: t(
+          'curriculum.aiChipNumPrompt',
+          'Chuẩn hoá cách đánh số mã mục tiêu theo chuẩn Thông tư 51.',
+        ),
       },
       {
         id: 'dup',
         label: t('curriculum.aiChipDup', 'Tìm mục tiêu trùng'),
-        prompt: t('curriculum.aiChipDupPrompt', 'Tìm các mục tiêu có nội dung trùng lặp hoặc tương tự.'),
+        prompt: t(
+          'curriculum.aiChipDupPrompt',
+          'Tìm các mục tiêu có nội dung trùng lặp hoặc tương tự.',
+        ),
       },
       {
         id: 'group',
         label: t('curriculum.aiChipGroup', 'Nhóm lại theo lĩnh vực'),
-        prompt: t('curriculum.aiChipGroupPrompt', 'Phân loại và kiểm tra mục tiêu theo 5 lĩnh vực GDMN.'),
+        prompt: t(
+          'curriculum.aiChipGroupPrompt',
+          'Phân loại và kiểm tra mục tiêu theo 5 lĩnh vực GDMN.',
+        ),
       },
       {
         id: 'sub',
         label: t('curriculum.aiChipSub', 'Gợi ý mục tiêu theo chỉ số'),
-        prompt: t('curriculum.aiChipSubPrompt', 'Gợi ý mục tiêu giáo dục bám sát chỉ số đánh giá phát triển.'),
+        prompt: t(
+          'curriculum.aiChipSubPrompt',
+          'Gợi ý mục tiêu giáo dục bám sát chỉ số đánh giá phát triển.',
+        ),
       },
       {
         id: 'check',
         label: t('curriculum.aiChipCheck', 'Kiểm tra cấu trúc'),
-        prompt: t('curriculum.aiChipCheckPrompt', 'Kiểm tra độ cân bằng số lượng mục tiêu giữa các lĩnh vực.'),
+        prompt: t(
+          'curriculum.aiChipCheckPrompt',
+          'Kiểm tra độ cân bằng số lượng mục tiêu giữa các lĩnh vực.',
+        ),
       },
     ],
     [t],
   );
 
-  const [messages, setMessages] = useState([
+  const [messages, setMessages] = useState(() => [
     {
       id: 'm1',
       sender: 'ai',
-      text: 'Mình có thể kiểm tra mục tiêu trùng, chuẩn hoá mã hoặc tối ưu câu từ mục tiêu giáo dục.',
+      text: isVi
+        ? 'Mình có thể kiểm tra mục tiêu trùng, chuẩn hoá mã hoặc tối ưu câu từ mục tiêu giáo dục.'
+        : 'I can check for duplicate goals, standardize goal codes, or refine wording for educational goals.',
     },
     {
       id: 'm2',
       sender: 'user',
-      text: 'Gợi ý thêm mục tiêu rèn luyện thể chất cho độ tuổi này.',
+      text: isVi
+        ? 'Gợi ý thêm mục tiêu rèn luyện thể chất cho độ tuổi này.'
+        : 'Suggest more physical development goals for this age group.',
     },
     {
       id: 'm3',
       sender: 'ai',
       proposal: {
-        title: 'Đề xuất mục tiêu thể chất:',
-        items: [
-          'MT 4: Giữ thăng bằng khi đi kiễng gót 3-5m theo đường kẻ thẳng.',
-          'MT 5: Phối hợp chân tay nhịp nhàng khi bò chui qua cổng.',
-          'MT 6: Tung và bắt bóng bằng hai tay từ khoảng cách 1m.',
-        ],
+        title: isVi ? 'Đề xuất mục tiêu thể chất:' : 'Suggested physical goals:',
+        items: isVi
+          ? [
+              'MT 4: Giữ thăng bằng khi đi kiễng gót 3-5m theo đường kẻ thẳng.',
+              'MT 5: Phối hợp chân tay nhịp nhàng khi bò chui qua cổng.',
+              'MT 6: Tung và bắt bóng bằng hai tay từ khoảng cách 1m.',
+            ]
+          : [
+              'MT 4: Maintain balance while tiptoeing 3-5m along a straight line.',
+              'MT 5: Coordinate arms and legs smoothly when crawling through a tunnel.',
+              'MT 6: Toss and catch a ball with two hands from a 1m distance.',
+            ],
       },
     },
   ]);
@@ -105,13 +131,18 @@ export function GoalAiAssistantDrawer({ isOpen, onClose, onApplyProposal }) {
       const aiMsg = {
         id: `ai-${Date.now()}`,
         sender: 'ai',
-        text: 'Đã phân tích yêu cầu của bạn:',
+        text: isVi ? 'Đã phân tích yêu cầu của bạn:' : 'Analyzed your request:',
         proposal: {
-          title: 'Đề xuất cập nhật:',
-          items: [
-            '1.1.2.1 Rèn luyện giữ thăng bằng trên vạch kẻ sẵn.',
-            '1.1.2.2 Đi kiễng gót chân 3-5m giữ thăng bằng.',
-          ],
+          title: isVi ? 'Đề xuất cập nhật:' : 'Suggested updates:',
+          items: isVi
+            ? [
+                '1.1.2.1 Rèn luyện giữ thăng bằng trên vạch kẻ sẵn.',
+                '1.1.2.2 Đi kiễng gót chân 3-5m giữ thăng bằng.',
+              ]
+            : [
+                '1.1.2.1 Practice keeping balance along a marked line.',
+                '1.1.2.2 Walk on tiptoes 3-5m while maintaining balance.',
+              ],
         },
       };
       setMessages((prev) => [...prev, aiMsg]);
@@ -121,7 +152,9 @@ export function GoalAiAssistantDrawer({ isOpen, onClose, onApplyProposal }) {
   };
 
   const handleApply = (proposal) => {
-    toast.success(t('curriculum.appliedProposalSuccess', 'Đã áp dụng các mục tiêu đề xuất vào ngân hàng!'));
+    toast.success(
+      t('curriculum.appliedProposalSuccess', 'Đã áp dụng các mục tiêu đề xuất vào ngân hàng!'),
+    );
     if (onApplyProposal) onApplyProposal(proposal);
   };
 
@@ -154,7 +187,10 @@ export function GoalAiAssistantDrawer({ isOpen, onClose, onApplyProposal }) {
               </h2>
             </div>
             <p className="text-[12.5px] text-muted-foreground font-normal">
-              {t('curriculum.aiAssistantSubtitle', 'Hỏi AI về cấu trúc và nội dung ngân hàng mục tiêu.')}
+              {t(
+                'curriculum.aiAssistantSubtitle',
+                'Hỏi AI về cấu trúc và nội dung ngân hàng mục tiêu.',
+              )}
             </p>
           </div>
           <button
@@ -189,15 +225,16 @@ export function GoalAiAssistantDrawer({ isOpen, onClose, onApplyProposal }) {
         {/* Scrollable Chat Area */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           <div className="text-[11.5px] text-muted-foreground text-center italic">
-            {t('curriculum.aiDisclaimer', 'AI chỉ đề xuất. Mọi thay đổi chỉ được áp dụng khi bạn xác nhận.')}
+            {t(
+              'curriculum.aiDisclaimer',
+              'AI chỉ đề xuất. Mọi thay đổi chỉ được áp dụng khi bạn xác nhận.',
+            )}
           </div>
 
           {messages.map((m) => (
             <div key={m.id} className="space-y-2">
               {m.text && (
-                <div
-                  className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
+                <div className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
                   <div
                     className={`max-w-[85%] px-3.5 py-2.5 text-[13px] rounded-none leading-relaxed shadow-2xs ${
                       m.sender === 'user'

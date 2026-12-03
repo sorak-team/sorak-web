@@ -14,4 +14,3 @@ export function PlanningTabLoading({ message }) {
 }
 
 export default PlanningTabLoading;
-

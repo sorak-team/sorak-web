@@ -24,14 +24,17 @@ export function GoalItemDrawer({
   initialData,
   onSave,
   ageGroup = '',
-  currentAgeGroupLabel = 'Khối Nhà trẻ (12–36 tháng)',
+  currentAgeGroupLabel = '',
   nextCodeSuggestion = '',
 }) {
   const { t } = useTranslation();
+  const resolvedAgeGroupLabel =
+    currentAgeGroupLabel ||
+    `${t('classes.gradeNhaTre', 'Khối Nhà trẻ')} (12–36 ${t('common.months', 'tháng')})`;
   const isMam =
     ageGroup === 'MAM' ||
-    currentAgeGroupLabel?.toLowerCase()?.includes('mầm') ||
-    currentAgeGroupLabel?.toLowerCase()?.includes('mam');
+    resolvedAgeGroupLabel?.toLowerCase()?.includes('mầm') ||
+    resolvedAgeGroupLabel?.toLowerCase()?.includes('mam');
   const [code, setCode] = useState('');
   const [title, setTitle] = useState('');
   const [domain, setDomain] = useState('PHYSICAL');
@@ -46,7 +49,11 @@ export function GoalItemDrawer({
       setDomain(initialData.domain || 'PHYSICAL');
       setIndicatorCode(initialData.indicatorCode || initialData.indicator || '');
     } else {
-      setCode(nextCodeSuggestion ? formatGoalCode(nextCodeSuggestion) : t('curriculum.autoSequence', 'Tự động theo thứ tự'));
+      setCode(
+        nextCodeSuggestion
+          ? formatGoalCode(nextCodeSuggestion)
+          : t('curriculum.autoSequence', 'Tự động theo thứ tự'),
+      );
       setTitle('');
       setDomain('PHYSICAL');
       setIndicatorCode('');
@@ -101,10 +108,15 @@ export function GoalItemDrawer({
         <div className="p-4 border-b border-border flex items-start justify-between shrink-0 bg-card">
           <div className="flex flex-col gap-0.5">
             <h2 className="text-[16.5px] font-semibold text-foreground tracking-tight">
-              {initialData ? t('curriculum.editGoal', 'Chỉnh sửa mục tiêu giáo dục') : t('curriculum.addGoal', 'Thêm mục tiêu giáo dục')}
+              {initialData
+                ? t('curriculum.editGoal', 'Chỉnh sửa mục tiêu giáo dục')
+                : t('curriculum.addGoal', 'Thêm mục tiêu giáo dục')}
             </h2>
             <p className="text-[12.5px] text-muted-foreground font-normal">
-              {t('curriculum.goalDrawerSubtitle', 'Thiết lập nội dung và chỉ số đánh giá cho mục tiêu giáo dục.')}
+              {t(
+                'curriculum.goalDrawerSubtitle',
+                'Thiết lập nội dung và chỉ số đánh giá cho mục tiêu giáo dục.',
+              )}
             </p>
           </div>
           <button
@@ -118,7 +130,11 @@ export function GoalItemDrawer({
         </div>
 
         {/* Form Body */}
-        <form id="goal-item-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-4">
+        <form
+          id="goal-item-form"
+          onSubmit={handleSubmit}
+          className="flex-1 overflow-y-auto p-5 space-y-4"
+        >
           {/* Mã mục tiêu - CHỈ VIEW / TỰ ĐỘNG THEO THỨ TỰ */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
@@ -140,14 +156,18 @@ export function GoalItemDrawer({
 
           <div className="space-y-1.5">
             <label className="text-[13px] font-medium text-foreground">
-              {t('curriculum.goalTitle', 'Tên mục tiêu')} <span className="text-destructive">*</span>
+              {t('curriculum.goalTitle', 'Tên mục tiêu')}{' '}
+              <span className="text-destructive">*</span>
             </label>
             <textarea
               rows={3}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="w-full p-2.5 bg-background border border-border text-[13px] rounded-none outline-none focus:border-primary resize-none"
-              placeholder={t('curriculum.goalTitlePlaceholder', 'Nhập nội dung mục tiêu giáo dục...')}
+              placeholder={t(
+                'curriculum.goalTitlePlaceholder',
+                'Nhập nội dung mục tiêu giáo dục...',
+              )}
               required
             />
           </div>
@@ -162,9 +182,13 @@ export function GoalItemDrawer({
               className="w-full h-8 px-2.5 bg-background border border-border text-[13px] rounded-none outline-none focus:border-primary cursor-pointer"
             >
               <option value="PHYSICAL">{t('domains.physicalFull', 'Phát triển thể chất')}</option>
-              <option value="COGNITIVE">{t('domains.cognitiveFull', 'Phát triển nhận thức')}</option>
+              <option value="COGNITIVE">
+                {t('domains.cognitiveFull', 'Phát triển nhận thức')}
+              </option>
               <option value="LANGUAGE">{t('domains.languageFull', 'Phát triển ngôn ngữ')}</option>
-              <option value="SOCIO_EMOTIONAL">{t('domains.socioEmotionalFull', 'Phát triển tình cảm - kỹ năng xã hội')}</option>
+              <option value="SOCIO_EMOTIONAL">
+                {t('domains.socioEmotionalFull', 'Phát triển tình cảm - kỹ năng xã hội')}
+              </option>
               <option value="AESTHETIC">{t('domains.aestheticFull', 'Phát triển thẩm mỹ')}</option>
             </select>
           </div>
@@ -175,11 +199,13 @@ export function GoalItemDrawer({
               <label className="text-[13px] font-medium text-foreground">
                 {t('curriculum.applicableAgeGroup', 'Nhóm tuổi áp dụng')}
               </label>
-              <span className="text-[11.5px] text-muted-foreground font-normal">{t('common.viewOnly', 'Chỉ xem')}</span>
+              <span className="text-[11.5px] text-muted-foreground font-normal">
+                {t('common.viewOnly', 'Chỉ xem')}
+              </span>
             </div>
             <input
               type="text"
-              value={currentAgeGroupLabel}
+              value={resolvedAgeGroupLabel}
               readOnly
               disabled
               className="w-full h-8 px-2.5 bg-muted/40 border border-border text-[13px] text-muted-foreground rounded-none cursor-not-allowed select-none"
@@ -219,7 +245,9 @@ export function GoalItemDrawer({
             disabled={isSubmitting}
             className="h-8 px-4 rounded-none bg-[#1447e6] hover:bg-[#1447e6]/90 text-white text-[13px] font-medium shadow-none cursor-pointer disabled:opacity-50"
           >
-            {isSubmitting ? t('common.saving', 'Đang lưu...') : t('curriculum.saveGoal', 'Lưu mục tiêu')}
+            {isSubmitting
+              ? t('common.saving', 'Đang lưu...')
+              : t('curriculum.saveGoal', 'Lưu mục tiêu')}
           </Button>
         </div>
       </div>

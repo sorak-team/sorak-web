@@ -28,7 +28,13 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { downloadBlob } from '@/shared/utils/download';
+import {
+  formatDateVn,
+  formatDateRangeDdMm as _formatDateRangeDdMm,
+  generateMonthDays,
+} from '@/shared/utils';
 import { PlanningTabLoading } from './PlanningTabLoading';
+import { CurriculumUnpublishedState } from './CurriculumUnpublishedState';
 import { ExcelActionsDropdown } from '@/components/ExcelActionsDropdown';
 import {
   Dialog,
@@ -85,65 +91,6 @@ const STANDARD_GOAL_FALLBACKS = {
   MT09: 'Trẻ hiểu câu hỏi đơn giản và dùng lời nói để thể hiện nhu cầu.',
   MT10: 'Trẻ thực hiện một số yêu cầu đơn giản và bước đầu biết nhường đồ chơi.',
   MT11: 'Trẻ thích nghe hát, vận động theo nhạc và tham gia tạo hình đơn giản.',
-};
-
-// Dữ liệu mẫu nhiều Nội dung giáo dục (NDGD) cho từng mục tiêu để test phân bổ lẻ và gộp
-export const SAMPLE_MULTI_CONTENTS = {
-  MT01: [
-    { title: 'Động tác hô hấp: Hít vào thở sâu, tập gà gáy, thổi bóng bay' },
-    { title: 'Động tác tay - vai: Đưa 2 tay sang ngang, lên cao, gập trước ngực theo nhịp' },
-    { title: 'Động tác lưng - bụng: Nghiêng người sang 2 bên, cúi gập người về phía trước' },
-    { title: 'Động tác chân: Nhún chân, khuỵu gối, giậm chân tại chỗ theo nhịp đếm' },
-  ],
-  MT02: [
-    { title: 'Đi thăng bằng trên ghế thể dục (cao 30cm, rộng 25cm), đầu đội túi cát' },
-    { title: 'Đi thăng bằng theo đường kẻ thẳng 3m trên sàn không bước lệch' },
-  ],
-  MT03: [
-    { title: 'Đi kiễng gót liên tục 3m - 5m giữ thăng bằng' },
-    { title: 'Đứng kiễng gót bằng 2 chân liên tục trong 5 giây' },
-    { title: 'Đi kiễng gót đổi hướng theo hiệu lệnh của cô giáo' },
-  ],
-  MT04: [
-    { title: 'Chạy nâng cao đùi tại chỗ nhịp nhàng theo nhịp gõ xắc xô' },
-    { title: 'Chạy nhanh 15m theo hướng thẳng tới đích không chệch làn' },
-  ],
-  MT05: [
-    { title: 'Bật tại chỗ liên tục 4 - 5 lần tiếp đất êm bằng mũi bàn chân' },
-    { title: 'Bật nhảy tiến qua vạch kẻ thẳng bằng 2 chân liên tục' },
-    { title: 'Bật chụm tách chân vào các vòng tròn kế tiếp nhau trên sân' },
-  ],
-  MT06: [
-    { title: 'Bật xa 20 - 25cm bằng hai chân và tiếp đất nhẹ nhàng' },
-    { title: 'Phối hợp nhún chân và vung tay tạo đà bật xa về phía trước' },
-  ],
-  MT07: [
-    { title: 'Tung và bắt bóng bằng 2 tay với cô giáo ở khoảng cách 1.5m' },
-    { title: 'Bắt bóng bằng 2 tay tiếp xúc bóng êm, không ôm bóng vào ngực' },
-  ],
-  MT23: [
-    { title: 'Trò chuyện về tên trường, tên lớp học và các phòng chức năng trong trường' },
-    { title: 'Làm quen, ghi nhớ và gọi đúng tên cô giáo chủ nhiệm, cô bảo mẫu và các bạn trong lớp' },
-    { title: 'Khám phá các góc hoạt động và quy định chung của lớp mầm non' },
-  ],
-  MT24: [
-    { title: 'Nhận biết tên gọi và công dụng chính của các đồ chơi quen thuộc trong lớp' },
-    { title: 'Gọi tên và sử dụng đúng cách đồ dùng học tập: Bút màu, đất nặn, giấy vẽ' },
-    { title: 'Thực hành cất dọn và phân loại đồ chơi gọn gàng đúng nơi quy định sau khi chơi' },
-  ],
-  MT25: [
-    { title: 'Định hướng không gian lớp học: Góc xây dựng, góc phân vai, góc học tập' },
-    { title: 'Nhận biết vị trí và quy ước hoạt động tại góc nghệ thuật và góc sách truyện' },
-  ],
-  MT26: [
-    { title: 'Khám phá cơ thể người: Mắt để nhìn, tai để nghe, mũi để ngửi, miệng để nói' },
-    { title: 'Nhận biết chức năng của bàn tay, bàn chân trong vận động và sinh hoạt hàng ngày' },
-    { title: 'Thực hành các thói quen giữ gìn vệ sinh thân thể sạch sẽ' },
-  ],
-  MT27: [
-    { title: 'Sử dụng xúc giác để phân biệt đồ vật có bề mặt nhẵn bóng - sần sùi' },
-    { title: 'Khám phá và nhận biết đặc điểm vật lý: Nóng / lạnh, cứng / mềm' },
-  ],
 };
 
 export const normalizeGoalCode = (code) => {
@@ -238,84 +185,12 @@ export const cleanDisplayGoalTitle = (goal) => {
   return STANDARD_GOAL_FALLBACKS[norm] || title;
 };
 
-
-// Format ISO date (YYYY-MM-DD) to VN format (DD/MM/YYYY)
-const formatDateVn = (dateStr) => {
-  if (!dateStr) return '';
-  const parts = dateStr.split('-');
-  if (parts.length === 3) {
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  }
-  return dateStr;
-};
-
 // Format date range as dd/mm – dd/mm
-const formatDateRangeDdMm = (startDateStr, endDateStr, t = (k, def) => def) => {
-  if (!startDateStr && !endDateStr) return t('planning.noDatesScheduled', 'Chưa xếp ngày');
-  const formatDdMm = (str) => {
-    if (!str) return '';
-    const parts = str.split('-');
-    if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
-    return str;
-  };
-  if (!startDateStr) return `– ${formatDdMm(endDateStr)}`;
-  if (!endDateStr) return `${formatDdMm(startDateStr)} –`;
-  return `${formatDdMm(startDateStr)} – ${formatDdMm(endDateStr)}`;
-};
-
-// Helper generate calendar days matrix with Monday as day 0
-function generateMonthDays(year, month) {
-  const firstDay = new Date(year, month, 1);
-  const startDayOfWeek = (firstDay.getDay() + 6) % 7; // Monday = 0, Sunday = 6
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const daysInPrevMonth = new Date(year, month, 0).getDate();
-
-  const days = [];
-
-  // Previous month trailing days
-  for (let i = startDayOfWeek - 1; i >= 0; i--) {
-    const d = daysInPrevMonth - i;
-    const m = month === 0 ? 11 : month - 1;
-    const y = month === 0 ? year - 1 : year;
-    const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    days.push({
-      day: d,
-      month: m,
-      year: y,
-      dateStr,
-      isCurrentMonth: false,
-    });
-  }
-
-  // Current month days
-  for (let d = 1; d <= daysInMonth; d++) {
-    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    days.push({
-      day: d,
-      month,
-      year,
-      dateStr,
-      isCurrentMonth: true,
-    });
-  }
-
-  // Next month leading days to complete grid row
-  const remaining = (7 - (days.length % 7)) % 7;
-  for (let d = 1; d <= remaining; d++) {
-    const m = month === 11 ? 0 : month + 1;
-    const y = month === 11 ? year + 1 : year;
-    const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    days.push({
-      day: d,
-      month: m,
-      year: y,
-      dateStr,
-      isCurrentMonth: false,
-    });
-  }
-
-  return days;
-}
+const formatDateRangeDdMm = (startDateStr, endDateStr, t = (k, def) => def) =>
+  _formatDateRangeDdMm(startDateStr, endDateStr, {
+    emptyLabel: t('planning.noDatesScheduled', 'Chưa xếp ngày'),
+    separator: '–',
+  });
 
 export function TargetAllocationTab({
   classId = '1',
@@ -328,7 +203,10 @@ export function TargetAllocationTab({
   const [allocationData, setAllocationData] = useState(null);
   const [themes, setThemes] = useState([]);
   const [selectedThemeCode, setSelectedThemeCode] = useState(() => {
-    const urlThemeId = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('themeId') : null;
+    const urlThemeId =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('themeId')
+        : null;
     const effectiveThemeId = selectedThemeId || urlThemeId;
     if (effectiveThemeId) {
       const clean = String(effectiveThemeId).trim();
@@ -378,15 +256,21 @@ export function TargetAllocationTab({
           setHolidays(data.holidays);
         } else if (data.classInfo?.schoolYearId || data.classInfo?.school_year_id) {
           const syId = data.classInfo?.schoolYearId || data.classInfo?.school_year_id;
-          academicYearsApi.listHolidays(syId).then((res) => {
-            const hList = Array.isArray(res) ? res : res?.items || res?.holidays || [];
-            setHolidays(hList);
-          }).catch((e) => console.warn('Failed to load holidays:', e));
+          academicYearsApi
+            .listHolidays(syId)
+            .then((res) => {
+              const hList = Array.isArray(res) ? res : res?.items || res?.holidays || [];
+              setHolidays(hList);
+            })
+            .catch((e) => console.warn('Failed to load holidays:', e));
         }
         const fetchedThemes = data.publishedThemes || [];
         setThemes(fetchedThemes);
         if (fetchedThemes.length > 0) {
-          const urlThemeId = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('themeId') : null;
+          const urlThemeId =
+            typeof window !== 'undefined'
+              ? new URLSearchParams(window.location.search).get('themeId')
+              : null;
           const targetThemeId = selectedThemeId || urlThemeId;
 
           let targetTheme = null;
@@ -397,7 +281,7 @@ export function TargetAllocationTab({
                 th.publicId === targetThemeId ||
                 String(th.themeId) === String(targetThemeId) ||
                 th.code === targetThemeId ||
-                String(th.code).padStart(2, '0') === String(targetThemeId).padStart(2, '0')
+                String(th.code).padStart(2, '0') === String(targetThemeId).padStart(2, '0'),
             );
           }
           if (!targetTheme && selectedThemeCode) {
@@ -408,7 +292,11 @@ export function TargetAllocationTab({
           }
 
           setSelectedThemeCode(targetTheme.code);
-          if (onThemeChange && !urlThemeId && (targetTheme.code || targetTheme.id || targetTheme.publicId)) {
+          if (
+            onThemeChange &&
+            !urlThemeId &&
+            (targetTheme.code || targetTheme.id || targetTheme.publicId)
+          ) {
             onThemeChange(targetTheme.code || targetTheme.id || targetTheme.publicId);
           }
           if (targetTheme.startDate) {
@@ -445,7 +333,9 @@ export function TargetAllocationTab({
         setAllGoals(enrichedGoals);
       } catch (err) {
         console.warn('Failed to load target allocation:', err);
-        toast.error(t('planning.cannotLoadTargetAllocation', 'Không thể tải dữ liệu phân bổ mục tiêu'));
+        toast.error(
+          t('planning.cannotLoadTargetAllocation', 'Không thể tải dữ liệu phân bổ mục tiêu'),
+        );
       } finally {
         setIsLoading(false);
       }
@@ -456,7 +346,10 @@ export function TargetAllocationTab({
   // Current active main theme
   const currentTheme = useMemo(() => {
     if (!themes || themes.length === 0) return null;
-    const urlThemeId = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('themeId') : null;
+    const urlThemeId =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('themeId')
+        : null;
     const targetThemeId = selectedThemeId || urlThemeId;
 
     if (selectedThemeCode) {
@@ -470,7 +363,7 @@ export function TargetAllocationTab({
           th.publicId === targetThemeId ||
           String(th.themeId) === String(targetThemeId) ||
           th.code === targetThemeId ||
-          String(th.code).padStart(2, '0') === String(targetThemeId).padStart(2, '0')
+          String(th.code).padStart(2, '0') === String(targetThemeId).padStart(2, '0'),
       );
       if (matchById) return matchById;
     }
@@ -483,24 +376,29 @@ export function TargetAllocationTab({
     currentUser?.role === 'PRINCIPAL' ||
     currentUser?.role === 'VICE_PRINCIPAL' ||
     currentUser?.role?.toLowerCase()?.includes('principal') ||
-    currentUser?.role?.toLowerCase()?.includes('bgh')
+    currentUser?.role?.toLowerCase()?.includes('bgh'),
   );
 
   // Trạng thái của chủ đề hiện tại
-  const currentPlanStatus = currentTheme?.planStatus || (selectedThemeId === planStatus?.themeId ? planStatus?.status : null);
-  const isApproved = currentPlanStatus === 'USED';
-  const isPendingApproval = currentPlanStatus === 'PENDING_APPROVAL' || currentPlanStatus === 'SUBMITTED' || (Boolean(planStatus?.status === 'PENDING_APPROVAL' || planStatus?.status === 'SUBMITTED') && (!selectedThemeId || selectedThemeId === planStatus?.themeId));
+  const currentPlanStatus =
+    currentTheme?.planStatus ||
+    (selectedThemeId === planStatus?.themeId ? planStatus?.status : null);
+  const isApproved = currentPlanStatus === 'APPROVED';
+  const isPendingApproval =
+    currentPlanStatus === 'PENDING_APPROVAL' ||
+    currentPlanStatus === 'SUBMITTED' ||
+    (Boolean(planStatus?.status === 'PENDING_APPROVAL' || planStatus?.status === 'SUBMITTED') &&
+      (!selectedThemeId || selectedThemeId === planStatus?.themeId));
   const isRejected = Boolean(
     currentPlanStatus === 'REJECTED' ||
-    (planStatus?.status === 'REJECTED' && (!selectedThemeId || selectedThemeId === planStatus?.themeId))
+    (planStatus?.status === 'REJECTED' &&
+      (!selectedThemeId || selectedThemeId === planStatus?.themeId)),
   );
   const rejectionReason = currentTheme?.rejectionReason || planStatus?.rejectionReason || '';
 
   // Chỉ khóa nếu chủ đề hiện tại đang chọn ở trạng thái ĐÃ DUYỆT hoặc CHỜ DUYỆT
   const isCurrentThemeReadOnly = Boolean(
-    currentTheme?.isReadOnly ||
-    isApproved ||
-    isPendingApproval
+    currentTheme?.isReadOnly || isApproved || isPendingApproval,
   );
   const effectiveReadOnly = isPrincipal || isCurrentThemeReadOnly;
 
@@ -529,7 +427,9 @@ export function TargetAllocationTab({
     return (
       allocationData?.classInfo?.ageGroupLabel ||
       AGE_MAP[rawAge] ||
-      (allocationData?.classInfo?.name ? `${t('classes.classPrefix', 'Lớp')} ${allocationData.classInfo.name}` : t('classes.thisGrade', 'khối lớp này'))
+      (allocationData?.classInfo?.name
+        ? `${t('classes.classPrefix', 'Lớp')} ${allocationData.classInfo.name}`
+        : t('classes.thisGrade', 'khối lớp này'))
     );
   }, [allocationData?.classInfo, t]);
 
@@ -547,7 +447,7 @@ export function TargetAllocationTab({
           th.publicId === selectedThemeId ||
           String(th.themeId) === String(selectedThemeId) ||
           th.code === selectedThemeId ||
-          String(th.code).padStart(2, '0') === String(selectedThemeId).padStart(2, '0')
+          String(th.code).padStart(2, '0') === String(selectedThemeId).padStart(2, '0'),
       );
       if (match && match.code && match.code !== selectedThemeCode) {
         setSelectedThemeCode(match.code);
@@ -601,13 +501,20 @@ export function TargetAllocationTab({
       if (cleanCode && currentThemeGoalSet.has(cleanCode)) return true;
       return false;
     },
-    [currentThemeGoalSet]
+    [currentThemeGoalSet],
   );
 
   // Status breakdown of contents within a goal for current theme
   const getGoalContentStatus = useCallback(
     (goal) => {
-      if (!goal) return { isSelected: false, isFullySelected: false, isPartiallySelected: false, selectedCount: 0, totalCount: 0 };
+      if (!goal)
+        return {
+          isSelected: false,
+          isFullySelected: false,
+          isPartiallySelected: false,
+          selectedCount: 0,
+          totalCount: 0,
+        };
       const contents = goal.contents || [];
       const totalCount = contents.length;
 
@@ -625,7 +532,7 @@ export function TargetAllocationTab({
       const selectedCount = contents.filter((c) => {
         const cId = String(c.id || c.content_id);
         const cNum = c.content_id ? String(c.content_id) : null;
-        const cPub = (c.public_id || c.publicId) ? String(c.public_id || c.publicId) : null;
+        const cPub = c.public_id || c.publicId ? String(c.public_id || c.publicId) : null;
         return (
           currentThemeContentSet.has(cId) ||
           (cNum && currentThemeContentSet.has(cNum)) ||
@@ -645,7 +552,7 @@ export function TargetAllocationTab({
         totalCount,
       };
     },
-    [checkIsGoalSelected, currentThemeContentSet]
+    [checkIsGoalSelected, currentThemeContentSet],
   );
 
   // Exact count of allocated goals that match active allGoals
@@ -734,14 +641,14 @@ export function TargetAllocationTab({
         }
       }, 350);
     },
-    [classId]
+    [classId],
   );
 
   // Dọn dẹp timer và lưu nốt nếu rời trang hoặc tải lại (F5)
   useEffect(() => {
     const handleBeforeUnload = () => {
       if (pendingSaveRef.current) {
-        planningApi.saveTargetAllocation(classId, pendingSaveRef.current).catch(() => { });
+        planningApi.saveTargetAllocation(classId, pendingSaveRef.current).catch(() => {});
       }
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
@@ -752,7 +659,7 @@ export function TargetAllocationTab({
         clearTimeout(saveTimeoutRef.current);
       }
       if (pendingSaveRef.current) {
-        planningApi.saveTargetAllocation(classId, pendingSaveRef.current).catch(() => { });
+        planningApi.saveTargetAllocation(classId, pendingSaveRef.current).catch(() => {});
       }
     };
   }, [classId]);
@@ -816,7 +723,13 @@ export function TargetAllocationTab({
   // Toggle selection of a single NDGD (EducationalContent)
   const handleToggleContentAllocation = async (goalId, contentId) => {
     if (effectiveReadOnly) {
-      toast.warning(t('planning.themeReadOnlyWarning', 'Chủ đề "{{name}}" đang ở chế độ Chỉ đọc. Bạn có thể chọn các chủ đề ở trạng thái "Bản nháp" để phân bổ!', { name: currentTheme?.name }));
+      toast.warning(
+        t(
+          'planning.themeReadOnlyWarning',
+          'Chủ đề "{{name}}" đang ở chế độ Chỉ đọc. Bạn có thể chọn các chủ đề ở trạng thái "Bản nháp" để phân bổ!',
+          { name: currentTheme?.name },
+        ),
+      );
       return;
     }
     if (!currentTheme) return;
@@ -827,7 +740,7 @@ export function TargetAllocationTab({
         String(c.id || c.content_id) === sCId ||
         (c.content_id && String(c.content_id) === sCId) ||
         (c.public_id && String(c.public_id) === sCId) ||
-        (c.publicId && String(c.publicId) === sCId)
+        (c.publicId && String(c.publicId) === sCId),
     );
 
     // Thu thập tất cả các biến thể ID có thể có của NDGD này (UUID public_id, numeric content_id,...)
@@ -856,7 +769,9 @@ export function TargetAllocationTab({
       });
     });
 
-    const isCurrentlySelected = Array.from(allMatchingIds).some((id) => currentThemeContentSet.has(id));
+    const isCurrentlySelected = Array.from(allMatchingIds).some((id) =>
+      currentThemeContentSet.has(id),
+    );
 
     const newAllocatedContentIds = new Set(currentThemeContentSet);
     if (isCurrentlySelected) {
@@ -868,7 +783,7 @@ export function TargetAllocationTab({
     const checkContentInSet = (c) => {
       const cid = String(c.id || c.content_id);
       const cnum = c.content_id ? String(c.content_id) : null;
-      const cpub = (c.public_id || c.publicId) ? String(c.public_id || c.publicId) : null;
+      const cpub = c.public_id || c.publicId ? String(c.public_id || c.publicId) : null;
       return (
         newAllocatedContentIds.has(cid) ||
         (cnum && newAllocatedContentIds.has(cnum)) ||
@@ -899,7 +814,8 @@ export function TargetAllocationTab({
           selectedContentsCount: selectedForThisGoal.length,
           totalContentsCount: contents.length,
           isFullySelected: selectedForThisGoal.length === contents.length,
-          isPartiallySelected: selectedForThisGoal.length > 0 && selectedForThisGoal.length < contents.length,
+          isPartiallySelected:
+            selectedForThisGoal.length > 0 && selectedForThisGoal.length < contents.length,
         });
       }
     });
@@ -921,14 +837,14 @@ export function TargetAllocationTab({
       prev.map((th) =>
         th.code === currentTheme.code
           ? {
-            ...th,
-            allocatedGoals: newAllocatedGoals,
-            allocatedContentIds: Array.from(newAllocatedContentIds),
-            count: newAllocatedGoals.length,
-            domainCounts: updatedDomainCounts,
-          }
-          : th
-      )
+              ...th,
+              allocatedGoals: newAllocatedGoals,
+              allocatedContentIds: Array.from(newAllocatedContentIds),
+              count: newAllocatedGoals.length,
+              domainCounts: updatedDomainCounts,
+            }
+          : th,
+      ),
     );
 
     setAllGoals((prev) =>
@@ -941,7 +857,7 @@ export function TargetAllocationTab({
           codes.delete(currentTheme.code);
         }
         return { ...g, allocatedThemeCodes: Array.from(codes) };
-      })
+      }),
     );
 
     // Kích hoạt debounce lưu tự động (hiện "Chưa lưu" rồi tự động lưu)
@@ -951,7 +867,13 @@ export function TargetAllocationTab({
   // Toggle selection of all contents of a goal (Master checkbox)
   const handleToggleGoalAllocation = async (goalId) => {
     if (effectiveReadOnly) {
-      toast.warning(t('planning.themeReadOnlyWarning', 'Chủ đề "{{name}}" đang ở chế độ Chỉ đọc. Bạn có thể chọn các chủ đề ở trạng thái "Bản nháp" để phân bổ!', { name: currentTheme?.name }));
+      toast.warning(
+        t(
+          'planning.themeReadOnlyWarning',
+          'Chủ đề "{{name}}" đang ở chế độ Chỉ đọc. Bạn có thể chọn các chủ đề ở trạng thái "Bản nháp" để phân bổ!',
+          { name: currentTheme?.name },
+        ),
+      );
       return;
     }
     if (!currentTheme) return;
@@ -1001,7 +923,7 @@ export function TargetAllocationTab({
     const checkContentInSet = (c) => {
       const cid = String(c.id || c.content_id);
       const cnum = c.content_id ? String(c.content_id) : null;
-      const cpub = (c.public_id || c.publicId) ? String(c.public_id || c.publicId) : null;
+      const cpub = c.public_id || c.publicId ? String(c.public_id || c.publicId) : null;
       return (
         newAllocatedContentIds.has(cid) ||
         (cnum && newAllocatedContentIds.has(cnum)) ||
@@ -1031,7 +953,8 @@ export function TargetAllocationTab({
           selectedContentsCount: selectedForThisGoal.length,
           totalContentsCount: gContents.length,
           isFullySelected: selectedForThisGoal.length === gContents.length,
-          isPartiallySelected: selectedForThisGoal.length > 0 && selectedForThisGoal.length < gContents.length,
+          isPartiallySelected:
+            selectedForThisGoal.length > 0 && selectedForThisGoal.length < gContents.length,
         });
       }
     });
@@ -1053,20 +976,20 @@ export function TargetAllocationTab({
       prev.map((th) =>
         th.code === currentTheme.code
           ? {
-            ...th,
-            allocatedGoals: newAllocatedGoals,
-            allocatedContentIds: Array.from(newAllocatedContentIds),
-            count: newAllocatedGoals.length,
-            domainCounts: updatedDomainCounts,
-          }
-          : th
-      )
+              ...th,
+              allocatedGoals: newAllocatedGoals,
+              allocatedContentIds: Array.from(newAllocatedContentIds),
+              count: newAllocatedGoals.length,
+              domainCounts: updatedDomainCounts,
+            }
+          : th,
+      ),
     );
 
     setAllGoals((prev) =>
       prev.map((g) => {
         const hasSelected = (g.contents || []).some((c) =>
-          newAllocatedContentIds.has(String(c.id || c.content_id))
+          newAllocatedContentIds.has(String(c.id || c.content_id)),
         );
         const codes = new Set(g.allocatedThemeCodes || []);
         if (hasSelected) {
@@ -1075,7 +998,7 @@ export function TargetAllocationTab({
           codes.delete(currentTheme.code);
         }
         return { ...g, allocatedThemeCodes: Array.from(codes) };
-      })
+      }),
     );
 
     // Kích hoạt debounce lưu tự động (hiện "Chưa lưu" rồi tự động lưu)
@@ -1085,7 +1008,13 @@ export function TargetAllocationTab({
   // Helper: Lưu phân bổ mục tiêu & NDGD cho chủ đề hiện tại
   const handleSaveAllocation = async () => {
     if (effectiveReadOnly) {
-      toast.warning(t('planning.themeReadOnlyWarning', 'Chủ đề "{{name}}" đang ở chế độ Chỉ đọc. Bạn có thể chọn các chủ đề ở trạng thái "Bản nháp" để phân bổ!', { name: currentTheme?.name }));
+      toast.warning(
+        t(
+          'planning.themeReadOnlyWarning',
+          'Chủ đề "{{name}}" đang ở chế độ Chỉ đọc. Bạn có thể chọn các chủ đề ở trạng thái "Bản nháp" để phân bổ!',
+          { name: currentTheme?.name },
+        ),
+      );
       return;
     }
     if (!currentTheme) return;
@@ -1106,7 +1035,17 @@ export function TargetAllocationTab({
       });
       setLastSavedTime(new Date());
       setHasChanges(false);
-      toast.success(t('planning.saveAllocationSuccess', 'Đã lưu {{contentCount}} NDGD ({{goalCount}} mục tiêu) cho Chủ đề "{{name}}" thành công!', { contentCount: allocatedContentIds.length, goalCount: allocatedGoalIds.length, name: currentTheme.name }));
+      toast.success(
+        t(
+          'planning.saveAllocationSuccess',
+          'Đã lưu {{contentCount}} NDGD ({{goalCount}} mục tiêu) cho Chủ đề "{{name}}" thành công!',
+          {
+            contentCount: allocatedContentIds.length,
+            goalCount: allocatedGoalIds.length,
+            name: currentTheme.name,
+          },
+        ),
+      );
     } catch (err) {
       console.error('Save target allocation error:', err);
       toast.error(t('planning.saveAllocationError', 'Có lỗi xảy ra khi lưu phân bổ'));
@@ -1121,13 +1060,23 @@ export function TargetAllocationTab({
       setIsExporting(true);
       const targetThemeId = currentTheme?.id || currentTheme?.publicId || currentTheme?.themeId;
       const blob = await planningApi.exportThemeTeachingPlanExcel(classId, targetThemeId);
-      const cleanTheme = (currentTheme?.name || 'Ke_hoach_giao_duc').replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1EA0-\u1EF9]/g, '_');
+      const cleanTheme = (currentTheme?.name || 'Ke_hoach_giao_duc').replace(
+        /[^a-zA-Z0-9_\u00C0-\u024F\u1EA0-\u1EF9]/g,
+        '_',
+      );
       const filename = `Ke_hoach_giao_duc_${cleanTheme}.xlsx`;
       downloadBlob(blob, filename);
-      toast.success(t('planning.exportExcelSuccess', 'Đã xuất kế hoạch giáo dục theo chủ đề & hoạt động ra file Excel.'));
+      toast.success(
+        t(
+          'planning.exportExcelSuccess',
+          'Đã xuất kế hoạch giáo dục theo chủ đề & hoạt động ra file Excel.',
+        ),
+      );
     } catch (err) {
       console.error('Export Excel error:', err);
-      toast.error(t('planning.exportExcelError', 'Không thể xuất file Excel. Vui lòng thử lại sau.'));
+      toast.error(
+        t('planning.exportExcelError', 'Không thể xuất file Excel. Vui lòng thử lại sau.'),
+      );
     } finally {
       setIsExporting(false);
     }
@@ -1186,10 +1135,7 @@ export function TargetAllocationTab({
     [calendarYear, calendarMonth],
   );
 
-  const calendarDaysM2 = useMemo(
-    () => generateMonthDays(month2Year, month2),
-    [month2Year, month2],
-  );
+  const calendarDaysM2 = useMemo(() => generateMonthDays(month2Year, month2), [month2Year, month2]);
 
   // Khung thời gian năm học (để phân biệt ngày trong năm học vs ngoài năm học)
   const academicYearBounds = useMemo(() => {
@@ -1219,14 +1165,23 @@ export function TargetAllocationTab({
 
     // 3. Từ danh sách chủ đề nếu có
     if (Array.isArray(themes) && themes.length > 0) {
-      const allStarts = themes.map((t) => (t.startDate || '').slice(0, 10)).filter(Boolean).sort();
-      const allEnds = themes.map((t) => (t.endDate || '').slice(0, 10)).filter(Boolean).sort();
+      const allStarts = themes
+        .map((t) => (t.startDate || '').slice(0, 10))
+        .filter(Boolean)
+        .sort();
+      const allEnds = themes
+        .map((t) => (t.endDate || '').slice(0, 10))
+        .filter(Boolean)
+        .sort();
       if (allStarts.length > 0 && allEnds.length > 0) {
         const startY = allStarts[0].slice(0, 4);
         const endY = allEnds[allEnds.length - 1].slice(0, 4);
         return {
           start: allStarts[0] < `${startY}-09-01` ? allStarts[0] : `${startY}-09-01`,
-          end: allEnds[allEnds.length - 1] > `${endY}-05-31` ? allEnds[allEnds.length - 1] : `${endY}-05-31`,
+          end:
+            allEnds[allEnds.length - 1] > `${endY}-05-31`
+              ? allEnds[allEnds.length - 1]
+              : `${endY}-05-31`,
         };
       }
     }
@@ -1295,11 +1250,7 @@ export function TargetAllocationTab({
       if (!dateStr || !currentTheme?.subThemes) return null;
       return (
         currentTheme.subThemes.find(
-          (st) =>
-            st.startDate &&
-            st.endDate &&
-            dateStr >= st.startDate &&
-            dateStr <= st.endDate,
+          (st) => st.startDate && st.endDate && dateStr >= st.startDate && dateStr <= st.endDate,
         ) || null
       );
     },
@@ -1322,30 +1273,16 @@ export function TargetAllocationTab({
   );
 
   if (isLoading) {
-    return <PlanningTabLoading message={t('planning.loadingTargetAllocation', 'Đang tải dữ liệu phân bổ mục tiêu...')} />;
+    return (
+      <PlanningTabLoading
+        message={t('planning.loadingTargetAllocation', 'Đang tải dữ liệu phân bổ mục tiêu...')}
+      />
+    );
   }
 
   // Giáo viên không được xem hoặc sử dụng dữ liệu chưa công bố (Thiết kế clean, icon trung tính không màu)
   if (!isCurriculumPublished) {
-    return (
-      <div className="w-full h-[calc(100vh-104px)] lg:h-[calc(100vh-120px)] flex flex-col items-center justify-center p-8 text-center bg-background select-none">
-        <div className="max-w-md flex flex-col items-center space-y-2">
-          <div className="size-12 rounded-full bg-muted/60 border border-border/80 flex items-center justify-center text-muted-foreground mb-2">
-            <HugeiconsIcon icon={AlertCircleIcon} size={22} />
-          </div>
-          <h3 className="text-[16px] font-semibold text-foreground tracking-tight">
-            {t('planning.curriculumNotPublishedTitle', 'Kế hoạch giáo dục chưa được công bố')}
-          </h3>
-          <p className="text-[13px] text-muted-foreground leading-relaxed">
-            {allocationData?.message ||
-              t('planning.curriculumNotPublishedDesc', 'Hiện tại Ban Giám Hiệu chưa ban hành bộ chủ đề và mục tiêu giáo dục áp dụng cho {{grade}}{{year}}. Giáo viên vui lòng liên hệ Ban Giám Hiệu để cập nhật kế hoạch chính thức.', {
-                grade: classGradeText,
-                year: classYearText ? ` (${classYearText})` : '',
-              })}
-          </p>
-        </div>
-      </div>
-    );
+    return <CurriculumUnpublishedState />;
   }
 
   return (
@@ -1383,9 +1320,7 @@ export function TargetAllocationTab({
                 onClick={() => handleSelectTheme(th)}
                 className={cn(
                   'flex items-center gap-3 px-3.5 py-3 cursor-pointer transition-colors select-none text-left',
-                  isSelected
-                    ? 'bg-muted/70 font-semibold'
-                    : 'hover:bg-muted/40 text-foreground',
+                  isSelected ? 'bg-muted/70 font-semibold' : 'hover:bg-muted/40 text-foreground',
                 )}
               >
                 {/* Topic Index square badge - Đồng bộ chuẩn xanh Sorak #1447e6 */}
@@ -1405,28 +1340,44 @@ export function TargetAllocationTab({
                   <span
                     className={cn(
                       'text-[13.5px] truncate',
-                      isSelected ? 'text-foreground font-semibold' : 'text-foreground/85 font-medium',
+                      isSelected
+                        ? 'text-foreground font-semibold'
+                        : 'text-foreground/85 font-medium',
                     )}
                   >
                     {th.name}
                   </span>
                   <div className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground font-normal mt-0.5 min-w-0">
-                    {th.planStatus === 'USED' && (
-                      <span className="inline-flex items-center text-emerald-600 dark:text-emerald-400 shrink-0" title={t('planning.approvedReadOnlyTooltip', 'Đã phê duyệt (Chỉ đọc)')}>
+                    {th.planStatus === 'APPROVED' && (
+                      <span
+                        className="inline-flex items-center text-emerald-600 dark:text-emerald-400 shrink-0"
+                        title={t('planning.approvedReadOnlyTooltip', 'Đã phê duyệt (Chỉ đọc)')}
+                      >
                         <HugeiconsIcon icon={CheckmarkCircle01Icon} size={12} />
                       </span>
                     )}
                     {(th.planStatus === 'SUBMITTED' || th.planStatus === 'PENDING_APPROVAL') && (
-                      <span className="inline-flex items-center text-amber-600 dark:text-amber-400 shrink-0" title={t('planning.pendingApprovalReadOnlyTooltip', 'Đang chờ duyệt (Chỉ đọc)')}>
+                      <span
+                        className="inline-flex items-center text-amber-600 dark:text-amber-400 shrink-0"
+                        title={t(
+                          'planning.pendingApprovalReadOnlyTooltip',
+                          'Đang chờ duyệt (Chỉ đọc)',
+                        )}
+                      >
                         <HugeiconsIcon icon={Clock01Icon} size={12} />
                       </span>
                     )}
                     {th.planStatus === 'REJECTED' && (
-                      <span className="inline-flex items-center text-rose-600 dark:text-rose-400 shrink-0" title={t('planning.requestRevisionTooltip', 'Yêu cầu sửa')}>
+                      <span
+                        className="inline-flex items-center text-rose-600 dark:text-rose-400 shrink-0"
+                        title={t('planning.requestRevisionTooltip', 'Yêu cầu sửa')}
+                      >
                         <HugeiconsIcon icon={Cancel01Icon} size={12} />
                       </span>
                     )}
-                    <span className="truncate">{formatDateRangeDdMm(th.startDate, th.endDate, t)}</span>
+                    <span className="truncate">
+                      {formatDateRangeDdMm(th.startDate, th.endDate, t)}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1449,7 +1400,9 @@ export function TargetAllocationTab({
                   {t('planning.themeListTitle', 'Danh sách chủ đề')}
                 </h2>
                 <p className="text-[11.5px] text-muted-foreground mt-0.5">
-                  {t('planning.themesCountInYear', '{{count}} chủ đề trong năm học', { count: themes.length })}
+                  {t('planning.themesCountInYear', '{{count}} chủ đề trong năm học', {
+                    count: themes.length,
+                  })}
                 </p>
               </div>
               <button
@@ -1500,28 +1453,48 @@ export function TargetAllocationTab({
                         <span
                           className={cn(
                             'text-[13.5px] truncate',
-                            isSelected ? 'text-foreground font-semibold' : 'text-foreground/85 font-medium',
+                            isSelected
+                              ? 'text-foreground font-semibold'
+                              : 'text-foreground/85 font-medium',
                           )}
                         >
                           {th.name}
                         </span>
                         <div className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground font-normal mt-0.5 min-w-0">
-                          {th.planStatus === 'USED' && (
-                            <span className="inline-flex items-center text-emerald-600 dark:text-emerald-400 shrink-0" title={t('planning.approvedReadOnlyTooltip', 'Đã phê duyệt (Chỉ đọc)')}>
+                          {th.planStatus === 'APPROVED' && (
+                            <span
+                              className="inline-flex items-center text-emerald-600 dark:text-emerald-400 shrink-0"
+                              title={t(
+                                'planning.approvedReadOnlyTooltip',
+                                'Đã phê duyệt (Chỉ đọc)',
+                              )}
+                            >
                               <HugeiconsIcon icon={CheckmarkCircle01Icon} size={12} />
                             </span>
                           )}
-                          {(th.planStatus === 'SUBMITTED' || th.planStatus === 'PENDING_APPROVAL') && (
-                            <span className="inline-flex items-center text-amber-600 dark:text-amber-400 shrink-0" title={t('planning.pendingApprovalReadOnlyTooltip', 'Đang chờ duyệt (Chỉ đọc)')}>
+                          {(th.planStatus === 'SUBMITTED' ||
+                            th.planStatus === 'PENDING_APPROVAL') && (
+                            <span
+                              className="inline-flex items-center text-amber-600 dark:text-amber-400 shrink-0"
+                              title={t(
+                                'planning.pendingApprovalReadOnlyTooltip',
+                                'Đang chờ duyệt (Chỉ đọc)',
+                              )}
+                            >
                               <HugeiconsIcon icon={Clock01Icon} size={12} />
                             </span>
                           )}
                           {th.planStatus === 'REJECTED' && (
-                            <span className="inline-flex items-center text-rose-600 dark:text-rose-400 shrink-0" title={t('planning.requestRevisionTooltip', 'Yêu cầu sửa')}>
+                            <span
+                              className="inline-flex items-center text-rose-600 dark:text-rose-400 shrink-0"
+                              title={t('planning.requestRevisionTooltip', 'Yêu cầu sửa')}
+                            >
                               <HugeiconsIcon icon={Cancel01Icon} size={12} />
                             </span>
                           )}
-                          <span className="truncate">{formatDateRangeDdMm(th.startDate, th.endDate, t)}</span>
+                          <span className="truncate">
+                            {formatDateRangeDdMm(th.startDate, th.endDate, t)}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -1545,10 +1518,16 @@ export function TargetAllocationTab({
                   type="button"
                   onClick={() => setShowMobileThemes(true)}
                   className="h-8 px-3 flex items-center gap-1.5 border border-border bg-background hover:bg-muted text-foreground text-[12px] font-medium rounded-none transition-colors shrink-0 cursor-pointer"
-                  title={t('planning.themeListButton', 'Danh sách chủ đề ({{count}})', { count: themes.length })}
+                  title={t('planning.themeListButton', 'Danh sách chủ đề ({{count}})', {
+                    count: themes.length,
+                  })}
                 >
                   <HugeiconsIcon icon={Menu01Icon} size={15} />
-                  <span>{t('planning.themeListButton', 'Danh sách chủ đề ({{count}})', { count: themes.length })}</span>
+                  <span>
+                    {t('planning.themeListButton', 'Danh sách chủ đề ({{count}})', {
+                      count: themes.length,
+                    })}
+                  </span>
                 </button>
               </div>
             )}
@@ -1559,7 +1538,10 @@ export function TargetAllocationTab({
               {t('planning.noThemesTitle', 'Chưa có chủ đề giáo dục nào')}
             </h3>
             <p className="text-[13px] text-muted-foreground mt-1.5 max-w-md leading-relaxed">
-              {t('planning.noThemesDesc', 'Lớp học này chưa có chủ đề giáo dục nào được công bố. Vui lòng chờ Ban Giám Hiệu công bố kế hoạch chủ đề trước khi phân bổ mục tiêu.')}
+              {t(
+                'planning.noThemesDesc',
+                'Lớp học này chưa có chủ đề giáo dục nào được công bố. Vui lòng chờ Ban Giám Hiệu công bố kế hoạch chủ đề trước khi phân bổ mục tiêu.',
+              )}
             </p>
           </div>
         ) : (
@@ -1575,16 +1557,22 @@ export function TargetAllocationTab({
                     type="button"
                     onClick={() => setShowMobileThemes(true)}
                     className="lg:hidden h-8 px-2.5 flex items-center gap-1.5 border border-border bg-background hover:bg-muted text-foreground text-[12px] font-medium rounded-none transition-colors shrink-0 cursor-pointer"
-                    title={t('planning.themeListButton', 'Danh sách chủ đề ({{count}})', { count: themes.length })}
+                    title={t('planning.themeListButton', 'Danh sách chủ đề ({{count}})', {
+                      count: themes.length,
+                    })}
                   >
                     <HugeiconsIcon icon={Menu01Icon} size={15} />
-                    <span className="hidden sm:inline">{t('planning.themeListTitle', 'Chủ đề')}</span>
+                    <span className="hidden sm:inline">
+                      {t('planning.themeListTitle', 'Chủ đề')}
+                    </span>
                     <span>({themes.length})</span>
                   </button>
 
                   <h1
                     className="text-[17px] sm:text-[19px] md:text-[20px] font-semibold text-foreground tracking-tight truncate"
-                    title={currentTheme?.name || t('planning.tabTargetAllocation', 'Phân bổ mục tiêu')}
+                    title={
+                      currentTheme?.name || t('planning.tabTargetAllocation', 'Phân bổ mục tiêu')
+                    }
                   >
                     {currentTheme?.name || t('planning.tabTargetAllocation', 'Phân bổ mục tiêu')}
                   </h1>
@@ -1628,7 +1616,11 @@ export function TargetAllocationTab({
                         ? 'bg-muted text-foreground'
                         : 'bg-background hover:bg-muted text-muted-foreground hover:text-foreground',
                     )}
-                    title={showCalendar ? t('planning.collapseCalendar', 'Thu gọn lịch') : t('planning.openCalendar', 'Mở lịch')}
+                    title={
+                      showCalendar
+                        ? t('planning.collapseCalendar', 'Thu gọn lịch')
+                        : t('planning.openCalendar', 'Mở lịch')
+                    }
                   >
                     <HugeiconsIcon icon={SidebarRightIcon} size={18} />
                   </button>
@@ -1652,15 +1644,25 @@ export function TargetAllocationTab({
                       type="button"
                       onClick={() => setIsFeedbackModalOpen(true)}
                       className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 select-none border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100/80 dark:hover:bg-rose-900/60 transition-colors cursor-pointer shrink-0"
-                      title={t('planning.clickToViewFeedback', 'Nhấn để xem chi tiết ý kiến phản hồi')}
+                      title={t(
+                        'planning.clickToViewFeedback',
+                        'Nhấn để xem chi tiết ý kiến phản hồi',
+                      )}
                     >
-                      <HugeiconsIcon icon={AlertCircleIcon} size={11} className="shrink-0 text-rose-600 dark:text-rose-400" />
+                      <HugeiconsIcon
+                        icon={AlertCircleIcon}
+                        size={11}
+                        className="shrink-0 text-rose-600 dark:text-rose-400"
+                      />
                       <span>{t('planning.requestRevision', 'Yêu cầu sửa')}</span>
                     </button>
                   ) : isPendingApproval ? (
                     <span
                       className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 select-none border shrink-0 text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/50"
-                      title={t('planning.pendingApprovalTooltip', 'Kế hoạch chủ đề đang chờ phê duyệt')}
+                      title={t(
+                        'planning.pendingApprovalTooltip',
+                        'Kế hoạch chủ đề đang chờ phê duyệt',
+                      )}
                     >
                       <HugeiconsIcon
                         icon={Clock01Icon}
@@ -1672,7 +1674,10 @@ export function TargetAllocationTab({
                   ) : isApproved ? (
                     <span
                       className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 select-none border shrink-0 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/50"
-                      title={t('planning.approvedTooltip', 'Kế hoạch chủ đề đã được Ban Giám Hiệu phê duyệt')}
+                      title={t(
+                        'planning.approvedTooltip',
+                        'Kế hoạch chủ đề đã được Ban Giám Hiệu phê duyệt',
+                      )}
                     >
                       <HugeiconsIcon
                         icon={CheckmarkCircle01Icon}
@@ -1685,7 +1690,8 @@ export function TargetAllocationTab({
 
                   {/* Trạng thái lưu tự động */}
                   <span className="text-[11.5px] text-muted-foreground/70 shrink-0 font-sans tracking-tight select-none">
-                    {t('planning.savedAt', 'Đã lưu lúc')} <span className="font-mono text-muted-foreground font-medium">{updatedAt}</span>
+                    {t('planning.savedAt', 'Đã lưu lúc')}{' '}
+                    <span className="font-mono text-muted-foreground font-medium">{updatedAt}</span>
                   </span>
                 </div>
 
@@ -1693,7 +1699,10 @@ export function TargetAllocationTab({
                 <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
                   {/* Đã chọn bao nhiêu nội dung giáo dục */}
                   <span className="whitespace-nowrap">
-                    {t('planning.selectedContentsCount', 'Đã chọn {{selected}} / {{total}} NDGD', { selected: actualSelectedContentCount, total: totalContentsCount })}
+                    {t('planning.selectedContentsCount', 'Đã chọn {{selected}} / {{total}} NDGD', {
+                      selected: actualSelectedContentCount,
+                      total: totalContentsCount,
+                    })}
                   </span>
 
                   {/* Nút Bộ lọc & Sắp xếp mục tiêu (nằm sát bên phải) */}
@@ -1703,7 +1712,7 @@ export function TargetAllocationTab({
                         type="button"
                         className={cn(
                           'h-6 px-2 flex items-center gap-1 border transition-colors cursor-pointer rounded-none text-[11px] select-none',
-                          (selectedDomainFilters.length > 0 || onlySelected || sortBy !== 'CODE_ASC')
+                          selectedDomainFilters.length > 0 || onlySelected || sortBy !== 'CODE_ASC'
                             ? 'border-[#1447e6] text-[#1447e6] bg-[#1447e6]/10 font-semibold'
                             : 'border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground',
                         )}
@@ -1711,7 +1720,9 @@ export function TargetAllocationTab({
                       >
                         <HugeiconsIcon icon={FilterHorizontalIcon} size={12} />
                         <span>{t('common.filter', 'Bộ lọc')}</span>
-                        {(selectedDomainFilters.length > 0 || onlySelected || sortBy !== 'CODE_ASC') && (
+                        {(selectedDomainFilters.length > 0 ||
+                          onlySelected ||
+                          sortBy !== 'CODE_ASC') && (
                           <span className="size-1.5 rounded-full bg-[#1447e6]" />
                         )}
                       </button>
@@ -1734,7 +1745,11 @@ export function TargetAllocationTab({
                       >
                         <span>{t('planning.sortByGoalNumber', 'Theo số thứ tự mục tiêu')}</span>
                         {sortBy === 'CODE_ASC' && (
-                          <HugeiconsIcon icon={CheckmarkSquare02Icon} size={13} className="text-[#1447e6] shrink-0" />
+                          <HugeiconsIcon
+                            icon={CheckmarkSquare02Icon}
+                            size={13}
+                            className="text-[#1447e6] shrink-0"
+                          />
                         )}
                       </DropdownMenuItem>
                       <DropdownMenuItem
@@ -1747,7 +1762,11 @@ export function TargetAllocationTab({
                       >
                         <span>{t('planning.sortByNewest', 'Mục tiêu mới nhất')}</span>
                         {sortBy === 'NEWEST' && (
-                          <HugeiconsIcon icon={CheckmarkSquare02Icon} size={13} className="text-[#1447e6] shrink-0" />
+                          <HugeiconsIcon
+                            icon={CheckmarkSquare02Icon}
+                            size={13}
+                            className="text-[#1447e6] shrink-0"
+                          />
                         )}
                       </DropdownMenuItem>
 
@@ -1774,7 +1793,8 @@ export function TargetAllocationTab({
                         onClick={() => setSelectedDomainFilters([])}
                         className={cn(
                           'flex items-center justify-between h-7.5 px-2 text-[12px] cursor-pointer rounded-none hover:bg-muted/60 select-none',
-                          selectedDomainFilters.length === 0 && 'bg-muted/80 font-semibold text-[#1447e6]',
+                          selectedDomainFilters.length === 0 &&
+                            'bg-muted/80 font-semibold text-[#1447e6]',
                         )}
                       >
                         <div className="flex items-center gap-2">
@@ -1787,20 +1807,32 @@ export function TargetAllocationTab({
                             )}
                           >
                             {selectedDomainFilters.length === 0 && (
-                              <svg className="size-2.5 text-white" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <svg
+                                className="size-2.5 text-white"
+                                viewBox="0 0 14 14"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
                                 <polyline points="2.5 7 5.5 10 11.5 4" />
                               </svg>
                             )}
                           </div>
                           <span>{t('planning.allDomains', 'Tất cả lĩnh vực')}</span>
                         </div>
-                        <span className="font-mono text-[11px] text-muted-foreground">{allGoals.length}</span>
+                        <span className="font-mono text-[11px] text-muted-foreground">
+                          {allGoals.length}
+                        </span>
                       </DropdownMenuItem>
 
                       {/* Các lựa chọn lĩnh vực cụ thể (chọn nhiều cùng lúc) */}
                       {DOMAIN_OPTIONS.filter((d) => d.key !== 'ALL').map((item) => {
                         const domainGoals = allGoals.filter((g) => g.domain === item.key);
-                        const domainSelectedCount = domainGoals.filter((g) => checkIsGoalSelected(g)).length;
+                        const domainSelectedCount = domainGoals.filter((g) =>
+                          checkIsGoalSelected(g),
+                        ).length;
                         const isDomainActive = selectedDomainFilters.includes(item.key);
 
                         return (
@@ -1823,12 +1855,22 @@ export function TargetAllocationTab({
                                 )}
                               >
                                 {isDomainActive && (
-                                  <svg className="size-2.5 text-white" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                  <svg
+                                    className="size-2.5 text-white"
+                                    viewBox="0 0 14 14"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
                                     <polyline points="2.5 7 5.5 10 11.5 4" />
                                   </svg>
                                 )}
                               </div>
-                              <span className="truncate">{t(item.labelKey, item.defaultLabel)}</span>
+                              <span className="truncate">
+                                {t(item.labelKey, item.defaultLabel)}
+                              </span>
                             </div>
                             <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground shrink-0">
                               <span>{`${domainSelectedCount}/${domainGoals.length}`}</span>
@@ -1851,9 +1893,17 @@ export function TargetAllocationTab({
                           !onlySelected && 'bg-muted/80 font-semibold text-[#1447e6]',
                         )}
                       >
-                        <span>{t('planning.allGoalsCount', 'Tất cả mục tiêu ({{count}})', { count: allGoals.length })}</span>
+                        <span>
+                          {t('planning.allGoalsCount', 'Tất cả mục tiêu ({{count}})', {
+                            count: allGoals.length,
+                          })}
+                        </span>
                         {!onlySelected && (
-                          <HugeiconsIcon icon={CheckmarkSquare02Icon} size={13} className="text-[#1447e6] shrink-0" />
+                          <HugeiconsIcon
+                            icon={CheckmarkSquare02Icon}
+                            size={13}
+                            className="text-[#1447e6] shrink-0"
+                          />
                         )}
                       </DropdownMenuItem>
                       <DropdownMenuItem
@@ -1864,14 +1914,24 @@ export function TargetAllocationTab({
                           onlySelected && 'bg-muted/80 font-semibold text-[#1447e6]',
                         )}
                       >
-                        <span>{t('planning.onlySelectedGoalsCount', 'Chỉ xem đã chọn ({{count}})', { count: actualSelectedCount })}</span>
+                        <span>
+                          {t('planning.onlySelectedGoalsCount', 'Chỉ xem đã chọn ({{count}})', {
+                            count: actualSelectedCount,
+                          })}
+                        </span>
                         {onlySelected && (
-                          <HugeiconsIcon icon={CheckmarkSquare02Icon} size={13} className="text-[#1447e6] shrink-0" />
+                          <HugeiconsIcon
+                            icon={CheckmarkSquare02Icon}
+                            size={13}
+                            className="text-[#1447e6] shrink-0"
+                          />
                         )}
                       </DropdownMenuItem>
 
                       {/* Đặt lại bộ lọc */}
-                      {(selectedDomainFilters.length > 0 || onlySelected || sortBy !== 'CODE_ASC') && (
+                      {(selectedDomainFilters.length > 0 ||
+                        onlySelected ||
+                        sortBy !== 'CODE_ASC') && (
                         <>
                           <DropdownMenuSeparator className="my-1 border-t border-border" />
                           <DropdownMenuItem
@@ -1895,209 +1955,259 @@ export function TargetAllocationTab({
 
             {/* Vùng danh sách mục tiêu CUỘN ĐỘC LẬP */}
             <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 md:p-6 space-y-3.5 sm:space-y-4 [scrollbar-width:thin]">
-            {/* Cards Grid: Thiết kế theo đúng chuẩn card của Bộ chủ đề */}
-            <div className={cn(
-              'grid gap-3.5',
-              !showCalendar ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1',
-            )}>
-              {filteredGoals.map((goal) => {
-                const status = getGoalContentStatus(goal);
-                const otherThemes = themes.filter(
-                  (th) =>
-                    th.code !== currentTheme?.code &&
-                    (th.allocatedGoals || []).some((g) => g.id === goal.id),
-                );
+              {/* Cards Grid: Thiết kế theo đúng chuẩn card của Bộ chủ đề */}
+              <div
+                className={cn(
+                  'grid gap-3.5',
+                  !showCalendar ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1',
+                )}
+              >
+                {filteredGoals.map((goal) => {
+                  const status = getGoalContentStatus(goal);
+                  const otherThemes = themes.filter(
+                    (th) =>
+                      th.code !== currentTheme?.code &&
+                      (th.allocatedGoals || []).some((g) => g.id === goal.id),
+                  );
 
-                // Đếm số lượng hoạt động giáo dục của mục tiêu này
-                const goalActivitiesCount = (goal.contents || []).reduce(
-                  (acc, c) => acc + (c.activitiesCount || (c.activities?.length || 0)),
-                  0
-                );
-                const hasGoalActivities = goalActivitiesCount > 0;
+                  // Đếm số lượng hoạt động giáo dục của mục tiêu này
+                  const goalActivitiesCount = (goal.contents || []).reduce(
+                    (acc, c) => acc + (c.activitiesCount || c.activities?.length || 0),
+                    0,
+                  );
+                  const hasGoalActivities = goalActivitiesCount > 0;
 
-                return (
-                  <div
-                    key={goal.id}
-                    onClick={() => !effectiveReadOnly && handleToggleGoalAllocation(goal.id)}
-                    className={cn(
-                      'border bg-card p-4 sm:p-5 rounded-none shadow-2xs space-y-3 transition-colors text-left select-none',
-                      effectiveReadOnly ? 'cursor-default' : 'cursor-pointer',
-                      status.isSelected
-                        ? 'border-[#1447e6]/40 bg-[#1447e6]/[0.015]'
-                        : effectiveReadOnly
-                        ? 'border-border bg-card'
-                        : 'border-border bg-card hover:border-border hover:bg-muted/15',
-                    )}
-                  >
-                    <div className="space-y-2">
-                      {/* Tên mục tiêu lên trên cùng với mã MT */}
-                      <div className="flex items-start gap-2.5">
-                        <span className="px-2 py-0.5 bg-[#1447e6]/10 text-[#1447e6] font-mono font-bold text-[11.5px] border border-[#1447e6]/20 rounded-none shrink-0 mt-0.5">
-                          {formatGoalCode(goal.code)}
-                        </span>
-                        <p
-                          className={cn(
-                            'text-[13.5px] sm:text-[14px] leading-relaxed flex-1',
-                            status.isSelected ? 'text-foreground font-medium' : 'text-foreground/90 font-normal',
-                          )}
-                        >
-                          {cleanDisplayGoalTitle(goal)}
-                        </p>
-                      </div>
-
-                      {/* Tên lĩnh vực xuống dưới */}
-                      <div className="flex items-center gap-2 flex-wrap text-[12px] text-muted-foreground">
-                        <span className="font-medium">
-                          {getDomainFullLabel(goal.domain, t) || goal.domainLabel || goal.domain}
-                        </span>
-                        {otherThemes.length > 0 && (
-                          <span className="text-[11.5px] text-muted-foreground/80 italic font-normal">
-                            {t('planning.alreadyInThemes', '(Đã có ở Chủ đề {{themes}})', { themes: otherThemes.map((t) => t.code).join(', ') })}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Danh sách nội dung giáo dục chi tiết để tick chọn lẻ */}
-                      {showContents && goal.contents && goal.contents.length > 0 && (
-                        <div className="pt-2.5 border-t border-border/60 space-y-2" onClick={(e) => e.stopPropagation()}>
-                          <div className="text-[12px] text-muted-foreground font-medium">
-                            <span>{t('planning.educationalContentCount', 'Nội dung giáo dục ({{selected}}/{{total}}):', { selected: status.selectedCount, total: status.totalCount })}</span>
-                          </div>
-                          <div className="space-y-1.5">
-                            {goal.contents.map((cnt) => {
-                              const cId = String(cnt.id || cnt.content_id);
-                              const cNum = cnt.content_id ? String(cnt.content_id) : null;
-                              const cPub = (cnt.public_id || cnt.publicId) ? String(cnt.public_id || cnt.publicId) : null;
-                              const isCntSelected =
-                                currentThemeContentSet.has(cId) ||
-                                (cNum && currentThemeContentSet.has(cNum)) ||
-                                (cPub && currentThemeContentSet.has(cPub));
-
-                              // Hiển thị đúng số hoạt động giáo dục thực tế thuộc nội dung trong chủ đề này (tester_24+1 Item 8)
-                              const currentThemeId = currentTheme?.id;
-                              const currentThemeDbId = currentTheme?._theme_id ? String(currentTheme._theme_id) : null;
-                              const themeActivitiesCount =
-                                (currentThemeId && typeof cnt.themeActivitiesCount?.[String(currentThemeId)] === 'number')
-                                  ? cnt.themeActivitiesCount[String(currentThemeId)]
-                                  : (currentThemeDbId && typeof cnt.themeActivitiesCount?.[currentThemeDbId] === 'number')
-                                    ? cnt.themeActivitiesCount[currentThemeDbId]
-                                    : (typeof cnt.activitiesCount === 'number' && !cnt.themeActivitiesCount ? cnt.activitiesCount : 0);
-
-                              return (
-                                <div
-                                  key={cId}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (!effectiveReadOnly) {
-                                      handleToggleContentAllocation(goal.id, cId);
-                                    }
-                                  }}
-                                  className={cn(
-                                    'flex items-center justify-between gap-3 p-2.5 sm:p-3 border rounded-none text-[12.5px] select-none transition-colors',
-                                    effectiveReadOnly ? 'cursor-default' : 'cursor-pointer',
-                                    isCntSelected
-                                      ? 'bg-[#1447e6]/[0.04] border-[#1447e6]/35 text-foreground font-medium'
-                                      : effectiveReadOnly
-                                      ? 'bg-card border-border/60 text-muted-foreground'
-                                      : 'bg-card border-border/60 text-muted-foreground hover:bg-muted/30 hover:text-foreground',
-                                  )}
-                                >
-                                  <div className="flex items-start gap-2.5 flex-1 min-w-0">
-                                    {/* Checkbox tự vẽ theo chuẩn SVG: Đảm bảo phản hồi trạng thái 100% chuẩn xác */}
-                                    <div
-                                      role="checkbox"
-                                      aria-checked={Boolean(isCntSelected)}
-                                      className={cn(
-                                        'size-4 rounded-none border flex items-center justify-center shrink-0 mt-0.5 transition-colors',
-                                        effectiveReadOnly && 'opacity-60 cursor-not-allowed',
-                                        isCntSelected
-                                          ? 'bg-[#1447e6] border-[#1447e6] text-white'
-                                          : effectiveReadOnly
-                                          ? 'border-border/80 bg-background'
-                                          : 'border-border/80 bg-background hover:border-[#1447e6]',
-                                      )}
-                                    >
-                                      {isCntSelected && (
-                                        <svg
-                                          className="size-3 text-white pointer-events-none"
-                                          viewBox="0 0 14 14"
-                                          fill="none"
-                                          stroke="currentColor"
-                                          strokeWidth="2.5"
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                        >
-                                          <polyline points="2.5 7 5.5 10 11.5 4" />
-                                        </svg>
-                                      )}
-                                    </div>
-                                    <span className="leading-snug flex-1">{cnt.title}</span>
-                                  </div>
-
-                                  {/* Hiển thị đúng số lượng HĐGD nếu có hoạt động giáo dục thực tế */}
-                                  {themeActivitiesCount > 0 && (
-                                    <span className="text-[11px] font-mono text-muted-foreground/75 px-1 py-0.5 shrink-0">
-                                      {themeActivitiesCount} {t('planning.activityCountSuffixFull', 'HĐGD')}
-                                    </span>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
+                  return (
+                    <div
+                      key={goal.id}
+                      onClick={() => !effectiveReadOnly && handleToggleGoalAllocation(goal.id)}
+                      className={cn(
+                        'border bg-card p-4 sm:p-5 rounded-none shadow-2xs space-y-3 transition-colors text-left select-none',
+                        effectiveReadOnly ? 'cursor-default' : 'cursor-pointer',
+                        status.isSelected
+                          ? 'border-[#1447e6]/40 bg-[#1447e6]/[0.015]'
+                          : effectiveReadOnly
+                            ? 'border-border bg-card'
+                            : 'border-border bg-card hover:border-border hover:bg-muted/15',
                       )}
+                    >
+                      <div className="space-y-2">
+                        {/* Tên mục tiêu lên trên cùng với mã MT */}
+                        <div className="flex items-start gap-2.5">
+                          <span className="px-2 py-0.5 bg-[#1447e6]/10 text-[#1447e6] font-mono font-bold text-[11.5px] border border-[#1447e6]/20 rounded-none shrink-0 mt-0.5">
+                            {formatGoalCode(goal.code)}
+                          </span>
+                          <p
+                            className={cn(
+                              'text-[13.5px] sm:text-[14px] leading-relaxed flex-1',
+                              status.isSelected
+                                ? 'text-foreground font-medium'
+                                : 'text-foreground/90 font-normal',
+                            )}
+                          >
+                            {cleanDisplayGoalTitle(goal)}
+                          </p>
+                        </div>
 
-                      {/* Khi thu gọn nội dung chi tiết */}
-                      {!showContents && goal.contents && goal.contents.length > 0 && (
-                        <div className="pt-0.5 text-[11.5px] text-muted-foreground flex items-center gap-2">
-                          <span>{t('planning.educationalContentsCollapsed', '· {{count}} nội dung giáo dục', { count: goal.contents.length })}</span>
-                          {status.selectedCount > 0 && (
-                            <span className="ml-1 text-foreground font-medium">
-                              {t('planning.selectedCountIndicator', '(Đã chọn {{selected}}/{{total}})', { selected: status.selectedCount, total: status.totalCount })}
+                        {/* Tên lĩnh vực xuống dưới */}
+                        <div className="flex items-center gap-2 flex-wrap text-[12px] text-muted-foreground">
+                          <span className="font-medium">
+                            {getDomainFullLabel(goal.domain, t) || goal.domainLabel || goal.domain}
+                          </span>
+                          {otherThemes.length > 0 && (
+                            <span className="text-[11.5px] text-muted-foreground/80 italic font-normal">
+                              {t('planning.alreadyInThemes', '(Đã có ở Chủ đề {{themes}})', {
+                                themes: otherThemes.map((t) => t.code).join(', '),
+                              })}
                             </span>
                           )}
                         </div>
-                      )}
 
-                      {/* Mục tiêu chưa có nội dung giáo dục thì hiển thị Chưa có NDGD ở bên dưới */}
-                      {(!goal.contents || goal.contents.length === 0) && (
-                        <div className="pt-1 text-[12px] text-muted-foreground/60 italic select-none">
-                          {t('planning.noEducationalContent', 'Chưa có NDGD')}
-                        </div>
-                      )}
+                        {/* Danh sách nội dung giáo dục chi tiết để tick chọn lẻ */}
+                        {showContents && goal.contents && goal.contents.length > 0 && (
+                          <div
+                            className="pt-2.5 border-t border-border/60 space-y-2"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="text-[12px] text-muted-foreground font-medium">
+                              <span>
+                                {t(
+                                  'planning.educationalContentCount',
+                                  'Nội dung giáo dục ({{selected}}/{{total}}):',
+                                  { selected: status.selectedCount, total: status.totalCount },
+                                )}
+                              </span>
+                            </div>
+                            <div className="space-y-1.5">
+                              {goal.contents.map((cnt) => {
+                                const cId = String(cnt.id || cnt.content_id);
+                                const cNum = cnt.content_id ? String(cnt.content_id) : null;
+                                const cPub =
+                                  cnt.public_id || cnt.publicId
+                                    ? String(cnt.public_id || cnt.publicId)
+                                    : null;
+                                const isCntSelected =
+                                  currentThemeContentSet.has(cId) ||
+                                  (cNum && currentThemeContentSet.has(cNum)) ||
+                                  (cPub && currentThemeContentSet.has(cPub));
+
+                                // Hiển thị đúng số hoạt động giáo dục thực tế thuộc nội dung trong chủ đề này (tester_24+1 Item 8)
+                                const currentThemeId = currentTheme?.id;
+                                const currentThemeDbId = currentTheme?._theme_id
+                                  ? String(currentTheme._theme_id)
+                                  : null;
+                                const themeActivitiesCount =
+                                  currentThemeId &&
+                                  typeof cnt.themeActivitiesCount?.[String(currentThemeId)] ===
+                                    'number'
+                                    ? cnt.themeActivitiesCount[String(currentThemeId)]
+                                    : currentThemeDbId &&
+                                        typeof cnt.themeActivitiesCount?.[currentThemeDbId] ===
+                                          'number'
+                                      ? cnt.themeActivitiesCount[currentThemeDbId]
+                                      : typeof cnt.activitiesCount === 'number' &&
+                                          !cnt.themeActivitiesCount
+                                        ? cnt.activitiesCount
+                                        : 0;
+
+                                return (
+                                  <div
+                                    key={cId}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (!effectiveReadOnly) {
+                                        handleToggleContentAllocation(goal.id, cId);
+                                      }
+                                    }}
+                                    className={cn(
+                                      'flex items-center justify-between gap-3 p-2.5 sm:p-3 border rounded-none text-[12.5px] select-none transition-colors',
+                                      effectiveReadOnly ? 'cursor-default' : 'cursor-pointer',
+                                      isCntSelected
+                                        ? 'bg-[#1447e6]/[0.04] border-[#1447e6]/35 text-foreground font-medium'
+                                        : effectiveReadOnly
+                                          ? 'bg-card border-border/60 text-muted-foreground'
+                                          : 'bg-card border-border/60 text-muted-foreground hover:bg-muted/30 hover:text-foreground',
+                                    )}
+                                  >
+                                    <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                                      {/* Checkbox tự vẽ theo chuẩn SVG: Đảm bảo phản hồi trạng thái 100% chuẩn xác */}
+                                      <div
+                                        role="checkbox"
+                                        aria-checked={Boolean(isCntSelected)}
+                                        className={cn(
+                                          'size-4 rounded-none border flex items-center justify-center shrink-0 mt-0.5 transition-colors',
+                                          effectiveReadOnly && 'opacity-60 cursor-not-allowed',
+                                          isCntSelected
+                                            ? 'bg-[#1447e6] border-[#1447e6] text-white'
+                                            : effectiveReadOnly
+                                              ? 'border-border/80 bg-background'
+                                              : 'border-border/80 bg-background hover:border-[#1447e6]',
+                                        )}
+                                      >
+                                        {isCntSelected && (
+                                          <svg
+                                            className="size-3 text-white pointer-events-none"
+                                            viewBox="0 0 14 14"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="2.5"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                          >
+                                            <polyline points="2.5 7 5.5 10 11.5 4" />
+                                          </svg>
+                                        )}
+                                      </div>
+                                      <span className="leading-snug flex-1">{cnt.title}</span>
+                                    </div>
+
+                                    {/* Hiển thị đúng số lượng HĐGD nếu có hoạt động giáo dục thực tế */}
+                                    {themeActivitiesCount > 0 && (
+                                      <span className="text-[11px] font-mono text-muted-foreground/75 px-1 py-0.5 shrink-0">
+                                        {themeActivitiesCount}{' '}
+                                        {t('planning.activityCountSuffixFull', 'HĐGD')}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Khi thu gọn nội dung chi tiết */}
+                        {!showContents && goal.contents && goal.contents.length > 0 && (
+                          <div className="pt-0.5 text-[11.5px] text-muted-foreground flex items-center gap-2">
+                            <span>
+                              {t(
+                                'planning.educationalContentsCollapsed',
+                                '· {{count}} nội dung giáo dục',
+                                { count: goal.contents.length },
+                              )}
+                            </span>
+                            {status.selectedCount > 0 && (
+                              <span className="ml-1 text-foreground font-medium">
+                                {t(
+                                  'planning.selectedCountIndicator',
+                                  '(Đã chọn {{selected}}/{{total}})',
+                                  { selected: status.selectedCount, total: status.totalCount },
+                                )}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Mục tiêu chưa có nội dung giáo dục thì hiển thị Chưa có NDGD ở bên dưới */}
+                        {(!goal.contents || goal.contents.length === 0) && (
+                          <div className="pt-1 text-[12px] text-muted-foreground/60 italic select-none">
+                            {t('planning.noEducationalContent', 'Chưa có NDGD')}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {filteredGoals.length === 0 && (
-              <div className="h-48 flex flex-col items-center justify-center text-center p-6 space-y-1.5 text-muted-foreground bg-card border border-dashed border-border rounded-none">
-                <p className="text-[14px] font-semibold text-foreground">
-                  {t('planning.noGoalsFoundTitle', 'Không tìm thấy mục tiêu nào phù hợp')}
-                </p>
-                <p className="text-[12.5px]">
-                  {onlySelected
-                    ? t('planning.noGoalsSelectedInDomain', 'Chủ đề này chưa có mục tiêu nào được chọn trong lĩnh vực hiện tại.')
-                    : searchQuery
-                      ? t('planning.noGoalsMatchingSearch', 'Không có kết quả nào cho từ khóa "{{query}}".', { query: searchQuery })
-                      : t('planning.tryResetFilterHint', 'Thử chọn bộ lọc "Tất cả" hoặc lĩnh vực phát triển khác.')}
-                </p>
-                {(onlySelected || selectedDomainFilters.length > 0 || searchQuery) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedDomainFilters([]);
-                      setOnlySelected(false);
-                      setSearchQuery('');
-                    }}
-                    className="mt-1 text-[12.5px] text-[#1447e6] hover:underline cursor-pointer font-medium"
-                  >
-                    {t('planning.viewAllGoalsCount', 'Xem tất cả {{count}} mục tiêu', { count: allGoals.length })}
-                  </button>
-                )}
+                  );
+                })}
               </div>
-            )}
+
+              {filteredGoals.length === 0 && (
+                <div className="h-48 flex flex-col items-center justify-center text-center p-6 space-y-1.5 text-muted-foreground bg-card border border-dashed border-border rounded-none">
+                  <p className="text-[14px] font-semibold text-foreground">
+                    {t('planning.noGoalsFoundTitle', 'Không tìm thấy mục tiêu nào phù hợp')}
+                  </p>
+                  <p className="text-[12.5px]">
+                    {onlySelected
+                      ? t(
+                          'planning.noGoalsSelectedInDomain',
+                          'Chủ đề này chưa có mục tiêu nào được chọn trong lĩnh vực hiện tại.',
+                        )
+                      : searchQuery
+                        ? t(
+                            'planning.noGoalsMatchingSearch',
+                            'Không có kết quả nào cho từ khóa "{{query}}".',
+                            { query: searchQuery },
+                          )
+                        : t(
+                            'planning.tryResetFilterHint',
+                            'Thử chọn bộ lọc "Tất cả" hoặc lĩnh vực phát triển khác.',
+                          )}
+                  </p>
+                  {(onlySelected || selectedDomainFilters.length > 0 || searchQuery) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedDomainFilters([]);
+                        setOnlySelected(false);
+                        setSearchQuery('');
+                      }}
+                      className="mt-1 text-[12.5px] text-[#1447e6] hover:underline cursor-pointer font-medium"
+                    >
+                      {t('planning.viewAllGoalsCount', 'Xem tất cả {{count}} mục tiêu', {
+                        count: allGoals.length,
+                      })}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -2130,419 +2240,593 @@ export function TargetAllocationTab({
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            {/* Month Header Toolbar */}
-            <div className="flex items-center justify-between py-1 border-b border-border/70 pb-2">
-              <button
-                type="button"
-                onClick={handlePrevMonth}
-                disabled={isPrevDisabled}
-                className={cn(
-                  'size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors rounded-none',
-                  isPrevDisabled
-                    ? 'opacity-25 cursor-not-allowed hover:bg-transparent text-muted-foreground/40'
-                    : 'cursor-pointer',
-                )}
-                title={isPrevDisabled ? t('planning.firstMonthAcademicYear', 'Đã ở tháng đầu tiên của năm học') : t('planning.prevMonth', 'Lùi 1 tháng')}
-              >
-                <HugeiconsIcon icon={ArrowLeft01Icon} size={15} />
-              </button>
+              {/* Month Header Toolbar */}
+              <div className="flex items-center justify-between py-1 border-b border-border/70 pb-2">
+                <button
+                  type="button"
+                  onClick={handlePrevMonth}
+                  disabled={isPrevDisabled}
+                  className={cn(
+                    'size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors rounded-none',
+                    isPrevDisabled
+                      ? 'opacity-25 cursor-not-allowed hover:bg-transparent text-muted-foreground/40'
+                      : 'cursor-pointer',
+                  )}
+                  title={
+                    isPrevDisabled
+                      ? t('planning.firstMonthAcademicYear', 'Đã ở tháng đầu tiên của năm học')
+                      : t('planning.prevMonth', 'Lùi 1 tháng')
+                  }
+                >
+                  <HugeiconsIcon icon={ArrowLeft01Icon} size={15} />
+                </button>
 
-              <span className="text-[13px] font-semibold text-foreground tracking-tight tabular-nums select-none">
-                {t('planning.monthLabel', 'Tháng {{month}}/{{year}}', { month: calendarMonth + 1, year: calendarYear })} – {t('planning.monthLabel', 'Tháng {{month}}/{{year}}', { month: month2 + 1, year: month2Year })}
-              </span>
+                <span className="text-[13px] font-semibold text-foreground tracking-tight tabular-nums select-none">
+                  {t('planning.monthLabel', 'Tháng {{month}}/{{year}}', {
+                    month: calendarMonth + 1,
+                    year: calendarYear,
+                  })}{' '}
+                  –{' '}
+                  {t('planning.monthLabel', 'Tháng {{month}}/{{year}}', {
+                    month: month2 + 1,
+                    year: month2Year,
+                  })}
+                </span>
 
-              <button
-                type="button"
-                onClick={handleNextMonth}
-                disabled={isNextDisabled}
-                className={cn(
-                  'size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors rounded-none',
-                  isNextDisabled
-                    ? 'opacity-25 cursor-not-allowed hover:bg-transparent text-muted-foreground/40'
-                    : 'cursor-pointer',
-                )}
-                title={isNextDisabled ? t('planning.lastMonthAcademicYear', 'Đã ở tháng cuối cùng của năm học') : t('planning.nextMonth', 'Tiến 1 tháng')}
-              >
-                <HugeiconsIcon icon={ArrowRight01Icon} size={15} />
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={handleNextMonth}
+                  disabled={isNextDisabled}
+                  className={cn(
+                    'size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors rounded-none',
+                    isNextDisabled
+                      ? 'opacity-25 cursor-not-allowed hover:bg-transparent text-muted-foreground/40'
+                      : 'cursor-pointer',
+                  )}
+                  title={
+                    isNextDisabled
+                      ? t('planning.lastMonthAcademicYear', 'Đã ở tháng cuối cùng của năm học')
+                      : t('planning.nextMonth', 'Tiến 1 tháng')
+                  }
+                >
+                  <HugeiconsIcon icon={ArrowRight01Icon} size={15} />
+                </button>
+              </div>
 
-            {/* 2 Tháng Lịch Liên Tiếp */}
-            <div className="space-y-4 pt-0.5">
-              {[
-                { key: 'm1', year: calendarYear, month: calendarMonth, days: calendarDaysM1, isFirst: true },
-                { key: 'm2', year: month2Year, month: month2, days: calendarDaysM2, isFirst: false },
-              ].map((mObj) => (
-                <div key={mObj.key} className={cn('flex flex-col gap-1.5', !mObj.isFirst && 'pt-3.5 border-t border-border/70')}>
-                  <div className="flex items-center justify-between px-0.5">
-                    <span className="text-[13px] font-bold text-foreground tracking-tight">
-                      {t('planning.monthLabel', 'Tháng {{month}}/{{year}}', { month: mObj.month + 1, year: mObj.year })}
-                    </span>
-                  </div>
+              {/* 2 Tháng Lịch Liên Tiếp */}
+              <div className="space-y-4 pt-0.5">
+                {[
+                  {
+                    key: 'm1',
+                    year: calendarYear,
+                    month: calendarMonth,
+                    days: calendarDaysM1,
+                    isFirst: true,
+                  },
+                  {
+                    key: 'm2',
+                    year: month2Year,
+                    month: month2,
+                    days: calendarDaysM2,
+                    isFirst: false,
+                  },
+                ].map((mObj) => (
+                  <div
+                    key={mObj.key}
+                    className={cn(
+                      'flex flex-col gap-1.5',
+                      !mObj.isFirst && 'pt-3.5 border-t border-border/70',
+                    )}
+                  >
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-[13px] font-bold text-foreground tracking-tight">
+                        {t('planning.monthLabel', 'Tháng {{month}}/{{year}}', {
+                          month: mObj.month + 1,
+                          year: mObj.year,
+                        })}
+                      </span>
+                    </div>
 
-                  {/* Weekday headers: T2, T3, T4, T5, T6, T7, CN */}
-                  <div className="grid grid-cols-7 text-center text-[11px] font-medium text-muted-foreground/80 py-1">
-                    {WEEKDAYS.map((wd) => (
-                      <div key={wd}>{t(`days.${wd}.short`, wd)}</div>
-                    ))}
-                  </div>
+                    {/* Weekday headers: T2, T3, T4, T5, T6, T7, CN */}
+                    <div className="grid grid-cols-7 text-center text-[11px] font-medium text-muted-foreground/80 py-1">
+                      {WEEKDAYS.map((wd) => (
+                        <div key={wd}>{t(`days.${wd}.short`, wd)}</div>
+                      ))}
+                    </div>
 
-                  {/* Dates Grid */}
-                  <div className="grid grid-cols-7 gap-y-1 text-center text-[12px]">
-                    {mObj.days.map((d, i) => {
-                      if (!d.isCurrentMonth) {
-                        return (
-                          <div
-                            key={i}
-                            className="h-8 flex items-center justify-center select-none opacity-20 pointer-events-none text-muted-foreground/30 text-[12px] font-light rounded-none"
-                          >
-                            {d.day}
-                          </div>
+                    {/* Dates Grid */}
+                    <div className="grid grid-cols-7 gap-y-1 text-center text-[12px]">
+                      {mObj.days.map((d, i) => {
+                        if (!d.isCurrentMonth) {
+                          return (
+                            <div
+                              key={i}
+                              className="h-8 flex items-center justify-center select-none opacity-20 pointer-events-none text-muted-foreground/30 text-[12px] font-light rounded-none"
+                            >
+                              {d.day}
+                            </div>
+                          );
+                        }
+
+                        const col = i % 7;
+                        const normStart = (currentTheme?.startDate || '').slice(0, 10);
+                        const normEnd = (currentTheme?.endDate || '').slice(0, 10);
+                        const isSelectedDate = Boolean(
+                          normStart && normEnd && d.dateStr >= normStart && d.dateStr <= normEnd,
                         );
-                      }
 
-                      const col = i % 7;
-                      const normStart = (currentTheme?.startDate || '').slice(0, 10);
-                      const normEnd = (currentTheme?.endDate || '').slice(0, 10);
-                      const isSelectedDate = Boolean(
-                        normStart && normEnd && d.dateStr >= normStart && d.dateStr <= normEnd,
-                      );
+                        const otherTheme = !isSelectedDate ? getThemeForDate(d.dateStr) : null;
+                        const isInOtherTheme = Boolean(otherTheme);
 
-                      const otherTheme = !isSelectedDate ? getThemeForDate(d.dateStr) : null;
-                      const isInOtherTheme = Boolean(otherTheme);
+                        const isOutsideAcademicYear = Boolean(
+                          academicYearBounds.start &&
+                          academicYearBounds.end &&
+                          !isSelectedDate &&
+                          !isInOtherTheme &&
+                          (d.dateStr < academicYearBounds.start ||
+                            d.dateStr > academicYearBounds.end),
+                        );
 
-                      const isOutsideAcademicYear = Boolean(
-                        academicYearBounds.start &&
-                        academicYearBounds.end &&
-                        !isSelectedDate &&
-                        !isInOtherTheme &&
-                        (d.dateStr < academicYearBounds.start || d.dateStr > academicYearBounds.end),
-                      );
+                        const isUnassignedInAcademicYear = Boolean(
+                          !isOutsideAcademicYear && !isSelectedDate && !isInOtherTheme,
+                        );
 
-                      const isUnassignedInAcademicYear = Boolean(
-                        !isOutsideAcademicYear && !isSelectedDate && !isInOtherTheme,
-                      );
+                        // Thông tin ngày nghỉ lễ / Tết / Sự kiện
+                        const matchedHoliday = getHolidayForDate(d.dateStr);
+                        const isHolidayDay = Boolean(
+                          matchedHoliday &&
+                          !matchedHoliday.isTeachingAllowed &&
+                          matchedHoliday.is_teaching_allowed !== true,
+                        );
+                        const isSchoolEventDay = Boolean(
+                          matchedHoliday &&
+                          (matchedHoliday.isTeachingAllowed ||
+                            matchedHoliday.is_teaching_allowed === true),
+                        );
 
-                      // Thông tin ngày nghỉ lễ / Tết / Sự kiện
-                      const matchedHoliday = getHolidayForDate(d.dateStr);
-                      const isHolidayDay = Boolean(matchedHoliday && !matchedHoliday.isTeachingAllowed && matchedHoliday.is_teaching_allowed !== true);
-                      const isSchoolEventDay = Boolean(matchedHoliday && (matchedHoliday.isTeachingAllowed || matchedHoliday.is_teaching_allowed === true));
+                        const prevObj = col > 0 ? mObj.days[i - 1] : null;
+                        const nextObj = col < 6 ? mObj.days[i + 1] : null;
+                        const prevDate = prevObj?.isCurrentMonth ? prevObj.dateStr : null;
+                        const nextDate = nextObj?.isCurrentMonth ? nextObj.dateStr : null;
 
-                      const prevObj = col > 0 ? mObj.days[i - 1] : null;
-                      const nextObj = col < 6 ? mObj.days[i + 1] : null;
-                      const prevDate = prevObj?.isCurrentMonth ? prevObj.dateStr : null;
-                      const nextDate = nextObj?.isCurrentMonth ? nextObj.dateStr : null;
-
-                      // Holiday connectivity
-                      const prevHoliday = prevDate ? getHolidayForDate(prevDate) : null;
-                      const nextHoliday = nextDate ? getHolidayForDate(nextDate) : null;
-                      const prevSameHoliday = Boolean(
-                        isHolidayDay &&
+                        // Holiday connectivity
+                        const prevHoliday = prevDate ? getHolidayForDate(prevDate) : null;
+                        const nextHoliday = nextDate ? getHolidayForDate(nextDate) : null;
+                        const prevSameHoliday = Boolean(
+                          isHolidayDay &&
                           prevHoliday &&
                           !prevHoliday.isTeachingAllowed &&
                           prevHoliday.is_teaching_allowed !== true &&
-                          (prevHoliday.id === matchedHoliday?.id || prevHoliday.name === matchedHoliday?.name),
-                      );
-                      const nextSameHoliday = Boolean(
-                        isHolidayDay &&
+                          (prevHoliday.id === matchedHoliday?.id ||
+                            prevHoliday.name === matchedHoliday?.name),
+                        );
+                        const nextSameHoliday = Boolean(
+                          isHolidayDay &&
                           nextHoliday &&
                           !nextHoliday.isTeachingAllowed &&
                           nextHoliday.is_teaching_allowed !== true &&
-                          (nextHoliday.id === matchedHoliday?.id || nextHoliday.name === matchedHoliday?.name),
-                      );
+                          (nextHoliday.id === matchedHoliday?.id ||
+                            nextHoliday.name === matchedHoliday?.name),
+                        );
 
-                      const prevTheme = prevDate ? getThemeForDate(prevDate) : null;
-                      const nextTheme = nextDate ? getThemeForDate(nextDate) : null;
-                      const prevSameOtherTheme = Boolean(
-                        isInOtherTheme && prevTheme && (prevTheme.id === otherTheme?.id || prevTheme.code === otherTheme?.code),
-                      );
-                      const nextSameOtherTheme = Boolean(
-                        isInOtherTheme && nextTheme && (nextTheme.id === otherTheme?.id || nextTheme.code === otherTheme?.code),
-                      );
+                        const prevTheme = prevDate ? getThemeForDate(prevDate) : null;
+                        const nextTheme = nextDate ? getThemeForDate(nextDate) : null;
+                        const prevSameOtherTheme = Boolean(
+                          isInOtherTheme &&
+                          prevTheme &&
+                          (prevTheme.id === otherTheme?.id || prevTheme.code === otherTheme?.code),
+                        );
+                        const nextSameOtherTheme = Boolean(
+                          isInOtherTheme &&
+                          nextTheme &&
+                          (nextTheme.id === otherTheme?.id || nextTheme.code === otherTheme?.code),
+                        );
 
-                      const matchedSubTheme = isSelectedDate ? getSubThemeForDate(d.dateStr) : null;
-                      const matchedSubIdx = matchedSubTheme
-                        ? (currentTheme?.subThemes || []).findIndex((st) => st.id === matchedSubTheme.id)
-                        : -1;
-                      const isSubThemeStart = Boolean(matchedSubTheme && d.dateStr === matchedSubTheme.startDate);
+                        const matchedSubTheme = isSelectedDate
+                          ? getSubThemeForDate(d.dateStr)
+                          : null;
+                        const matchedSubIdx = matchedSubTheme
+                          ? (currentTheme?.subThemes || []).findIndex(
+                              (st) => st.id === matchedSubTheme.id,
+                            )
+                          : -1;
+                        const isSubThemeStart = Boolean(
+                          matchedSubTheme && d.dateStr === matchedSubTheme.startDate,
+                        );
 
-                      const isAssignedSubTheme = Boolean(isSelectedDate && matchedSubTheme);
-                      const isUnassignedInTheme = Boolean(isSelectedDate && !matchedSubTheme);
+                        const isAssignedSubTheme = Boolean(isSelectedDate && matchedSubTheme);
+                        const isUnassignedInTheme = Boolean(isSelectedDate && !matchedSubTheme);
 
-                      const prevSubTheme = prevDate && normStart && normEnd && prevDate >= normStart && prevDate <= normEnd
-                        ? getSubThemeForDate(prevDate)
-                        : null;
-                      const nextSubTheme = nextDate && normStart && normEnd && nextDate >= normStart && nextDate <= normEnd
-                        ? getSubThemeForDate(nextDate)
-                        : null;
+                        const prevSubTheme =
+                          prevDate &&
+                          normStart &&
+                          normEnd &&
+                          prevDate >= normStart &&
+                          prevDate <= normEnd
+                            ? getSubThemeForDate(prevDate)
+                            : null;
+                        const nextSubTheme =
+                          nextDate &&
+                          normStart &&
+                          normEnd &&
+                          nextDate >= normStart &&
+                          nextDate <= normEnd
+                            ? getSubThemeForDate(nextDate)
+                            : null;
 
-                      const prevInAssigned = Boolean(col > 0 && isAssignedSubTheme && prevSubTheme);
-                      const nextInAssigned = Boolean(col < 6 && isAssignedSubTheme && nextSubTheme);
+                        const prevInAssigned = Boolean(
+                          col > 0 && isAssignedSubTheme && prevSubTheme,
+                        );
+                        const nextInAssigned = Boolean(
+                          col < 6 && isAssignedSubTheme && nextSubTheme,
+                        );
 
-                      const prevInUnassigned = Boolean(
-                        col > 0 && isUnassignedInTheme && prevDate && normStart && normEnd && prevDate >= normStart && prevDate <= normEnd && !prevSubTheme,
-                      );
-                      const nextInUnassigned = Boolean(
-                        col < 6 && isUnassignedInTheme && nextDate && normStart && normEnd && nextDate >= normStart && nextDate <= normEnd && !nextSubTheme,
-                      );
+                        const prevInUnassigned = Boolean(
+                          col > 0 &&
+                          isUnassignedInTheme &&
+                          prevDate &&
+                          normStart &&
+                          normEnd &&
+                          prevDate >= normStart &&
+                          prevDate <= normEnd &&
+                          !prevSubTheme,
+                        );
+                        const nextInUnassigned = Boolean(
+                          col < 6 &&
+                          isUnassignedInTheme &&
+                          nextDate &&
+                          normStart &&
+                          normEnd &&
+                          nextDate >= normStart &&
+                          nextDate <= normEnd &&
+                          !nextSubTheme,
+                        );
 
-                      return (
-                        <div
-                          key={i}
-                          className={cn(
-                            'h-8 flex items-center justify-center relative select-none transition-all rounded-none',
-                            isSelectedDate
-                              ? 'cursor-pointer group/day'
-                              : isHolidayDay
-                                ? 'cursor-default opacity-100'
-                                : isInOtherTheme
-                                  ? 'cursor-default opacity-90'
-                                  : isOutsideAcademicYear
-                                    ? 'opacity-20 pointer-events-none select-none bg-transparent cursor-not-allowed'
-                                    : 'cursor-default opacity-75',
-                          )}
-                          title={
-                            isOutsideAcademicYear
-                              ? t('planning.dateOutsideAcademicYear', 'Ngày {{date}} · Ngoài khung năm học', { date: formatDateVn(d.dateStr) })
-                              : isHolidayDay
-                                ? `Ngày ${formatDateVn(d.dateStr)} · ${matchedHoliday.name} (Nghỉ lễ)`
-                                : isSchoolEventDay
-                                  ? `Ngày ${formatDateVn(d.dateStr)} · ${matchedHoliday.name} (Sự kiện)`
-                                  : isUnassignedInAcademicYear
-                                    ? t('planning.dateUnassignedAcademicYear', 'Ngày {{date}} · Trong năm học (Chưa xếp chủ đề)', { date: formatDateVn(d.dateStr) })
-                                    : isAssignedSubTheme
-                                      ? t('planning.dateAssignedSubTheme', 'Ngày {{date}} · Chủ đề: {{theme}} · Nhánh: {{subTheme}}', { date: formatDateVn(d.dateStr), theme: currentTheme?.name, subTheme: matchedSubTheme?.name })
-                                      : isUnassignedInTheme
-                                        ? t('planning.dateUnassignedInTheme', 'Ngày {{date}} · Chủ đề: {{theme}} (Chưa xếp nhánh)', { date: formatDateVn(d.dateStr), theme: currentTheme?.name })
-                                        : isInOtherTheme
-                                          ? t('planning.dateInOtherTheme', 'Ngày {{date}} · Chủ đề: {{theme}} (Khác chủ đề)', { date: formatDateVn(d.dateStr), theme: otherTheme?.name })
-                                          : `${t('common.date', 'Ngày')} ${formatDateVn(d.dateStr)}`
-                          }
-                        >
-                          {/* Nền ngày nghỉ lễ: Dải màu vàng nhạt tinh tế, đồng nhất và phẳng như các dải chủ đề */}
-                          {isHolidayDay && !isSelectedDate && (
-                            <div
-                              className={cn(
-                                'absolute inset-y-0.5 bg-amber-100/75 dark:bg-amber-950/40 transition-colors rounded-none',
-                                prevSameHoliday ? 'left-0' : 'left-0.5',
-                                nextSameHoliday ? 'right-0' : 'right-0.5',
-                              )}
-                            />
-                          )}
-
-                          {/* Ngày trong năm học nhưng chưa có chủ đề (không phải ngày nghỉ): Viền nét đứt nhẹ */}
-                          {isUnassignedInAcademicYear && !isHolidayDay && (
-                            <div className="absolute inset-0.5 border border-dashed border-border/80 bg-muted/15 pointer-events-none rounded-none" />
-                          )}
-
-                          {/* Ngày trong chủ đề ĐÃ CÓ NHÁNH - Xanh Sorak #1447e6 */}
-                          {isAssignedSubTheme && (
-                            <div
-                              className={cn(
-                                'absolute inset-y-0.5 bg-[#1447e6] rounded-none',
-                                prevInAssigned ? 'left-0' : 'left-0.5',
-                                nextInAssigned ? 'right-0' : 'right-0.5',
-                              )}
-                            />
-                          )}
-
-                          {/* Cảnh báo ngày trong chủ đề đang chọn trùng với ngày nghỉ lễ */}
-                          {isHolidayDay && isSelectedDate && (
-                            <div
-                              className={cn(
-                                'absolute inset-y-0.5 border-y border-amber-400 z-15 pointer-events-none rounded-none',
-                                prevSameHoliday ? 'left-0' : 'left-0.5 border-l',
-                                nextSameHoliday ? 'right-0' : 'right-0.5 border-r',
-                              )}
-                              style={{
-                                background:
-                                  'repeating-linear-gradient(45deg, rgba(245, 158, 11, 0.4), rgba(245, 158, 11, 0.4) 3px, rgba(20, 71, 230, 0.75) 3px, rgba(20, 71, 230, 0.75) 7px)',
-                              }}
-                            />
-                          )}
-
-                          {/* Ngày trong chủ đề CHƯA XẾP NHÁNH (Dải sọc chéo #1447e6 mờ) */}
-                          {isUnassignedInTheme && !isHolidayDay && (
-                            <div
-                              className={cn(
-                                'absolute inset-y-0.5 border-y border-[#1447e6]/35 z-10 pointer-events-none rounded-none',
-                                prevInUnassigned ? 'left-0' : 'left-0.5 border-l',
-                                nextInUnassigned ? 'right-0' : 'right-0.5 border-r',
-                              )}
-                              style={{
-                                background:
-                                  'repeating-linear-gradient(45deg, rgba(20, 71, 230, 0.08), rgba(20, 71, 230, 0.08) 5px, rgba(20, 71, 230, 0.20) 5px, rgba(20, 71, 230, 0.20) 10px)',
-                              }}
-                            />
-                          )}
-
-                          {/* Chủ đề khác - Dải màu xám nhạt nhẹ nhàng */}
-                          {isInOtherTheme && !isHolidayDay && (
-                            <div
-                              className={cn(
-                                'absolute inset-y-0.5 bg-slate-100/90 dark:bg-slate-800/40 transition-colors rounded-none',
-                                prevSameOtherTheme ? 'left-0' : 'left-0.5',
-                                nextSameOtherTheme ? 'right-0' : 'right-0.5',
-                              )}
-                            />
-                          )}
-
-                          {/* Badge mốc bắt đầu của chủ đề nhánh (N1, N2, ...) */}
-                          {isSubThemeStart && matchedSubIdx !== -1 && (
-                            <span
-                              className="absolute top-0.5 left-0.5 z-20 text-[8px] font-mono font-bold leading-none px-1 py-0.2 shadow-xs bg-slate-900 text-white rounded-none"
-                              title={t('planning.startSubThemeBadge', 'Bắt đầu Nhánh {{index}}: {{name}}', { index: matchedSubIdx + 1, name: matchedSubTheme.name })}
-                            >
-                              N{matchedSubIdx + 1}
-                            </span>
-                          )}
-
-                          {/* Số ngày */}
-                          <span
+                        return (
+                          <div
+                            key={i}
                             className={cn(
-                              'relative z-20 w-full h-full flex items-center justify-center text-[12px] transition-colors rounded-none',
-                              isAssignedSubTheme && 'text-white font-semibold',
-                              isUnassignedInTheme && !isHolidayDay && 'text-[#1447e6] font-bold',
-                              isHolidayDay && !isSelectedDate && 'text-amber-800 dark:text-amber-200 font-semibold',
-                              isInOtherTheme && !isHolidayDay && 'text-muted-foreground/90 dark:text-muted-foreground font-normal',
-                              isUnassignedInAcademicYear && !isHolidayDay && 'text-foreground/80 font-normal',
-                              isOutsideAcademicYear && !isSelectedDate && !isInOtherTheme && 'text-muted-foreground/30 font-light',
-                              !isSelectedDate && !isInOtherTheme && !isUnassignedInAcademicYear && !isOutsideAcademicYear && !isHolidayDay && 'text-foreground/75',
+                              'h-8 flex items-center justify-center relative select-none transition-all rounded-none',
+                              isSelectedDate
+                                ? 'cursor-pointer group/day'
+                                : isHolidayDay
+                                  ? 'cursor-default opacity-100'
+                                  : isInOtherTheme
+                                    ? 'cursor-default opacity-90'
+                                    : isOutsideAcademicYear
+                                      ? 'opacity-20 pointer-events-none select-none bg-transparent cursor-not-allowed'
+                                      : 'cursor-default opacity-75',
                             )}
+                            title={
+                              isOutsideAcademicYear
+                                ? t(
+                                    'planning.dateOutsideAcademicYear',
+                                    'Ngày {{date}} · Ngoài khung năm học',
+                                    { date: formatDateVn(d.dateStr) },
+                                  )
+                                : isHolidayDay
+                                  ? t('planning.dateHolidayTooltip', {
+                                      date: formatDateVn(d.dateStr),
+                                      name: matchedHoliday.name,
+                                      defaultValue: `Ngày ${formatDateVn(d.dateStr)} · ${matchedHoliday.name} (Nghỉ lễ)`,
+                                    })
+                                  : isSchoolEventDay
+                                    ? t('planning.dateSchoolEventTooltip', {
+                                        date: formatDateVn(d.dateStr),
+                                        name: matchedHoliday.name,
+                                        defaultValue: `Ngày ${formatDateVn(d.dateStr)} · ${matchedHoliday.name} (Sự kiện)`,
+                                      })
+                                    : isUnassignedInAcademicYear
+                                      ? t(
+                                          'planning.dateUnassignedAcademicYear',
+                                          'Ngày {{date}} · Trong năm học (Chưa xếp chủ đề)',
+                                          { date: formatDateVn(d.dateStr) },
+                                        )
+                                      : isAssignedSubTheme
+                                        ? t(
+                                            'planning.dateAssignedSubTheme',
+                                            'Ngày {{date}} · Chủ đề: {{theme}} · Nhánh: {{subTheme}}',
+                                            {
+                                              date: formatDateVn(d.dateStr),
+                                              theme: currentTheme?.name,
+                                              subTheme: matchedSubTheme?.name,
+                                            },
+                                          )
+                                        : isUnassignedInTheme
+                                          ? t(
+                                              'planning.dateUnassignedInTheme',
+                                              'Ngày {{date}} · Chủ đề: {{theme}} (Chưa xếp nhánh)',
+                                              {
+                                                date: formatDateVn(d.dateStr),
+                                                theme: currentTheme?.name,
+                                              },
+                                            )
+                                          : isInOtherTheme
+                                            ? t(
+                                                'planning.dateInOtherTheme',
+                                                'Ngày {{date}} · Chủ đề: {{theme}} (Khác chủ đề)',
+                                                {
+                                                  date: formatDateVn(d.dateStr),
+                                                  theme: otherTheme?.name,
+                                                },
+                                              )
+                                            : `${t('common.date', 'Ngày')} ${formatDateVn(d.dateStr)}`
+                            }
                           >
-                            {d.day}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
+                            {/* Nền ngày nghỉ lễ: Dải màu vàng nhạt tinh tế, đồng nhất và phẳng như các dải chủ đề */}
+                            {isHolidayDay && !isSelectedDate && (
+                              <div
+                                className={cn(
+                                  'absolute inset-y-0.5 bg-amber-100/75 dark:bg-amber-950/40 transition-colors rounded-none',
+                                  prevSameHoliday ? 'left-0' : 'left-0.5',
+                                  nextSameHoliday ? 'right-0' : 'right-0.5',
+                                )}
+                              />
+                            )}
 
-            {/* =========================================================================
+                            {/* Ngày trong năm học nhưng chưa có chủ đề (không phải ngày nghỉ): Viền nét đứt nhẹ */}
+                            {isUnassignedInAcademicYear && !isHolidayDay && (
+                              <div className="absolute inset-0.5 border border-dashed border-border/80 bg-muted/15 pointer-events-none rounded-none" />
+                            )}
+
+                            {/* Ngày trong chủ đề ĐÃ CÓ NHÁNH - Xanh Sorak #1447e6 */}
+                            {isAssignedSubTheme && (
+                              <div
+                                className={cn(
+                                  'absolute inset-y-0.5 bg-[#1447e6] rounded-none',
+                                  prevInAssigned ? 'left-0' : 'left-0.5',
+                                  nextInAssigned ? 'right-0' : 'right-0.5',
+                                )}
+                              />
+                            )}
+
+                            {/* Cảnh báo ngày trong chủ đề đang chọn trùng với ngày nghỉ lễ */}
+                            {isHolidayDay && isSelectedDate && (
+                              <div
+                                className={cn(
+                                  'absolute inset-y-0.5 border-y border-amber-400 z-15 pointer-events-none rounded-none',
+                                  prevSameHoliday ? 'left-0' : 'left-0.5 border-l',
+                                  nextSameHoliday ? 'right-0' : 'right-0.5 border-r',
+                                )}
+                                style={{
+                                  background:
+                                    'repeating-linear-gradient(45deg, rgba(245, 158, 11, 0.4), rgba(245, 158, 11, 0.4) 3px, rgba(20, 71, 230, 0.75) 3px, rgba(20, 71, 230, 0.75) 7px)',
+                                }}
+                              />
+                            )}
+
+                            {/* Ngày trong chủ đề CHƯA XẾP NHÁNH (Dải sọc chéo #1447e6 mờ) */}
+                            {isUnassignedInTheme && !isHolidayDay && (
+                              <div
+                                className={cn(
+                                  'absolute inset-y-0.5 border-y border-[#1447e6]/35 z-10 pointer-events-none rounded-none',
+                                  prevInUnassigned ? 'left-0' : 'left-0.5 border-l',
+                                  nextInUnassigned ? 'right-0' : 'right-0.5 border-r',
+                                )}
+                                style={{
+                                  background:
+                                    'repeating-linear-gradient(45deg, rgba(20, 71, 230, 0.08), rgba(20, 71, 230, 0.08) 5px, rgba(20, 71, 230, 0.20) 5px, rgba(20, 71, 230, 0.20) 10px)',
+                                }}
+                              />
+                            )}
+
+                            {/* Chủ đề khác - Dải màu xám nhạt nhẹ nhàng */}
+                            {isInOtherTheme && !isHolidayDay && (
+                              <div
+                                className={cn(
+                                  'absolute inset-y-0.5 bg-slate-100/90 dark:bg-slate-800/40 transition-colors rounded-none',
+                                  prevSameOtherTheme ? 'left-0' : 'left-0.5',
+                                  nextSameOtherTheme ? 'right-0' : 'right-0.5',
+                                )}
+                              />
+                            )}
+
+                            {/* Badge mốc bắt đầu của chủ đề nhánh (N1, N2, ...) */}
+                            {isSubThemeStart && matchedSubIdx !== -1 && (
+                              <span
+                                className="absolute top-0.5 left-0.5 z-20 text-[8px] font-mono font-bold leading-none px-1 py-0.2 shadow-xs bg-slate-900 text-white rounded-none"
+                                title={t(
+                                  'planning.startSubThemeBadge',
+                                  'Bắt đầu Nhánh {{index}}: {{name}}',
+                                  { index: matchedSubIdx + 1, name: matchedSubTheme.name },
+                                )}
+                              >
+                                N{matchedSubIdx + 1}
+                              </span>
+                            )}
+
+                            {/* Số ngày */}
+                            <span
+                              className={cn(
+                                'relative z-20 w-full h-full flex items-center justify-center text-[12px] transition-colors rounded-none',
+                                isAssignedSubTheme && 'text-white font-semibold',
+                                isUnassignedInTheme && !isHolidayDay && 'text-[#1447e6] font-bold',
+                                isHolidayDay &&
+                                  !isSelectedDate &&
+                                  'text-amber-800 dark:text-amber-200 font-semibold',
+                                isInOtherTheme &&
+                                  !isHolidayDay &&
+                                  'text-muted-foreground/90 dark:text-muted-foreground font-normal',
+                                isUnassignedInAcademicYear &&
+                                  !isHolidayDay &&
+                                  'text-foreground/80 font-normal',
+                                isOutsideAcademicYear &&
+                                  !isSelectedDate &&
+                                  !isInOtherTheme &&
+                                  'text-muted-foreground/30 font-light',
+                                !isSelectedDate &&
+                                  !isInOtherTheme &&
+                                  !isUnassignedInAcademicYear &&
+                                  !isOutsideAcademicYear &&
+                                  !isHolidayDay &&
+                                  'text-foreground/75',
+                              )}
+                            >
+                              {d.day}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* =========================================================================
               CÁC CHỦ ĐỀ NHÁNH: Trình bày tối giản, thanh lịch theo chuẩn Bộ chủ đề
              ========================================================================= */}
-            {currentTheme?.subThemes && currentTheme.subThemes.length > 0 && (
-              <div className="pt-3 border-t border-border/70 space-y-2">
-                <div className="flex items-center justify-between text-[12.5px] font-semibold text-foreground">
-                  <span>{t('planning.subThemesTitle', 'Chủ đề nhánh')}</span>
-                  <span className="text-[11px] text-muted-foreground font-mono">
-                    {t('planning.subThemesCount', '{{count}} nhánh', { count: currentTheme.subThemes.length })}
-                  </span>
-                </div>
-                <div className="border border-border/80 bg-card divide-y divide-border/40 text-[12px]">
-                  {currentTheme.subThemes.map((st, idx) => (
-                    <div key={st.id || idx} className="p-2.5 space-y-1">
-                      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                        <span className="font-mono font-semibold text-[#1447e6]">
-                          {t('planning.subThemeIndex', 'Nhánh {{index}}', { index: idx + 1 })}
-                        </span>
-                        <span className="font-mono tabular-nums">
-                          {formatDateRangeDdMm(st.startDate, st.endDate, t)}
-                        </span>
-                      </div>
-                      <p className="text-[12.5px] text-foreground font-medium leading-snug">
-                        {st.name}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Thanh chú thích 2x2 cân đối & Popover quy ước */}
-            <div className="pt-2.5 border-t border-border/70 text-[11px] text-muted-foreground select-none">
-              <div className="grid grid-cols-2 gap-x-2 gap-y-2 items-center">
-                <div className="flex items-center gap-1.5" title={t('planning.conventionsSelectedTheme', 'Chủ đề đang chọn')}>
-                  <span className="size-2.5 bg-[#1447e6] shrink-0 rounded-none" />
-                  <span className="font-medium text-foreground/85 text-[11px]">{t('planning.thisThemeLegend', 'Chủ đề này')}</span>
-                </div>
-                <div className="flex items-center gap-1.5" title={t('planning.unassignedSubThemeLegend', 'Chưa xếp nhánh')}>
-                  <span
-                    className="size-2.5 border border-[#1447e6]/40 shrink-0 rounded-none"
-                    style={{
-                      background:
-                        'repeating-linear-gradient(45deg, rgba(20, 71, 230, 0.2), rgba(20, 71, 230, 0.2) 2px, rgba(20, 71, 230, 0.4) 2px, rgba(20, 71, 230, 0.4) 4px)',
-                    }}
-                  />
-                  <span className="text-[11px]">{t('planning.unassignedSubThemeLegend', 'Chưa xếp nhánh')}</span>
-                </div>
-                <div className="flex items-center gap-1.5" title="Ngày nghỉ lễ">
-                  <span className="size-2.5 bg-amber-100/80 dark:bg-amber-950/50 border border-amber-300/40 dark:border-amber-700/40 shrink-0 rounded-none" />
-                  <span className="text-[11px] text-amber-800 dark:text-amber-300 font-medium truncate">Nghỉ lễ</span>
-                </div>
-                <div className="flex items-center">
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <button
-                        type="button"
-                        className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0 whitespace-nowrap rounded-none"
-                        title={t('planning.viewCalendarConventions', 'Xem quy ước hiển thị lịch')}
-                      >
-                        <HugeiconsIcon icon={InformationCircleIcon} size={12} className="shrink-0" />
-                        <span>{t('planning.conventions', 'Quy ước')}</span>
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      side="top"
-                      align="end"
-                      sideOffset={8}
-                      className="w-72 p-3 bg-card border border-border shadow-md rounded-none text-[11.5px] space-y-2.5 z-50"
-                    >
-                      <div className="flex items-center justify-between pb-1 border-b border-border/60">
-                        <span className="font-semibold text-foreground text-[12px]">
-                          {t('planning.calendarConventionsTitle', 'Quy ước hiển thị lịch')}
-                        </span>
-                      </div>
-
-                      <div className="space-y-1.5 text-[11px]">
-                        <div className="flex items-center gap-2">
-                          <span className="size-3 bg-[#1447e6] shrink-0 rounded-none" />
-                          <span className="text-foreground">{t('planning.conventionsSelectedTheme', 'Chủ đề đang chọn')}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="size-3 border border-[#1447e6]/40 shrink-0 rounded-none"
-                            style={{
-                              background:
-                                'repeating-linear-gradient(45deg, rgba(20, 71, 230, 0.2), rgba(20, 71, 230, 0.2) 2px, rgba(20, 71, 230, 0.4) 2px, rgba(20, 71, 230, 0.4) 4px)',
-                            }}
-                          />
-                          <span className="text-foreground">{t('planning.conventionsUnassignedSubTheme', 'Chưa xếp nhánh')}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="size-3 bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-600 shrink-0 rounded-none" />
-                          <span className="text-foreground">Ngày nghỉ lễ</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="size-3 bg-slate-100 dark:bg-slate-800/60 border border-border/60 shrink-0 rounded-none" />
-                          <span className="text-muted-foreground">{t('planning.conventionsOtherTheme', 'Chủ đề khác')}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="size-3 border border-dashed border-border/80 bg-muted/20 shrink-0 rounded-none" />
-                          <span className="text-muted-foreground">{t('planning.conventionsNoTheme', 'Chưa có chủ đề')}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="size-3 opacity-25 bg-muted/40 shrink-0 rounded-none" />
-                          <span className="text-muted-foreground/70">{t('planning.conventionsOutsideAcademicYear', 'Ngoài năm học')}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-mono font-bold px-1 py-0.2 bg-slate-900 text-white shrink-0 rounded-none">
-                            N1
+              {currentTheme?.subThemes && currentTheme.subThemes.length > 0 && (
+                <div className="pt-3 border-t border-border/70 space-y-2">
+                  <div className="flex items-center justify-between text-[12.5px] font-semibold text-foreground">
+                    <span>{t('planning.subThemesTitle', 'Chủ đề nhánh')}</span>
+                    <span className="text-[11px] text-muted-foreground font-mono">
+                      {t('planning.subThemesCount', '{{count}} nhánh', {
+                        count: currentTheme.subThemes.length,
+                      })}
+                    </span>
+                  </div>
+                  <div className="border border-border/80 bg-card divide-y divide-border/40 text-[12px]">
+                    {currentTheme.subThemes.map((st, idx) => (
+                      <div key={st.id || idx} className="p-2.5 space-y-1">
+                        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                          <span className="font-mono font-semibold text-[#1447e6]">
+                            {t('planning.subThemeIndex', 'Nhánh {{index}}', { index: idx + 1 })}
                           </span>
-                          <span className="text-foreground">{t('planning.conventionsStartSubTheme', 'Mốc bắt đầu chủ đề nhánh')}</span>
+                          <span className="font-mono tabular-nums">
+                            {formatDateRangeDdMm(st.startDate, st.endDate, t)}
+                          </span>
                         </div>
+                        <p className="text-[12.5px] text-foreground font-medium leading-snug">
+                          {st.name}
+                        </p>
                       </div>
-                    </PopoverContent>
-                  </Popover>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Thanh chú thích 2x2 cân đối & Popover quy ước */}
+              <div className="pt-2.5 border-t border-border/70 text-[11px] text-muted-foreground select-none">
+                <div className="grid grid-cols-2 gap-x-2 gap-y-2 items-center">
+                  <div
+                    className="flex items-center gap-1.5"
+                    title={t('planning.conventionsSelectedTheme', 'Chủ đề đang chọn')}
+                  >
+                    <span className="size-3 shrink-0 box-border border border-[#1447e6] bg-[#1447e6] rounded-none" />
+                    <span className="font-medium text-foreground/85 text-[11px]">
+                      {t('planning.thisThemeLegend', 'Chủ đề này')}
+                    </span>
+                  </div>
+                  <div
+                    className="flex items-center gap-1.5"
+                    title={t('planning.unassignedSubThemeLegend', 'Chưa xếp nhánh')}
+                  >
+                    <span
+                      className="size-3 shrink-0 box-border border border-[#1447e6]/50 rounded-none"
+                      style={{
+                        background:
+                          'repeating-linear-gradient(45deg, rgba(20, 71, 230, 0.2), rgba(20, 71, 230, 0.2) 2px, rgba(20, 71, 230, 0.4) 2px, rgba(20, 71, 230, 0.4) 4px)',
+                      }}
+                    />
+                    <span className="text-[11px]">
+                      {t('planning.unassignedSubThemeLegend', 'Chưa xếp nhánh')}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5" title={t('planning.holidayDayTitle', 'Ngày nghỉ lễ')}>
+                    <span className="size-3 shrink-0 box-border bg-amber-100/90 dark:bg-amber-950/60 border border-amber-400/60 dark:border-amber-600/60 rounded-none" />
+                    <span className="text-[11px] text-amber-800 dark:text-amber-300 font-medium truncate">
+                      {t('planning.holidayShortLegend', 'Nghỉ lễ')}
+                    </span>
+                  </div>
+                  <div className="flex items-center">
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0 whitespace-nowrap rounded-none"
+                          title={t('planning.viewCalendarConventions', 'Xem quy ước hiển thị lịch')}
+                        >
+                          <HugeiconsIcon
+                            icon={InformationCircleIcon}
+                            size={12}
+                            className="shrink-0"
+                          />
+                          <span>{t('planning.conventions', 'Quy ước')}</span>
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        side="top"
+                        align="end"
+                        sideOffset={8}
+                        className="w-72 p-3 bg-card border border-border shadow-md rounded-none text-[11.5px] space-y-2.5 z-50"
+                      >
+                        <div className="flex items-center justify-between pb-1 border-b border-border/60">
+                          <span className="font-semibold text-foreground text-[12px]">
+                            {t('planning.calendarConventionsTitle', 'Quy ước hiển thị lịch')}
+                          </span>
+                        </div>
+
+                        <div className="space-y-1.5 text-[11px]">
+                          <div className="flex items-center gap-2">
+                            <span className="size-3 shrink-0 box-border border border-[#1447e6] bg-[#1447e6] rounded-none" />
+                            <span className="text-foreground">
+                              {t('planning.conventionsSelectedTheme', 'Chủ đề đang chọn')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="size-3 shrink-0 box-border border border-[#1447e6]/50 rounded-none"
+                              style={{
+                                background:
+                                  'repeating-linear-gradient(45deg, rgba(20, 71, 230, 0.2), rgba(20, 71, 230, 0.2) 2px, rgba(20, 71, 230, 0.4) 2px, rgba(20, 71, 230, 0.4) 4px)',
+                              }}
+                            />
+                            <span className="text-foreground">
+                              {t('planning.conventionsUnassignedSubTheme', 'Chưa xếp nhánh')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="size-3 shrink-0 box-border bg-amber-100 dark:bg-amber-950/60 border border-amber-400/60 dark:border-amber-600/60 rounded-none" />
+                            <span className="text-foreground">
+                              {t('planning.holidayDayTitle', 'Ngày nghỉ lễ')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="size-3 shrink-0 box-border bg-slate-100 dark:bg-slate-800/60 border border-border/70 rounded-none" />
+                            <span className="text-muted-foreground">
+                              {t('planning.conventionsOtherTheme', 'Chủ đề khác')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="size-3 shrink-0 box-border border border-dashed border-border/80 bg-muted/20 rounded-none" />
+                            <span className="text-muted-foreground">
+                              {t('planning.conventionsNoTheme', 'Chưa có chủ đề')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="size-3 shrink-0 box-border opacity-25 bg-muted/40 border border-transparent rounded-none" />
+                            <span className="text-muted-foreground/70">
+                              {t('planning.conventionsOutsideAcademicYear', 'Ngoài năm học')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-mono font-bold px-1 py-0.2 bg-slate-900 text-white shrink-0 rounded-none">
+                              N1
+                            </span>
+                            <span className="text-foreground">
+                              {t('planning.conventionsStartSubTheme', 'Mốc bắt đầu chủ đề nhánh')}
+                            </span>
+                          </div>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </>
-    )}
+        </>
+      )}
       {/* Modal: BGH Feedback / Rejection Details */}
       <Dialog open={isFeedbackModalOpen} onOpenChange={setIsFeedbackModalOpen}>
         <DialogContent className="max-w-md rounded-none">
@@ -2552,19 +2836,33 @@ export function TargetAllocationTab({
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground pt-1">
               {t('planning.themePrefix', 'Chủ đề:')}{' '}
-              <strong>{currentTheme?.name || t('planning.educationalPlan', 'Kế hoạch giáo dục')}</strong>
+              <strong>
+                {currentTheme?.name || t('planning.educationalPlan', 'Kế hoạch giáo dục')}
+              </strong>
               {currentTheme?.startDate && currentTheme?.endDate && (
-                <span> ({formatDateRangeDdMm(currentTheme.startDate, currentTheme.endDate, t)})</span>
+                <span>
+                  {' '}
+                  ({formatDateRangeDdMm(currentTheme.startDate, currentTheme.endDate, t)})
+                </span>
               )}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-2 text-xs">
             <div className="bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200/80 dark:border-rose-900/40 p-3.5 text-rose-800 dark:text-rose-200 text-xs leading-relaxed font-medium">
-              "{rejectionReason || t('planning.bghReviewRequired', 'Ban Giám Hiệu yêu cầu rà soát và bổ sung kế hoạch.')}"
+              "
+              {rejectionReason ||
+                t(
+                  'planning.bghReviewRequired',
+                  'Ban Giám Hiệu yêu cầu rà soát và bổ sung kế hoạch.',
+                )}
+              "
             </div>
             <p className="text-muted-foreground text-[11.5px] leading-relaxed">
-              {t('planning.bghFeedbackInstruction', 'Vui lòng kiểm tra lại các nội dung theo góp ý trên và nộp lại cho Ban Giám Hiệu duyệt.')}
+              {t(
+                'planning.bghFeedbackInstruction',
+                'Vui lòng kiểm tra lại các nội dung theo góp ý trên và nộp lại cho Ban Giám Hiệu duyệt.',
+              )}
             </p>
           </div>
 

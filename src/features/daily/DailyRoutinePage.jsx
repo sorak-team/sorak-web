@@ -25,8 +25,15 @@ import { attendanceApi } from '@/features/attendance/attendance.api';
 import { healthApi } from '@/features/health/health.api';
 import { assessmentApi } from '@/features/assessment/assessment.api';
 import { NotFoundPage } from '@/features/error';
-import { TeacherTimetableGrid, DEFAULT_DAYS } from '@/shared/components/calendar/TeacherTimetableGrid';
-import { WeekPickerCalendar, CALENDAR_WEEKS } from '@/shared/components/calendar/WeekPickerCalendar';
+import {
+  TeacherTimetableGrid,
+  DEFAULT_DAYS,
+} from '@/shared/components/calendar/TeacherTimetableGrid';
+import {
+  WeekPickerCalendar,
+  CALENDAR_WEEKS,
+  generateAcademicYearWeeks,
+} from '@/shared/components/calendar/WeekPickerCalendar';
 import { AttendanceCheckInPanel, ChildDismissalPanel } from '@/features/attendance';
 import { WeeklyAssessmentPanel } from '@/features/assessment/components/WeeklyAssessmentPanel';
 import { HealthMeasurementPanel } from '@/features/health/components/HealthMeasurementPanel';
@@ -49,7 +56,13 @@ export function DailyRoutinePage() {
   const currentUser = useAuthStore((state) => state.user);
   const isBgh = useMemo(() => {
     const r = String(currentUser?.role || '').toUpperCase();
-    return r === 'PRINCIPAL_BGH' || r === 'PRINCIPAL' || r === 'VICE_PRINCIPAL' || r.includes('BGH') || r.includes('PRINCIPAL');
+    return (
+      r === 'PRINCIPAL_BGH' ||
+      r === 'PRINCIPAL' ||
+      r === 'VICE_PRINCIPAL' ||
+      r.includes('BGH') ||
+      r.includes('PRINCIPAL')
+    );
   }, [currentUser]);
 
   const classes = useClassesStore((state) => state.classes) || [];
@@ -60,7 +73,7 @@ export function DailyRoutinePage() {
   // Tab inside Day Drawer: attendance | health | dismissal
   const initialTab = searchParams.get('tab') || 'attendance';
   const [dayTab, setDayTab] = useState(
-    ['attendance', 'health', 'dismissal'].includes(initialTab) ? initialTab : 'attendance'
+    ['attendance', 'health', 'dismissal'].includes(initialTab) ? initialTab : 'attendance',
   );
 
   // Tab inside Activity Drawer: content | assessment
@@ -82,19 +95,11 @@ export function DailyRoutinePage() {
   }, [data]);
 
   const currentThemeName = useMemo(() => {
-    return (
-      activeTheme?.name ||
-      data?.classInfo?.themeName ||
-      ''
-    );
+    return activeTheme?.name || data?.classInfo?.themeName || '';
   }, [activeTheme, data?.classInfo?.themeName]);
 
   const currentSubThemeName = useMemo(() => {
-    return (
-      activeSubTheme?.name ||
-      data?.classInfo?.subThemeName ||
-      ''
-    );
+    return activeSubTheme?.name || data?.classInfo?.subThemeName || '';
   }, [activeSubTheme, data?.classInfo?.subThemeName]);
 
   // Trạng thái đã điểm danh theo ngày (mặc định các ngày T2, T3 đã được ghi nhận, T4 hôm nay chưa điểm danh)
@@ -111,17 +116,24 @@ export function DailyRoutinePage() {
     T2: true,
   });
 
-  // Lấy năm học đang chọn từ store để giới hạn phạm vi tuần
+  // Lấy năm học đang chọn từ store hoặc theo lớp học để giới hạn phạm vi tuần
   const academicYears = useAcademicYearStore((state) => state.academicYears);
   const selectedYearId = useAcademicYearStore((state) => state.selectedYearId);
   const currentAcademicYear = useMemo(() => {
+    const classYearId =
+      currentClass?.schoolYearId || currentClass?.school_year_id || currentClass?.academicYearId;
     return (
+      (classYearId && academicYears.find((y) => String(y.id) === String(classYearId))) ||
       academicYears.find((y) => String(y.id) === String(selectedYearId)) ||
       academicYears.find((y) => y.active) ||
       academicYears[0] ||
       null
     );
-  }, [academicYears, selectedYearId]);
+  }, [academicYears, selectedYearId, currentClass]);
+
+  const calendarWeeks = useMemo(() => {
+    return generateAcademicYearWeeks(currentAcademicYear);
+  }, [currentAcademicYear]);
 
   const isSchoolYearEnded = useMemo(() => {
     return currentAcademicYear?.status === 'COMPLETED' || currentAcademicYear?.status === 'ENDED';
@@ -169,14 +181,14 @@ export function DailyRoutinePage() {
   }, [currentAcademicYear]);
 
   const initialCurrentWeekId = useMemo(
-    () => CALENDAR_WEEKS.find((w) => w.isCurrentWeek)?.id || 'w-2',
-    []
+    () => calendarWeeks.find((w) => w.isCurrentWeek)?.id || calendarWeeks[0]?.id || 'w-1',
+    [calendarWeeks],
   );
   const [selectedWeekId, setSelectedWeekId] = useState(() => {
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
       const urlWeekId = urlParams.get('weekId');
-      if (urlWeekId && CALENDAR_WEEKS.some((w) => w.id === urlWeekId)) {
+      if (urlWeekId && calendarWeeks.some((w) => w.id === urlWeekId)) {
         return urlWeekId;
       }
     }
@@ -184,6 +196,18 @@ export function DailyRoutinePage() {
   });
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Khi đổi năm học, nếu selectedWeekId không thuộc calendarWeeks thì reset về tuần hiện tại
+  useEffect(() => {
+    if (calendarWeeks.length > 0 && !calendarWeeks.some((w) => w.id === selectedWeekId)) {
+      const curWeek = calendarWeeks.find((w) => w.isCurrentWeek) || calendarWeeks[0];
+      if (curWeek) {
+        setSelectedWeekId(curWeek.id);
+        setActiveSlot(null);
+        setActiveDay(null);
+      }
+    }
+  }, [calendarWeeks, selectedWeekId]);
 
   // Lưu weekId vào URL để khi F5 không bị mất tuần
   useEffect(() => {
@@ -200,9 +224,9 @@ export function DailyRoutinePage() {
   }, [selectedWeekId]);
 
   const activeWeekObj =
-    CALENDAR_WEEKS.find((w) => w.id === selectedWeekId) ||
-    CALENDAR_WEEKS.find((w) => w.isCurrentWeek) ||
-    CALENDAR_WEEKS[0];
+    calendarWeeks.find((w) => w.id === selectedWeekId) ||
+    calendarWeeks.find((w) => w.isCurrentWeek) ||
+    calendarWeeks[0];
 
   // Check if current week has slots on T7 or CN
   const hasWeekendSlots = useMemo(() => {
@@ -216,7 +240,7 @@ export function DailyRoutinePage() {
     const isWeekendStart = dayOfWeek === 6 || dayOfWeek === 0;
     if (!isWeekendStart) return false;
     return (activeWeekObj?.dayDetails || []).some(
-      (d) => d.dateStr === academicStartDate.toISOString().slice(0, 10)
+      (d) => d.dateStr === academicStartDate.toISOString().slice(0, 10),
     );
   }, [academicStartDate, activeWeekObj]);
 
@@ -249,25 +273,30 @@ export function DailyRoutinePage() {
   };
 
   const handlePrevWeek = () => {
-    const idx = CALENDAR_WEEKS.findIndex((w) => w.id === selectedWeekId);
+    const idx = calendarWeeks.findIndex((w) => w.id === selectedWeekId);
     if (idx > 0) {
-      setSelectedWeekId(CALENDAR_WEEKS[idx - 1].id);
+      setSelectedWeekId(calendarWeeks[idx - 1].id);
       setActiveSlot(null);
       setActiveDay(null);
     }
   };
 
   const handleNextWeek = () => {
-    const idx = CALENDAR_WEEKS.findIndex((w) => w.id === selectedWeekId);
-    if (idx >= 0 && idx < CALENDAR_WEEKS.length - 1) {
-      setSelectedWeekId(CALENDAR_WEEKS[idx + 1].id);
+    const idx = calendarWeeks.findIndex((w) => w.id === selectedWeekId);
+    if (idx >= 0 && idx < calendarWeeks.length - 1) {
+      setSelectedWeekId(calendarWeeks[idx + 1].id);
       setActiveSlot(null);
       setActiveDay(null);
     }
   };
 
+  const hasCurrentWeekInYear = useMemo(
+    () => calendarWeeks.some((w) => w.isCurrentWeek),
+    [calendarWeeks],
+  );
+
   const handleGoToCurrentWeek = () => {
-    const curWeek = CALENDAR_WEEKS.find((w) => w.isCurrentWeek) || CALENDAR_WEEKS[0];
+    const curWeek = calendarWeeks.find((w) => w.isCurrentWeek) || calendarWeeks[0];
     if (curWeek) {
       setSelectedWeekId(curWeek.id);
       setActiveSlot(null);
@@ -307,7 +336,7 @@ export function DailyRoutinePage() {
     };
   }, [targetClassId, selectedWeekId]);
 
-  const handleSelectSlot = (slot, day) => {
+  const handleSelectSlot = (slot, day, targetTab = 'content') => {
     if (day?.isLocked) {
       const makeupDate = day?.holiday?.makeupDate || day?.makeupDate;
       if (makeupDate) {
@@ -316,8 +345,8 @@ export function DailyRoutinePage() {
           t(
             'daily.makeupClassRescheduledByBGH',
             'Lịch dạy này đã được Ban Giám Hiệu dời sang Thứ Bảy ({{date}}).',
-            { date: `${parts[2]}/${parts[1]}` }
-          )
+            { date: `${parts[2]}/${parts[1]}` },
+          ),
         );
       } else {
         toast.info(
@@ -326,17 +355,16 @@ export function DailyRoutinePage() {
             'Ngày này đã được Ban Giám Hiệu xếp lịch nghỉ ({{reason}}).',
             {
               reason:
-                day?.holiday?.name ||
-                day?.lockReason ||
-                t('daily.schoolPolicy', 'Trường quy định'),
-            }
-          )
+                day?.holiday?.name || day?.lockReason || t('daily.schoolPolicy', 'Trường quy định'),
+            },
+          ),
         );
       }
       return;
     }
     const resolvedFullDate = slot.fullDate || day?.fullDate;
 
+    setActivityTab(targetTab);
     setActiveSlot({
       ...slot,
       day: slot.day || day?.key,
@@ -372,7 +400,9 @@ export function DailyRoutinePage() {
             ...prev,
             [day.key]: res.stats.isDismissalRecorded,
           }));
-          setActiveDay((prev) => (prev ? { ...prev, isDismissalRecorded: res.stats.isDismissalRecorded } : null));
+          setActiveDay((prev) =>
+            prev ? { ...prev, isDismissalRecorded: res.stats.isDismissalRecorded } : null,
+          );
 
           // Giữ nguyên tab người dùng đang xem hoặc explicitTab, không tự ý nhảy sang 'dismissal'
           if (explicitTab) {
@@ -401,47 +431,50 @@ export function DailyRoutinePage() {
   const [cleanConfirmDialog, setCleanConfirmDialog] = useState(null);
   const [dismissalStatsOverride, setDismissalStatsOverride] = useState(null);
 
-  const handleDismissalChange = useCallback((res) => {
-    const students = res?.students || [];
-    const presentStudents = students.filter(
-      (s) =>
-        s.isPresent !== false &&
-        s.attendanceStatus !== 'ABSENT' &&
-        s.attendanceStatus !== 'EXCUSED_ABSENCE' &&
-        s.attendanceStatus !== 'UNEXCUSED_ABSENCE'
-    );
-    const isFullDismissed = Boolean(
-      (res?.summary?.presentCount > 0 && res?.summary?.remainingInClassCount === 0) ||
-      (presentStudents.length > 0 && presentStudents.every((s) => s.isDismissed))
-    );
+  const handleDismissalChange = useCallback(
+    (res) => {
+      const students = res?.students || [];
+      const presentStudents = students.filter(
+        (s) =>
+          s.isPresent !== false &&
+          s.attendanceStatus !== 'ABSENT' &&
+          s.attendanceStatus !== 'EXCUSED_ABSENCE' &&
+          s.attendanceStatus !== 'UNEXCUSED_ABSENCE',
+      );
+      const isFullDismissed = Boolean(
+        (res?.summary?.presentCount > 0 && res?.summary?.remainingInClassCount === 0) ||
+        (presentStudents.length > 0 && presentStudents.every((s) => s.isDismissed)),
+      );
 
-    const dateStr = res?.date || activeDay?.fullDate;
-    if (dateStr) {
-      setDismissalOverrides((prev) => ({
-        ...prev,
-        [dateStr]: isFullDismissed,
-      }));
-    }
-    if (res?.summary) {
-      setDismissalStatsOverride({
-        dateStr,
-        dismissedCount: res.summary.dismissedCount,
-        presentCount: res.summary.presentCount,
-        remainingInClassCount: res.summary.remainingInClassCount,
-        totalStudents: res.summary.totalStudents,
-      });
-    }
-    if (activeDay?.key) {
-      setRecordedDismissalDays((prev) => {
-        if (prev[activeDay.key] === isFullDismissed) return prev;
-        return {
+      const dateStr = res?.date || activeDay?.fullDate;
+      if (dateStr) {
+        setDismissalOverrides((prev) => ({
           ...prev,
-          [activeDay.key]: isFullDismissed,
-        };
-      });
-      setActiveDay((prev) => (prev ? { ...prev, isDismissalRecorded: isFullDismissed } : null));
-    }
-  }, [activeDay?.key, activeDay?.fullDate]);
+          [dateStr]: isFullDismissed,
+        }));
+      }
+      if (res?.summary) {
+        setDismissalStatsOverride({
+          dateStr,
+          dismissedCount: res.summary.dismissedCount,
+          presentCount: res.summary.presentCount,
+          remainingInClassCount: res.summary.remainingInClassCount,
+          totalStudents: res.summary.totalStudents,
+        });
+      }
+      if (activeDay?.key) {
+        setRecordedDismissalDays((prev) => {
+          if (prev[activeDay.key] === isFullDismissed) return prev;
+          return {
+            ...prev,
+            [activeDay.key]: isFullDismissed,
+          };
+        });
+        setActiveDay((prev) => (prev ? { ...prev, isDismissalRecorded: isFullDismissed } : null));
+      }
+    },
+    [activeDay?.key, activeDay?.fullDate],
+  );
 
   const isSlotAssessed = Boolean(activeSlot?.status === 'COMPLETED' || activeSlot?.isEvaluated);
 
@@ -488,13 +521,17 @@ export function DailyRoutinePage() {
               [activeDay.fullDate]: false,
             }));
           }
-          setActiveDay((prev) => (prev ? { ...prev, isAttendanceRecorded: false, isDismissalRecorded: false } : null));
+          setActiveDay((prev) =>
+            prev ? { ...prev, isAttendanceRecorded: false, isDismissalRecorded: false } : null,
+          );
         }
         setDismissalRefreshKey((prev) => prev + 1);
         if (dayTab === 'dismissal') {
           setDayTab('attendance');
         }
-        toast.success(t('daily.deletedAttendanceDay', 'Đã xóa điểm danh ngày {{date}}', { date: dayLabel }));
+        toast.success(
+          t('daily.deletedAttendanceDay', 'Đã xóa điểm danh ngày {{date}}', { date: dayLabel }),
+        );
       } catch {
         toast.error(t('daily.cannotDeleteAttendance', 'Không thể xóa điểm danh.'));
       } finally {
@@ -504,7 +541,13 @@ export function DailyRoutinePage() {
       setIsCleaningDay(true);
       try {
         await healthApi.clearHealthRecords(targetClassId);
-        const resetStudents = students.map((s) => ({ ...s, height: '', weight: '', bmi: '', note: '' }));
+        const resetStudents = students.map((s) => ({
+          ...s,
+          height: '',
+          weight: '',
+          bmi: '',
+          note: '',
+        }));
         setStudents(resetStudents);
         if (activeDay.key) {
           setRecordedHealthDays((prev) => {
@@ -513,7 +556,9 @@ export function DailyRoutinePage() {
             return next;
           });
         }
-        toast.success(t('daily.deletedHealthDay', 'Đã xóa dữ liệu sức khỏe ngày {{date}}', { date: dayLabel }));
+        toast.success(
+          t('daily.deletedHealthDay', 'Đã xóa dữ liệu sức khỏe ngày {{date}}', { date: dayLabel }),
+        );
       } catch {
         toast.error(t('daily.cannotDeleteHealth', 'Không thể xóa dữ liệu sức khỏe.'));
       } finally {
@@ -543,7 +588,11 @@ export function DailyRoutinePage() {
           setActiveDay((prev) => (prev ? { ...prev, isDismissalRecorded: false } : null));
         }
         setDismissalRefreshKey((prev) => prev + 1);
-        toast.success(t('daily.deletedDismissalDay', 'Đã xóa thông tin đón trẻ ngày {{date}}', { date: dayLabel }));
+        toast.success(
+          t('daily.deletedDismissalDay', 'Đã xóa thông tin đón trẻ ngày {{date}}', {
+            date: dayLabel,
+          }),
+        );
       } catch {
         toast.error(t('daily.cannotDeleteDismissal', 'Không thể xóa đón trẻ.'));
       } finally {
@@ -563,7 +612,7 @@ export function DailyRoutinePage() {
       description: t(
         'daily.confirmDeleteSlotEvalDesc',
         'Bạn có chắc chắn muốn xóa toàn bộ đánh giá của tiết "{{title}}" không? Thao tác này không thể hoàn tác.',
-        { title: activeSlot.title || activeSlot.shortTitle }
+        { title: activeSlot.title || activeSlot.shortTitle },
       ),
       confirmText: t('common.delete', 'Xóa'),
       cancelText: t('common.cancel', 'Hủy'),
@@ -580,13 +629,15 @@ export function DailyRoutinePage() {
       const resetStudents = students.map((s) => ({ ...s, status: 'ACHIEVED', note: '' }));
       setStudents(resetStudents);
       setSlots((prev) =>
-        prev.map((s) => (s.id === activeSlot.id ? { ...s, status: 'SCHEDULED', isEvaluated: false } : s))
+        prev.map((s) =>
+          s.id === activeSlot.id ? { ...s, status: 'SCHEDULED', isEvaluated: false } : s,
+        ),
       );
       setActiveSlot((prev) => (prev ? { ...prev, status: 'SCHEDULED', isEvaluated: false } : null));
       toast.success(
         t('daily.deletedSlotEvalSuccess', 'Đã xóa đánh giá của tiết "{{title}}"', {
           title: activeSlot.title || activeSlot.shortTitle,
-        })
+        }),
       );
     } catch {
       toast.error(t('daily.cannotDeleteSlotEval', 'Không thể xóa đánh giá.'));
@@ -595,8 +646,8 @@ export function DailyRoutinePage() {
     }
   };
 
-  const currentWeekIdx = CALENDAR_WEEKS.findIndex((w) => w.isCurrentWeek);
-  const selectedWeekIdx = CALENDAR_WEEKS.findIndex((w) => w.id === selectedWeekId);
+  const currentWeekIdx = calendarWeeks.findIndex((w) => w.isCurrentWeek);
+  const selectedWeekIdx = calendarWeeks.findIndex((w) => w.id === selectedWeekId);
 
   const pad = (n) => String(n).padStart(2, '0');
   const now = new Date();
@@ -629,12 +680,14 @@ export function DailyRoutinePage() {
 
     // Kiểm tra Thứ 7 dạy bù
     const isSaturday = day.key === 'T7';
-    const makeupHoliday = isSaturday && holidays.find((h) => {
-      const appliesToGrade = !h.targetGrades?.length || h.targetGrades.includes(classAgeGroup);
-      if (!appliesToGrade) return false;
-      if (h.makeupDate && fullIsoDate === h.makeupDate) return true;
-      return h.isTeachingAllowed && fullIsoDate >= h.startDate && fullIsoDate <= h.endDate;
-    });
+    const makeupHoliday =
+      isSaturday &&
+      holidays.find((h) => {
+        const appliesToGrade = !h.targetGrades?.length || h.targetGrades.includes(classAgeGroup);
+        if (!appliesToGrade) return false;
+        if (h.makeupDate && fullIsoDate === h.makeupDate) return true;
+        return h.isTeachingAllowed && fullIsoDate >= h.startDate && fullIsoDate <= h.endDate;
+      });
     const isSaturdayMakeup = Boolean(makeupHoliday);
     const isWeekendLocked = isWeekend && !hasWeekendSlots && !isSaturdayMakeup;
 
@@ -674,8 +727,12 @@ export function DailyRoutinePage() {
           ? t('daily.holiday', 'Ngày nghỉ')
           : t('common.locked', 'Khóa');
 
-    const isToday = Boolean(fullIsoDate ? fullIsoDate === todayIsoStr : (activeWeekObj?.isCurrentWeek && day.key === 'T4'));
-    const isFuture = Boolean(fullIsoDate ? fullIsoDate > todayIsoStr : (selectedWeekIdx > currentWeekIdx));
+    const isToday = Boolean(
+      fullIsoDate ? fullIsoDate === todayIsoStr : activeWeekObj?.isCurrentWeek && day.key === 'T4',
+    );
+    const isFuture = Boolean(
+      fullIsoDate ? fullIsoDate > todayIsoStr : selectedWeekIdx > currentWeekIdx,
+    );
 
     // Trạng thái điểm danh thật từ DB:
     // 1. Kiểm tra override nếu người dùng vừa bấm lưu trong phiên này
@@ -708,7 +765,10 @@ export function DailyRoutinePage() {
       isDismissalRecorded = false;
     } else if (data?.dismissalDays && fullIsoDate) {
       isDismissalRecorded = Boolean(data.dismissalDays[fullIsoDate]);
-    } else if (recordedDismissalDays[day.key] !== undefined && (activeWeekObj?.isCurrentWeek || fullIsoDate === todayIsoStr)) {
+    } else if (
+      recordedDismissalDays[day.key] !== undefined &&
+      (activeWeekObj?.isCurrentWeek || fullIsoDate === todayIsoStr)
+    ) {
       isDismissalRecorded = Boolean(recordedDismissalDays[day.key]);
     }
 
@@ -747,7 +807,13 @@ export function DailyRoutinePage() {
     } else {
       setShowWeekend(userPrefShowWeekend);
     }
-  }, [hasWeekendSlots, isStartWeekWithWeekend, hasSaturdayMakeup, selectedWeekId, userPrefShowWeekend]);
+  }, [
+    hasWeekendSlots,
+    isStartWeekWithWeekend,
+    hasSaturdayMakeup,
+    selectedWeekId,
+    userPrefShowWeekend,
+  ]);
 
   // Tìm thông tin ngày hôm nay (trong tuần hiện tại hoặc fallback ngày thực tế)
   const todayDay = useMemo(() => {
@@ -783,7 +849,8 @@ export function DailyRoutinePage() {
       }
     }
 
-    const isLocked = isOutsideAcademicYear || (isWeekend && !hasWeekendSlots) || isTodayHolidayLocked;
+    const isLocked =
+      isOutsideAcademicYear || (isWeekend && !hasWeekendSlots) || isTodayHolidayLocked;
 
     return {
       key: todayKey,
@@ -807,7 +874,17 @@ export function DailyRoutinePage() {
           ? t('daily.extracurricular', 'Ngoại khóa')
           : t('daily.holiday', 'Ngày nghỉ'),
     };
-  }, [currentDays, data, todayIsoStr, now, academicStartCutoff, academicEndCutoff, hasWeekendSlots, t, currentClass]);
+  }, [
+    currentDays,
+    data,
+    todayIsoStr,
+    now,
+    academicStartCutoff,
+    academicEndCutoff,
+    hasWeekendSlots,
+    t,
+    currentClass,
+  ]);
 
   const isTodayLocked = Boolean(todayDay?.isLocked);
 
@@ -818,23 +895,31 @@ export function DailyRoutinePage() {
     const isDisDone = Boolean(todayDay?.isDismissalRecorded);
     const isHlthDone = Boolean(todayDay?.isHealthRecorded);
 
-    const isOverrideActive = dismissalStatsOverride && dismissalStatsOverride.dateStr === todayIsoStr;
-    const activePresentCount = isOverrideActive && dismissalStatsOverride.presentCount !== undefined
-      ? dismissalStatsOverride.presentCount
-      : (data?.stats?.presentCount ?? students.filter((s) => s.status === 'PRESENT').length ?? totalStudents);
+    const isOverrideActive =
+      dismissalStatsOverride && dismissalStatsOverride.dateStr === todayIsoStr;
+    const activePresentCount =
+      isOverrideActive && dismissalStatsOverride.presentCount !== undefined
+        ? dismissalStatsOverride.presentCount
+        : (data?.stats?.presentCount ??
+          students.filter((s) => s.status === 'PRESENT').length ??
+          totalStudents);
     const presentCount = isAttDone ? activePresentCount : 0;
-    const absentCount = totalStudents > 0 && isAttDone ? Math.max(0, totalStudents - presentCount) : 0;
+    const absentCount =
+      totalStudents > 0 && isAttDone ? Math.max(0, totalStudents - presentCount) : 0;
 
-    const activeDismissedCount = isOverrideActive && dismissalStatsOverride.dismissedCount !== undefined
-      ? dismissalStatsOverride.dismissedCount
-      : (data?.stats?.dismissedCount ?? students.filter((s) => s.status === 'PRESENT' && s.checkOutTime).length ?? 0);
-    const dismissedCount = isDisDone
-      ? presentCount
-      : activeDismissedCount;
+    const activeDismissedCount =
+      isOverrideActive && dismissalStatsOverride.dismissedCount !== undefined
+        ? dismissalStatsOverride.dismissedCount
+        : (data?.stats?.dismissedCount ??
+          students.filter((s) => s.status === 'PRESENT' && s.checkOutTime).length ??
+          0);
+    const dismissedCount = isDisDone ? presentCount : activeDismissedCount;
     const remainingCount = isAttDone ? Math.max(0, presentCount - dismissedCount) : 0;
 
     const healthCount = isHlthDone
-      ? (data?.stats?.healthCount ?? students.filter((s) => s.height || s.weight || s.healthNote).length ?? totalStudents)
+      ? (data?.stats?.healthCount ??
+        students.filter((s) => s.height || s.weight || s.healthNote).length ??
+        totalStudents)
       : 0;
     const healthAttentionCount = students.filter((s) => s.healthNote && s.healthNote.trim()).length;
 
@@ -884,7 +969,9 @@ export function DailyRoutinePage() {
     const hasT7Slots = (slots || []).some((s) => (s.dayKey || s.day) === 'T7');
     if (hasT7Slots) return slots;
 
-    const satDay = (currentDays || []).find((d) => d.key === 'T7' && d.isSaturdayMakeup && d.makeupHoliday);
+    const satDay = (currentDays || []).find(
+      (d) => d.key === 'T7' && d.isSaturdayMakeup && d.makeupHoliday,
+    );
     if (!satDay || !satDay.makeupHoliday?.startDate) return slots;
 
     const origHolidayDate = satDay.makeupHoliday.startDate;
@@ -906,15 +993,17 @@ export function DailyRoutinePage() {
       dayKey: 'T7',
       date: satDay.date,
       fullDate: satDay.fullDate,
-      notes: s.notes ? `[Bù cho ${origDayObj?.name || 'ngày nghỉ'}] ${s.notes}` : `[Bù cho ${origDayObj?.name || 'ngày nghỉ'}]`,
+      notes: s.notes
+        ? `[${isVi ? 'Bù cho' : 'Makeup for'} ${origDayObj?.name || (isVi ? 'ngày nghỉ' : 'day off')}] ${s.notes}`
+        : `[${isVi ? 'Bù cho' : 'Makeup for'} ${origDayObj?.name || (isVi ? 'ngày nghỉ' : 'day off')}]`,
     }));
 
     return [...slots, ...mirroredT7Slots];
   }, [slots, currentDays]);
 
   const activeDaySlots = useMemo(() => {
-    if (!activeSlot) return [];
-    const dayKey = activeSlot.dayKey || activeSlot.day;
+    if (!activeSlot && !activeDay) return [];
+    const dayKey = activeSlot?.dayKey || activeSlot?.day || activeDay?.key;
     if (!dayKey) return [];
 
     const routineSlotOrder = {
@@ -936,12 +1025,22 @@ export function DailyRoutinePage() {
         const orderA = routineSlotOrder[a.routineSlot || a.routine_slot || a.slotKey] ?? 99;
         const orderB = routineSlotOrder[b.routineSlot || b.routine_slot || b.slotKey] ?? 99;
         if (orderA !== orderB) return orderA - orderB;
-        const subOrderA = a.orderIndex !== undefined ? Number(a.orderIndex) : (a.order_index !== undefined ? Number(a.order_index) : 1);
-        const subOrderB = b.orderIndex !== undefined ? Number(b.orderIndex) : (b.order_index !== undefined ? Number(b.order_index) : 1);
+        const subOrderA =
+          a.orderIndex !== undefined
+            ? Number(a.orderIndex)
+            : a.order_index !== undefined
+              ? Number(a.order_index)
+              : 1;
+        const subOrderB =
+          b.orderIndex !== undefined
+            ? Number(b.orderIndex)
+            : b.order_index !== undefined
+              ? Number(b.order_index)
+              : 1;
         if (subOrderA !== subOrderB) return subOrderA - subOrderB;
         return (a.startTime || '').localeCompare(b.startTime || '');
       });
-  }, [effectiveSlots, activeSlot]);
+  }, [effectiveSlots, activeSlot, activeDay]);
 
   const currentSlotIndex = useMemo(() => {
     if (!activeSlot || activeDaySlots.length === 0) return -1;
@@ -950,7 +1049,7 @@ export function DailyRoutinePage() {
     return activeDaySlots.findIndex(
       (s) =>
         (s.routineSlot || s.routine_slot || s.slotKey) ===
-        (activeSlot.routineSlot || activeSlot.routine_slot || activeSlot.slotKey)
+        (activeSlot.routineSlot || activeSlot.routine_slot || activeSlot.slotKey),
     );
   }, [activeDaySlots, activeSlot]);
 
@@ -960,10 +1059,29 @@ export function DailyRoutinePage() {
       ? activeDaySlots[currentSlotIndex + 1]
       : null;
 
+  const activeSlotDayObj = useMemo(() => {
+    if (!activeSlot) return null;
+    return currentDays.find((d) => d.key === (activeSlot.dayKey || activeSlot.day)) || null;
+  }, [activeSlot, currentDays]);
+
+  const canGoToAttendance = Boolean(
+    activeSlot && !prevSlot && activeSlotDayObj && !activeSlotDayObj.isLocked,
+  );
+
+  const canGoToDismissal = Boolean(
+    activeSlot &&
+    !nextSlot &&
+    activeSlotDayObj &&
+    !activeSlotDayObj.isLocked &&
+    activeSlotDayObj.isAttendanceRecorded,
+  );
+
   const handlePrevSlot = () => {
     if (prevSlot) {
       const dayObj = currentDays.find((d) => d.key === (prevSlot.dayKey || prevSlot.day));
       handleSelectSlot(prevSlot, dayObj);
+    } else if (canGoToAttendance && activeSlotDayObj) {
+      handleSelectDay(activeSlotDayObj, 'attendance');
     }
   };
 
@@ -971,13 +1089,19 @@ export function DailyRoutinePage() {
     if (nextSlot) {
       const dayObj = currentDays.find((d) => d.key === (nextSlot.dayKey || nextSlot.day));
       handleSelectSlot(nextSlot, dayObj);
+    } else if (canGoToDismissal && activeSlotDayObj) {
+      handleSelectDay(activeSlotDayObj, 'dismissal');
     }
   };
 
   // Close modals on Escape key or navigate slots / weeks with ArrowLeft / ArrowRight
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName) || e.target?.isContentEditable) return;
+      if (
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName) ||
+        e.target?.isContentEditable
+      )
+        return;
 
       if (e.key === 'Escape') {
         if (cleanConfirmDialog) {
@@ -990,14 +1114,42 @@ export function DailyRoutinePage() {
         return;
       }
 
-      // Phím tắt điều hướng hoạt động trong ngày khi Drawer đang mở
+      // Phím tắt điều hướng hoạt động trong ngày khi Drawer đang mở:
+      // Nội dung hoạt động -> Đánh giá học sinh -> Slot tiếp theo (Nội dung hoạt động) -> ... -> Đón trẻ
       if (activeSlot) {
-        if (e.key === 'ArrowLeft' && prevSlot) {
+        if (e.key === 'ArrowRight') {
+          if (activityTab === 'content') {
+            e.preventDefault();
+            setActivityTab('assessment');
+          } else if (nextSlot || canGoToDismissal) {
+            e.preventDefault();
+            handleNextSlot();
+          }
+        } else if (e.key === 'ArrowLeft') {
+          if (activityTab === 'assessment') {
+            e.preventDefault();
+            setActivityTab('content');
+          } else if (prevSlot) {
+            e.preventDefault();
+            const dayObj = currentDays.find((d) => d.key === (prevSlot.dayKey || prevSlot.day));
+            handleSelectSlot(prevSlot, dayObj, 'assessment');
+          } else if (canGoToAttendance) {
+            e.preventDefault();
+            handleSelectDay(activeSlotDayObj, 'attendance');
+          }
+        }
+        return;
+      }
+
+      // Khi đang mở Drawer ngày (Điểm danh / Sức khỏe / Đón trẻ):
+      // Nhấn -> ở Điểm danh/Sức khỏe chuyển xuống tiết đầu tiên; nhấn <- ở Đón trẻ quay lại tiết cuối cùng
+      if (activeDay && activeDaySlots.length > 0) {
+        if (e.key === 'ArrowRight' && dayTab !== 'dismissal') {
           e.preventDefault();
-          handlePrevSlot();
-        } else if (e.key === 'ArrowRight' && nextSlot) {
+          handleSelectSlot(activeDaySlots[0], activeDay, 'content');
+        } else if (e.key === 'ArrowLeft' && dayTab === 'dismissal') {
           e.preventDefault();
-          handleNextSlot();
+          handleSelectSlot(activeDaySlots[activeDaySlots.length - 1], activeDay, 'assessment');
         }
         return;
       }
@@ -1015,7 +1167,21 @@ export function DailyRoutinePage() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeSlot, activeDay, isCalendarOpen, prevSlot, nextSlot, selectedWeekId, currentDays]);
+  }, [
+    activeSlot,
+    activeDay,
+    activityTab,
+    dayTab,
+    activeDaySlots,
+    isCalendarOpen,
+    prevSlot,
+    nextSlot,
+    canGoToAttendance,
+    canGoToDismissal,
+    activeSlotDayObj,
+    selectedWeekId,
+    currentDays,
+  ]);
 
   if (id && /^\d+$/.test(String(id))) {
     return <NotFoundPage />;
@@ -1041,7 +1207,10 @@ export function DailyRoutinePage() {
             {t('nav.dailyRoutine', 'Nhật ký ngày')}
           </h1>
           <p className="text-[12px] text-muted-foreground font-normal">
-            {t('dailyRoutine.subtitle', 'Theo dõi thời khóa biểu, điểm danh, đánh giá và sức khỏe học sinh theo từng tiết học')}
+            {t(
+              'dailyRoutine.subtitle',
+              'Theo dõi thời khóa biểu, điểm danh, đánh giá và sức khỏe học sinh theo từng tiết học',
+            )}
           </p>
         </div>
 
@@ -1050,23 +1219,47 @@ export function DailyRoutinePage() {
           {/* Badge / Nút Tuần hiện tại: Xanh lá khi ở tuần hiện tại, Xám & bấm để quay về khi ở tuần khác */}
           <button
             type="button"
-            onClick={!activeWeekObj?.isCurrentWeek ? handleGoToCurrentWeek : undefined}
-            disabled={activeWeekObj?.isCurrentWeek}
+            onClick={
+              hasCurrentWeekInYear
+                ? !activeWeekObj?.isCurrentWeek
+                  ? handleGoToCurrentWeek
+                  : undefined
+                : activeWeekObj?.id !== calendarWeeks[0]?.id
+                  ? handleGoToCurrentWeek
+                  : undefined
+            }
+            disabled={
+              hasCurrentWeekInYear
+                ? activeWeekObj?.isCurrentWeek
+                : activeWeekObj?.id === calendarWeeks[0]?.id
+            }
             className={cn(
               'inline-flex items-center px-2.5 h-8 text-[12px] font-medium rounded-none border shrink-0 select-none whitespace-nowrap transition-all',
-              activeWeekObj?.isCurrentWeek
+              (
+                hasCurrentWeekInYear
+                  ? activeWeekObj?.isCurrentWeek
+                  : activeWeekObj?.id === calendarWeeks[0]?.id
+              )
                 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 cursor-default'
-                : 'bg-muted/70 hover:bg-muted text-muted-foreground hover:text-foreground border-border hover:border-foreground/30 cursor-pointer shadow-2xs active:scale-[0.98]'
+                : 'bg-muted/70 hover:bg-muted text-muted-foreground hover:text-foreground border-border hover:border-foreground/30 cursor-pointer shadow-2xs active:scale-[0.98]',
             )}
             title={
-              activeWeekObj?.isCurrentWeek
-                ? t('planning.currentWeekBadge', 'Tuần hiện tại')
-                : t('planning.backToCurrentWeek', 'Về tuần hiện tại')
+              hasCurrentWeekInYear
+                ? activeWeekObj?.isCurrentWeek
+                  ? t('planning.currentWeekBadge', 'Tuần hiện tại')
+                  : t('planning.backToCurrentWeek', 'Về tuần hiện tại')
+                : activeWeekObj?.id === calendarWeeks[0]?.id
+                  ? t('planning.firstWeekBadge', 'Tuần đầu năm')
+                  : t('planning.backToFirstWeek', 'Về tuần đầu năm')
             }
           >
-            {activeWeekObj?.isCurrentWeek
-              ? t('planning.currentWeekBadge', 'Tuần hiện tại')
-              : t('planning.backToCurrentWeek', 'Về tuần hiện tại')}
+            {hasCurrentWeekInYear
+              ? activeWeekObj?.isCurrentWeek
+                ? t('planning.currentWeekBadge', 'Tuần hiện tại')
+                : t('planning.backToCurrentWeek', 'Về tuần hiện tại')
+              : activeWeekObj?.id === calendarWeeks[0]?.id
+                ? t('planning.firstWeekBadge', 'Tuần đầu năm')
+                : t('planning.backToFirstWeek', 'Về tuần đầu năm')}
           </button>
 
           {/* Khung đồng bộ hiển thị Tuần (chiều rộng cố định để không bị co giãn hay nhảy khung) */}
@@ -1074,7 +1267,7 @@ export function DailyRoutinePage() {
             <button
               type="button"
               onClick={handlePrevWeek}
-              disabled={CALENDAR_WEEKS.findIndex((w) => w.id === selectedWeekId) <= 0}
+              disabled={calendarWeeks.findIndex((w) => w.id === selectedWeekId) <= 0}
               className="size-8 flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground border-r border-border transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed shrink-0"
               title={t('attendance.prevWeek', 'Tuần trước (Phím ←)')}
             >
@@ -1082,13 +1275,17 @@ export function DailyRoutinePage() {
             </button>
 
             <div className="w-[195px] h-8 flex items-center justify-center font-medium select-none text-[12.5px] text-foreground tabular-nums shrink-0">
-              <span>{t('common.week', 'Tuần')} {activeWeekObj?.label}</span>
+              <span>
+                {t('common.week', 'Tuần')} {activeWeekObj?.label}
+              </span>
             </div>
 
             <button
               type="button"
               onClick={handleNextWeek}
-              disabled={CALENDAR_WEEKS.findIndex((w) => w.id === selectedWeekId) >= CALENDAR_WEEKS.length - 1}
+              disabled={
+                calendarWeeks.findIndex((w) => w.id === selectedWeekId) >= calendarWeeks.length - 1
+              }
               className="size-8 flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground border-l border-border transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed shrink-0"
               title={t('attendance.nextWeek', 'Tuần sau (Phím →)')}
             >
@@ -1104,7 +1301,7 @@ export function DailyRoutinePage() {
               'size-8 flex items-center justify-center border border-border transition-colors cursor-pointer rounded-none shrink-0',
               isCalendarOpen
                 ? 'bg-primary text-primary-foreground border-primary'
-                : 'bg-background hover:bg-muted text-muted-foreground hover:text-foreground'
+                : 'bg-background hover:bg-muted text-muted-foreground hover:text-foreground',
             )}
             title={t('attendance.toggleCalendar', 'Chọn tuần từ lịch')}
           >
@@ -1119,42 +1316,42 @@ export function DailyRoutinePage() {
               'inline-flex items-center gap-1.5 px-2.5 h-8 text-[12px] font-medium border rounded-none transition-colors cursor-pointer shrink-0 select-none',
               showWeekend
                 ? 'bg-primary/10 text-primary border-primary/40 font-semibold'
-                : 'bg-background hover:bg-muted text-muted-foreground hover:text-foreground border-border'
+                : 'bg-background hover:bg-muted text-muted-foreground hover:text-foreground border-border',
             )}
-            title={showWeekend ? t('daily.hideWeekend', 'Ẩn Thứ 7 & Chủ nhật') : t('daily.showWeekend', 'Hiện Thứ 7 & Chủ nhật')}
+            title={
+              showWeekend
+                ? t('daily.hideWeekend', 'Ẩn Thứ 7 & Chủ nhật')
+                : t('daily.showWeekend', 'Hiện Thứ 7 & Chủ nhật')
+            }
           >
             <HugeiconsIcon icon={Calendar03Icon} size={14} />
-            <span>{showWeekend ? t('daily.hideWeekendShort', 'Ẩn T7, CN') : t('daily.showWeekendShort', 'Hiện T7, CN')}</span>
+            <span>
+              {showWeekend
+                ? t('daily.hideWeekendShort', 'Ẩn T7, CN')
+                : t('daily.showWeekendShort', 'Hiện T7, CN')}
+            </span>
           </button>
         </div>
       </div>
 
       {/* 1.1 Thanh tổng quan hôm nay (Today's Pulse Strip: Tinh gọn, chuyên nghiệp, gắn liền với nhịp vận hành) */}
       <div className="flex items-center justify-between gap-3 px-3.5 py-2 border border-border bg-card text-[12.5px] rounded-none select-none shadow-2xs overflow-hidden">
-        {/* Khối bên trái: Hôm nay & Trạng thái hoạt động & Chủ đề/Chủ đề nhánh trên cùng 1 hàng */}
+        {/* Khối bên trái: Chủ đề/Chủ đề nhánh */}
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          {/* Thứ & Ngày */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <span className="text-[14px] font-bold tracking-tight text-foreground whitespace-nowrap">
-              {todayDay ? `${todayDay.name}, ${todayDay.date}` : `${t('daily.badgeToday', 'Hôm nay')}, ${pad(now.getDate())}/${pad(now.getMonth() + 1)}`}
-            </span>
-          </div>
-
-          {/* Vạch phân cách */}
-          <div className="h-3.5 w-px bg-border/80 hidden sm:block shrink-0" />
-
           {/* Chủ đề & Chủ đề nhánh dạng phân cấp chuyên nghiệp với Tooltip & Truncate thông minh */}
           <div
             className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground min-w-0 flex-1 overflow-hidden"
             title={`${t('daily.theme', 'Chủ đề')}: ${currentThemeName || t('daily.noTheme', 'Chưa có chủ đề')}${currentSubThemeName ? ` / ${currentSubThemeName}` : ''}`}
           >
-            <span className="text-muted-foreground/80 font-normal shrink-0">{t('daily.theme', 'Chủ đề')}:</span>
+            <span className="text-muted-foreground/80 font-normal shrink-0">
+              {t('daily.theme', 'Chủ đề')}:
+            </span>
             <span
               className={cn(
                 'truncate shrink min-w-0',
                 currentThemeName
                   ? 'font-semibold text-foreground max-w-[240px]'
-                  : 'font-normal italic text-muted-foreground/80'
+                  : 'font-normal italic text-muted-foreground/80',
               )}
               title={currentThemeName || t('daily.noTheme', 'Chưa có chủ đề')}
             >
@@ -1180,17 +1377,17 @@ export function DailyRoutinePage() {
             const showDismissalInstead = Boolean(
               todayMetrics.classStatus === 'DISMISSING' ||
               todayMetrics.classStatus === 'COMPLETED' ||
-              (todayMetrics.isAttDone && todayMetrics.dismissedCount > 0)
+              (todayMetrics.isAttDone && todayMetrics.dismissedCount > 0),
             );
             const hasHealthData = Boolean(
-              todayMetrics.isHlthDone || todayMetrics.healthAttentionCount > 0
+              todayMetrics.isHlthDone || todayMetrics.healthAttentionCount > 0,
             );
 
             return (
               <div
                 className={cn(
                   'inline-flex items-center border border-border divide-x divide-border bg-background shadow-2xs rounded-none overflow-hidden shrink-0',
-                  isTodayLocked && 'opacity-60'
+                  isTodayLocked && 'opacity-60',
                 )}
               >
                 {!showDismissalInstead ? (
@@ -1203,23 +1400,40 @@ export function DailyRoutinePage() {
                       'inline-flex items-center gap-2 px-3 py-1.5 text-[12px] transition-colors',
                       isTodayLocked
                         ? 'cursor-not-allowed text-muted-foreground pointer-events-none'
-                        : 'hover:bg-muted/60 cursor-pointer text-foreground'
+                        : 'hover:bg-muted/60 cursor-pointer text-foreground',
                     )}
-                    title={isTodayLocked ? t('daily.lockedDayTooltip', 'Ngày đã khóa') : t('attendance.quickCheckInTooltip', 'Nhấp để xem hoặc điểm danh hôm nay')}
+                    title={
+                      isTodayLocked
+                        ? t('daily.lockedDayTooltip', 'Ngày đã khóa')
+                        : t('attendance.quickCheckInTooltip', 'Nhấp để xem hoặc điểm danh hôm nay')
+                    }
                   >
-                    <HugeiconsIcon icon={TaskDone01Icon} size={14} className="text-muted-foreground shrink-0" />
-                    <span className="text-muted-foreground text-[11.5px] font-medium">{t('attendance.title', 'Điểm danh')}:</span>
+                    <HugeiconsIcon
+                      icon={TaskDone01Icon}
+                      size={14}
+                      className="text-muted-foreground shrink-0"
+                    />
+                    <span className="text-muted-foreground text-[11.5px] font-medium">
+                      {t('attendance.title', 'Điểm danh')}:
+                    </span>
                     {isTodayLocked ? (
                       <span className="text-muted-foreground/60">—</span>
                     ) : todayMetrics.isAttDone ? (
                       <span className="font-medium text-foreground tabular-nums">
-                        {todayMetrics.presentCount}/{todayMetrics.totalStudents} <span className="font-normal text-muted-foreground">{t('attendance.presentUnit', 'có mặt')}</span>
+                        {todayMetrics.presentCount}/{todayMetrics.totalStudents}{' '}
+                        <span className="font-normal text-muted-foreground">
+                          {t('attendance.presentUnit', 'có mặt')}
+                        </span>
                         {todayMetrics.absentCount > 0 && (
-                          <span className="ml-1 text-[11px] text-rose-600 dark:text-rose-400 font-medium">({todayMetrics.absentCount} {t('attendance.absentUnit', 'vắng')})</span>
+                          <span className="ml-1 text-[11px] text-rose-600 dark:text-rose-400 font-medium">
+                            ({todayMetrics.absentCount} {t('attendance.absentUnit', 'vắng')})
+                          </span>
                         )}
                       </span>
                     ) : (
-                      <span className="text-muted-foreground font-normal">{t('attendance.notRecordedYet', 'Chưa điểm danh')}</span>
+                      <span className="text-muted-foreground font-normal">
+                        {t('attendance.notRecordedYet', 'Chưa điểm danh')}
+                      </span>
                     )}
                   </button>
                 ) : (
@@ -1232,53 +1446,42 @@ export function DailyRoutinePage() {
                       'inline-flex items-center gap-2 px-3 py-1.5 text-[12px] transition-colors',
                       isTodayLocked
                         ? 'cursor-not-allowed text-muted-foreground pointer-events-none'
-                        : 'hover:bg-muted/60 cursor-pointer text-foreground'
+                        : 'hover:bg-muted/60 cursor-pointer text-foreground',
                     )}
-                    title={isTodayLocked ? t('daily.lockedDayTooltip', 'Ngày đã khóa') : t('attendance.quickDismissalTooltip', 'Nhấp để xem hoặc ghi nhận đón trẻ hôm nay')}
+                    title={
+                      isTodayLocked
+                        ? t('daily.lockedDayTooltip', 'Ngày đã khóa')
+                        : t(
+                            'attendance.quickDismissalTooltip',
+                            'Nhấp để xem hoặc ghi nhận đón trẻ hôm nay',
+                          )
+                    }
                   >
-                    <HugeiconsIcon icon={Door01Icon} size={14} className="text-muted-foreground shrink-0" />
-                    <span className="text-muted-foreground text-[11.5px] font-medium">{t('attendance.tabDismissal', 'Đón trẻ')}:</span>
+                    <HugeiconsIcon
+                      icon={Door01Icon}
+                      size={14}
+                      className="text-muted-foreground shrink-0"
+                    />
+                    <span className="text-muted-foreground text-[11.5px] font-medium">
+                      {t('attendance.tabDismissal', 'Đón trẻ')}:
+                    </span>
                     {isTodayLocked ? (
                       <span className="text-muted-foreground/60">—</span>
                     ) : todayMetrics.classStatus === 'COMPLETED' ? (
                       <span className="font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
-                        {t('attendance.allDismissedDone', 'Đã đón hết')} ({todayMetrics.dismissedCount}/{todayMetrics.presentCount})
+                        {t('attendance.allDismissedDone', 'Đã đón hết')} (
+                        {todayMetrics.dismissedCount}/{todayMetrics.presentCount})
                       </span>
                     ) : todayMetrics.isAttDone ? (
                       <span className="font-medium text-foreground tabular-nums">
-                        {todayMetrics.dismissedCount}/{todayMetrics.presentCount} <span className="font-normal text-muted-foreground">{t('attendance.dismissedUnit', 'đã về')}</span>
+                        {todayMetrics.dismissedCount}/{todayMetrics.presentCount}{' '}
+                        <span className="font-normal text-muted-foreground">
+                          {t('attendance.dismissedUnit', 'đã về')}
+                        </span>
                       </span>
                     ) : (
-                      <span className="text-muted-foreground font-normal">{t('attendance.waitingAttendance', 'Chờ điểm danh')}</span>
-                    )}
-                  </button>
-                )}
-
-                {/* 3. Sức khỏe: Chỉ hiển thị khi có dữ liệu ghi nhận */}
-                {hasHealthData && (
-                  <button
-                    type="button"
-                    disabled={isTodayLocked}
-                    onClick={() => !isTodayLocked && handleOpenTodayTab('health')}
-                    className={cn(
-                      'inline-flex items-center gap-2 px-3 py-1.5 text-[12px] transition-colors',
-                      isTodayLocked
-                        ? 'cursor-not-allowed text-muted-foreground pointer-events-none'
-                        : 'hover:bg-muted/60 cursor-pointer text-foreground'
-                    )}
-                    title={isTodayLocked ? t('daily.lockedDayTooltip', 'Ngày đã khóa') : t('health.quickHealthTooltip', 'Nhấp để xem hoặc cập nhật sức khỏe hôm nay')}
-                  >
-                    <HugeiconsIcon icon={MedicalFileIcon} size={14} className="text-muted-foreground shrink-0" />
-                    <span className="text-muted-foreground text-[11.5px] font-medium">{t('health.title', 'Sức khỏe')}:</span>
-                    {isTodayLocked ? (
-                      <span className="text-muted-foreground/60">—</span>
-                    ) : todayMetrics.healthAttentionCount > 0 ? (
-                      <span className="font-medium text-amber-700 dark:text-amber-400">
-                        {todayMetrics.healthAttentionCount} {t('health.needAttentionUnit', 'bé cần lưu ý')}
-                      </span>
-                    ) : (
-                      <span className="font-medium text-foreground tabular-nums">
-                        {todayMetrics.healthCount}/{todayMetrics.totalStudents} <span className="font-normal text-muted-foreground">{t('health.checkedUnit', 'đã kiểm tra')}</span>
+                      <span className="text-muted-foreground font-normal">
+                        {t('attendance.waitingAttendance', 'Chờ điểm danh')}
                       </span>
                     )}
                   </button>
@@ -1293,7 +1496,10 @@ export function DailyRoutinePage() {
               type="button"
               disabled
               className="inline-flex items-center gap-1.5 px-3 h-8 text-[12px] font-medium bg-muted/60 text-muted-foreground/45 border border-border/80 rounded-none cursor-not-allowed select-none shadow-none shrink-0"
-              title={t('daily.todayLockedTooltip', 'Hôm nay đã bị khóa (ngày nghỉ hoặc ngoài năm học)')}
+              title={t(
+                'daily.todayLockedTooltip',
+                'Hôm nay đã bị khóa (ngày nghỉ hoặc ngoài năm học)',
+              )}
             >
               <span>{t('daily.openTodayJournal', 'Nhật ký hôm nay')}</span>
               <HugeiconsIcon icon={ArrowRight02Icon} size={13} className="opacity-30" />
@@ -1303,7 +1509,14 @@ export function DailyRoutinePage() {
               type="button"
               onClick={() => handleOpenTodayTab()}
               className="inline-flex items-center gap-1.5 px-3.5 h-8 text-[12px] font-medium bg-[#1447e6] hover:bg-[#1447e6]/90 text-white rounded-none transition-colors cursor-pointer shadow-2xs select-none active:scale-[0.98] shrink-0"
-              title={!activeWeekObj?.isCurrentWeek ? t('daily.openTodayJournalOtherWeekTooltip', 'Mở nhật ký ngày hôm nay (Đang xem tuần khác)') : undefined}
+              title={
+                !activeWeekObj?.isCurrentWeek
+                  ? t(
+                      'daily.openTodayJournalOtherWeekTooltip',
+                      'Mở nhật ký ngày hôm nay (Đang xem tuần khác)',
+                    )
+                  : undefined
+              }
             >
               <span>{t('daily.openTodayJournal', 'Mở nhật ký hôm nay')}</span>
               <HugeiconsIcon icon={ArrowRight02Icon} size={13} />
@@ -1354,7 +1567,10 @@ export function DailyRoutinePage() {
                   {t('planning.selectWeek', 'Chọn tuần học')}
                 </h2>
                 <p className="text-[12px] text-muted-foreground font-normal">
-                  {t('daily.selectWeekDrawerSubtitle', 'Lựa chọn tuần để xem thời khóa biểu và nhật ký ngày')}
+                  {t(
+                    'daily.selectWeekDrawerSubtitle',
+                    'Lựa chọn tuần để xem thời khóa biểu và nhật ký ngày',
+                  )}
                 </p>
               </div>
 
@@ -1372,6 +1588,8 @@ export function DailyRoutinePage() {
               <WeekPickerCalendar
                 className="w-full border-l-0 shadow-none p-0"
                 selectedWeek={selectedWeekId}
+                academicYear={currentAcademicYear}
+                weeks={calendarWeeks}
                 onSelectWeek={(week) => {
                   setSelectedWeekId(week.id);
                   setActiveSlot(null);
@@ -1397,532 +1615,573 @@ export function DailyRoutinePage() {
       )}
 
       {/* 4. Day Drawer: Điểm danh & Sức khoẻ theo thứ / ngày */}
-      {activeDay && (() => {
-        // Mở cho phép điểm danh, sức khoẻ, đón trẻ trong tương lai theo yêu cầu
-        const isDayInPast = false;
-        const todayStr = new Date().toISOString().slice(0, 10);
-        const isDayInFuture = false;
-        const isDayLockedForEdit = isBgh || Boolean(activeDay?.isLocked) || isSchoolYearEnded;
-        const isHealthLockedForEdit = isBgh || Boolean(activeDay?.isLocked) || isSchoolYearEnded;
+      {activeDay &&
+        (() => {
+          // Mở cho phép điểm danh, sức khoẻ, đón trẻ trong tương lai theo yêu cầu
+          const isDayInPast = false;
+          const todayStr = new Date().toISOString().slice(0, 10);
+          const isDayInFuture = false;
+          const isDayLockedForEdit = isBgh || Boolean(activeDay?.isLocked) || isSchoolYearEnded;
+          const isHealthLockedForEdit = isBgh || Boolean(activeDay?.isLocked) || isSchoolYearEnded;
 
-        return (
-          <div className="fixed inset-0 z-50 flex justify-end">
-            {/* Backdrop */}
-            <div
-              onClick={handleCloseDay}
-              className="fixed inset-0 bg-black/15 transition-opacity animate-in fade-in-0 duration-200"
-            />
+          return (
+            <div className="fixed inset-0 z-50 flex justify-end">
+              {/* Backdrop */}
+              <div
+                onClick={handleCloseDay}
+                className="fixed inset-0 bg-black/15 transition-opacity animate-in fade-in-0 duration-200"
+              />
 
-            {/* Large Day Drawer Panel */}
-            <div
-              className="relative w-full max-w-[680px] sm:max-w-[740px] h-full bg-card border-l border-border shadow-2xl flex flex-col justify-between text-foreground select-none overflow-hidden animate-in slide-in-from-right duration-250 ease-out z-10"
-              onClick={(e) => e.stopPropagation()}
-              data-name="DayRoutineDrawer"
-            >
-              {/* Header: Sạch sẽ, có badge thứ/ngày tinh tế để giáo viên không nhầm lẫn */}
-              <div className="px-6 pt-5 pb-0 border-b border-border shrink-0 bg-card flex flex-col gap-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-col gap-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-[18px] font-semibold text-foreground tracking-tight truncate">
-                        {t('daily.attendanceHealthDrawerTitle', 'Điểm danh & Sức khỏe')}
-                      </h2>
-                      {activeDay?.isToday && (
-                        <span className="inline-flex items-center h-6 px-2.5 text-[11.5px] font-semibold border border-blue-500/25 bg-blue-500/10 text-[#1447e6] dark:text-blue-400 rounded-none shrink-0 select-none whitespace-nowrap">
-                          {t('daily.badgeToday', 'Hôm nay')}
-                        </span>
-                      )}
-                      {isDayInPast && (
-                        <span className="inline-flex items-center h-6 px-2.5 text-[11.5px] font-medium border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded-none shrink-0 select-none whitespace-nowrap">
-                          {t('daily.pastDayViewOnly', 'Đã qua ngày (Chỉ xem)')}
-                        </span>
-                      )}
-                      {activeDay?.date && (
-                        <span className="inline-flex items-center h-6 px-2 text-[11.5px] font-medium bg-muted/80 text-foreground border border-border/80 shrink-0 select-none">
-                          {activeDay.name ? `${activeDay.name}, ${activeDay.date}` : activeDay.date}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[12px] text-muted-foreground font-normal">
-                      {t('daily.attendanceHealthDrawerDesc', 'Ghi nhận điểm danh và theo dõi chỉ số sức khỏe của học sinh')}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {/* Menu 3 chấm Tùy chọn khác */}
-                    {!isDayLockedForEdit && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                            type="button"
-                            className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-none transition-colors cursor-pointer shrink-0"
-                            title={t('common.moreOptions', 'Tùy chọn khác')}
-                          >
-                            <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-52 rounded-none shadow-md">
-                          <DropdownMenuItem
-                        disabled={!activeDay?.isAttendanceRecorded || isCleaningDay}
-                        onClick={() =>
-                          setCleanConfirmDialog({
-                            type: 'attendance',
-                            title: t('daily.deleteAttendanceDayTitle', 'Xóa điểm danh ngày này'),
-                            message: t(
-                              'daily.confirmDeleteAttendanceDayDesc',
-                              'Bạn có chắc chắn muốn xóa toàn bộ điểm danh của ngày {{date}}? Thao tác này không thể hoàn tác.',
-                              { date: activeDay?.date || activeDay?.name }
-                            ),
-                          })
-                        }
-                        className="cursor-pointer text-[12.5px] py-2 px-3 text-foreground rounded-none disabled:opacity-35 disabled:cursor-not-allowed"
-                      >
-                        <span>{t('daily.deleteAttendanceDayBtn', 'Xoá điểm danh ngày này')}</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        disabled={!Boolean(activeDay && recordedHealthDays[activeDay.key]) || isCleaningDay}
-                        onClick={() =>
-                          setCleanConfirmDialog({
-                            type: 'health',
-                            title: t('daily.deleteHealthDayTitle', 'Xóa sức khỏe ngày này'),
-                            message: t(
-                              'daily.confirmDeleteHealthDayDesc',
-                              'Bạn có chắc chắn muốn xóa toàn bộ dữ liệu sức khỏe của ngày {{date}}? Thao tác này không thể hoàn tác.',
-                              { date: activeDay?.date || activeDay?.name }
-                            ),
-                          })
-                        }
-                        className="cursor-pointer text-[12.5px] py-2 px-3 text-foreground rounded-none disabled:opacity-35 disabled:cursor-not-allowed"
-                      >
-                        <span>{t('daily.deleteHealthDayBtn', 'Xoá sức khỏe ngày này')}</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        disabled={
-                          !Boolean(activeDay && (recordedDismissalDays[activeDay.key] || students.some((s) => s.checkOutTime))) ||
-                          isCleaningDay
-                        }
-                        onClick={() =>
-                          setCleanConfirmDialog({
-                            type: 'dismissal',
-                            title: t('daily.deleteDismissalDayTitle', 'Xóa đón trẻ ngày này'),
-                            message: t(
-                              'daily.confirmDeleteDismissalDayDesc',
-                              'Bạn có chắc chắn muốn xóa toàn bộ thông tin đón trẻ của ngày {{date}}? Tất cả học sinh đã đón sẽ quay về trạng thái "Đang ở lớp".',
-                              { date: activeDay?.date || activeDay?.name }
-                            ),
-                          })
-                        }
-                        className="cursor-pointer text-[12.5px] py-2 px-3 text-foreground rounded-none disabled:opacity-35 disabled:cursor-not-allowed"
-                      >
-                        <span>{t('daily.deleteDismissalDayBtn', 'Xoá đón trẻ ngày này')}</span>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={handleCloseDay}
-                    className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-none transition-colors cursor-pointer shrink-0"
-                    title={t('common.close', 'Đóng (Esc)')}
-                  >
-                    <HugeiconsIcon icon={Cancel01Icon} size={16} />
-                  </button>
-                </div>
-              </div>
-
-              {/* 3 Tabs: Điểm danh · Sức khỏe · Đón trẻ */}
-              <div className="flex items-center gap-4 border-b border-border/80 -mx-6 px-6 text-[13px] pt-1">
-                <button
-                  type="button"
-                  onClick={() => setDayTab('attendance')}
-                  className={cn(
-                    'pb-2.5 px-1 font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-2 -mb-[1px]',
-                    dayTab === 'attendance'
-                      ? 'border-primary text-foreground font-semibold'
-                      : 'border-transparent text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  <HugeiconsIcon icon={TaskDone01Icon} size={15} />
-                  <span>{t('attendance.title', 'Điểm danh')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDayTab('health')}
-                  className={cn(
-                    'pb-2.5 px-1 font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-2 -mb-[1px]',
-                    dayTab === 'health'
-                      ? 'border-primary text-foreground font-semibold'
-                      : 'border-transparent text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  <HugeiconsIcon icon={MedicalFileIcon} size={15} />
-                  <span>{t('health.title', 'Sức khỏe')}</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={!activeDay?.isAttendanceRecorded}
-                  onClick={() => activeDay?.isAttendanceRecorded && setDayTab('dismissal')}
-                  className={cn(
-                    'pb-2.5 px-1 font-medium border-b-2 transition-colors flex items-center gap-2 -mb-[1px]',
-                    !activeDay?.isAttendanceRecorded
-                      ? 'border-transparent text-muted-foreground/35 cursor-not-allowed'
-                      : dayTab === 'dismissal'
-                        ? 'border-primary text-foreground font-semibold cursor-pointer'
-                        : 'border-transparent text-muted-foreground hover:text-foreground cursor-pointer'
-                  )}
-                  title={
-                    !activeDay?.isAttendanceRecorded
-                      ? t('attendance.dismissalDisabledHint', 'Cần hoàn thành điểm danh ngày này trước khi đón trẻ')
-                      : undefined
-                  }
-                >
-                  <HugeiconsIcon
-                    icon={Door01Icon}
-                    size={15}
-                  />
-                  <span>{t('attendance.tabDismissal', 'Đón trẻ')}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Tab Body Content */}
-            <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-background/50">
-              {dayTab === 'attendance' && (
-                <AttendanceCheckInPanel
-                  classId={targetClassId}
-                  date={activeDay?.fullDate || '2026-10-13'}
-                  initialStudents={students}
-                  isRecorded={Boolean(activeDay?.isAttendanceRecorded)}
-                  readOnly={isDayLockedForEdit}
-                  onTabChange={setDayTab}
-                  onClose={handleCloseDay}
-                  onStudentsChange={setStudents}
-                  onSaveSuccess={(updated) => {
-                    setStudents(updated);
-                    if (activeDay?.key) {
-                      setAttendanceOverrides((prev) => ({
-                        ...prev,
-                        [`${activeWeekObj.id}-${activeDay.key}`]: true,
-                      }));
-                      setActiveDay((prev) => prev ? { ...prev, isAttendanceRecorded: true } : null);
-                    }
-                  }}
-                  onCleanSuccess={(resetStudents) => {
-                    const cleaned = resetStudents.map((s) => ({
-                      ...s,
-                      checkOutTime: null,
-                      checkOutTimeFormatted: null,
-                      pickupPerson: '',
-                      pickupPersonName: null,
-                      pickupRelationship: null,
-                    }));
-                    setStudents(cleaned);
-                    if (activeDay?.key) {
-                      setAttendanceOverrides((prev) => ({
-                        ...prev,
-                        [`${activeWeekObj.id}-${activeDay.key}`]: false,
-                      }));
-                      setRecordedDismissalDays((prev) => ({
-                        ...prev,
-                        [activeDay.key]: false,
-                      }));
-                      if (activeDay?.fullDate) {
-                        setDismissalOverrides((prev) => ({
-                          ...prev,
-                          [activeDay.fullDate]: false,
-                        }));
-                      }
-                      setActiveDay((prev) => prev ? { ...prev, isAttendanceRecorded: false, isDismissalRecorded: false } : null);
-                    }
-                    setDismissalRefreshKey((prev) => prev + 1);
-                    if (dayTab === 'dismissal') {
-                      setDayTab('attendance');
-                    }
-                  }}
-                  hideHeader
-                />
-              )}
-              {dayTab === 'health' && (
-                <HealthMeasurementPanel
-                  classId={targetClassId}
-                  date={activeDay?.fullDate || '2026-10-12'}
-                  initialStudents={students}
-                  isRecorded={Boolean(activeDay && (recordedHealthDays[activeDay.key] || activeDay.isHealthRecorded))}
-                  readOnly={isHealthLockedForEdit}
-                  onTabChange={setDayTab}
-                  onClose={handleCloseDay}
-                  onStudentsChange={setStudents}
-                  onSaveSuccess={(updated) => {
-                    setStudents(updated);
-                    if (activeDay?.key) {
-                      setRecordedHealthDays((prev) => ({ ...prev, [activeDay.key]: true }));
-                    }
-                  }}
-                  onCleanSuccess={(resetStudents) => {
-                    setStudents(resetStudents);
-                    if (activeDay?.key) {
-                      setRecordedHealthDays((prev) => {
-                        const next = { ...prev };
-                        delete next[activeDay.key];
-                        return next;
-                      });
-                    }
-                  }}
-                  hideHeader
-                />
-              )}
-              {dayTab === 'dismissal' && (
-                <ChildDismissalPanel
-                  key={`${targetClassId}-${activeDay?.fullDate || '2026-10-13'}-${dismissalRefreshKey}`}
-                  classId={targetClassId}
-                  date={activeDay?.fullDate || '2026-10-13'}
-                  readOnly={isDayLockedForEdit}
-                  onTabChange={setDayTab}
-                  onClose={handleCloseDay}
-                  onDismissalChange={handleDismissalChange}
-                  hideHeader
-                />
-              )}
-            </div>
-          </div>
-        </div>
-        );
-      })()}
-
-      {/* 5. Slot Drawer: Hoạt động giáo dục (Tab 1: Nội dung, Tab 2: Chấm điểm) */}
-      {activeSlot && (() => {
-        const slotDayObj = currentDays.find(
-          (d) => d.key === activeSlot?.day || d.key === activeSlot?.dayKey
-        );
-        const slotDayDate = slotDayObj?.date;
-        const slotTimeStr = activeSlot?.startTime ? `${activeSlot.startTime}${activeSlot.endTime ? ` – ${activeSlot.endTime}` : ''}` : null;
-
-        const slotTitle = (activeSlot?.title || '').trim();
-        const slotRoutineKey = activeSlot?.routineSlot || activeSlot?.routine_slot || activeSlot?.slotKey;
-        let slotActivityType = activeSlot?.activityType || activeSlot?.activity_type;
-        if (!slotActivityType) {
-          if (slotTitle.startsWith('Tạo hình') || slotTitle.includes('Tô màu')) {
-            slotActivityType = 'Tạo hình';
-          } else if (slotTitle.startsWith('Thơ') || slotTitle.includes('Đèn giao thông')) {
-            slotActivityType = 'Thơ';
-          } else if (slotTitle.startsWith('Âm nhạc')) {
-            slotActivityType = 'Âm nhạc';
-          } else if (slotTitle.startsWith('Vận động')) {
-            slotActivityType = slotRoutineKey === 'MORNING_EXERCISE' ? 'Thể dục sáng' : 'Vận động';
-          } else if (slotTitle.startsWith('Kể chuyện')) {
-            slotActivityType = 'Kể chuyện';
-          } else if (slotRoutineKey === 'CORNER_PLAY' || slotTitle.includes('Góc')) {
-            slotActivityType = 'Hoạt động góc';
-          } else if (slotRoutineKey === 'OUTDOOR_PLAY' || slotTitle.includes('Ngoài trời')) {
-            slotActivityType = 'Chơi ngoài trời';
-          } else if (slotRoutineKey === 'ARRIVAL_PLAY' || slotTitle.includes('Đón trẻ')) {
-            slotActivityType = 'Đón trẻ, chơi';
-          } else if (slotRoutineKey === 'AFTERNOON_ACTIVITY' || slotTitle.includes('Hoạt động chiều')) {
-            slotActivityType = 'Hoạt động chiều';
-          } else if (slotRoutineKey === 'RETURN_CHILD' || slotTitle.includes('Trả trẻ')) {
-            slotActivityType = 'Trả trẻ';
-          } else if (slotRoutineKey === 'DIRECTED_STUDY') {
-            slotActivityType = 'Hoạt động học';
-          } else {
-            slotActivityType = 'Hoạt động giáo dục';
-          }
-        }
-
-        const isSlotAssessed = Boolean(activeSlot?.status === 'COMPLETED' || activeSlot?.isEvaluated);
-        const slotFullDate = activeSlot?.fullDate || slotDayObj?.fullDate;
-        // Tạm thời tắt khóa qua ngày theo yêu cầu để phục vụ kiểm thử (Thread #8 - ID: 10)
-        const isSlotInPast = false;
-        const isSlotLockedForEdit = isBgh || Boolean(slotDayObj?.isLocked);
-
-        return (
-          <div className="fixed inset-0 z-50 flex justify-end">
-            {/* Backdrop */}
-            <div
-              onClick={handleCloseSlot}
-              className="fixed inset-0 bg-black/15 transition-opacity animate-in fade-in-0 duration-200"
-            />
-
-            {/* Activity Drawer Panel */}
-            <div
-              className="relative w-full max-w-[680px] sm:max-w-[740px] h-full bg-card border-l border-border shadow-2xl flex flex-col justify-between text-foreground select-none overflow-hidden animate-in slide-in-from-right duration-250 ease-out z-10"
-              onClick={(e) => e.stopPropagation()}
-              data-name="ActivityAssessmentDrawer"
-            >
-              {/* Header: Sạch sẽ, có badge ngày/giờ và Hôm nay riêng biệt */}
-              <div className="px-6 pt-5 pb-0 border-b border-border shrink-0 bg-card flex flex-col gap-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-col gap-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-[18px] font-semibold text-foreground tracking-tight truncate">
-                        {activeSlot.title || activeSlot.shortTitle || t('planning.educationalActivity', 'Hoạt động giáo dục')}
-                      </h2>
-                      {isSlotInPast && (
-                        <span className="inline-flex items-center h-6 px-2.5 text-[11.5px] font-medium border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded-none shrink-0 select-none whitespace-nowrap">
-                          {t('daily.pastDayViewOnly', 'Đã qua ngày (Chỉ xem)')}
-                        </span>
-                      )}
-                      {activeSlot.notes?.includes('[Dạy bù') && (
-                        <span className="inline-flex items-center h-6 px-2.5 text-[11.5px] font-medium border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-none shrink-0 select-none whitespace-nowrap">
-                          {activeSlot.notes.match(/\[Dạy bù ngày (.*?)\]/)?.[0] || t('daily.makeupSlotBadge', 'Dạy bù')}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[12px] text-muted-foreground font-normal">
-                      {t('daily.activitySlotDrawerDesc', 'Kế hoạch hoạt động và đánh giá kết quả học sinh')}
-                    </p>
-                  </div>
-
-                  {/* Right controls: Next/Previous trong ngày + Nút Đóng */}
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {activeDaySlots.length > 1 && (
-                      <div className="flex items-center border border-border bg-background rounded-none shadow-2xs mr-1">
-                        <button
-                          type="button"
-                          onClick={handlePrevSlot}
-                          disabled={!prevSlot}
-                          className="size-7 flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground border-r border-border transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                          title={prevSlot ? `${t('daily.prevSlot', 'Tiết trước')} (Phím ←): ${prevSlot.title || prevSlot.shortTitle}` : t('daily.noPrevSlot', 'Không có tiết trước trong ngày')}
-                        >
-                          <HugeiconsIcon icon={ArrowLeft02Icon} size={14} />
-                        </button>
-
-                        <div className="px-2 text-[11.5px] font-medium text-muted-foreground select-none tabular-nums whitespace-nowrap">
-                          {currentSlotIndex >= 0 ? `${currentSlotIndex + 1} / ${activeDaySlots.length}` : '—'}
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={handleNextSlot}
-                          disabled={!nextSlot}
-                          className="size-7 flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                          title={nextSlot ? `${t('daily.nextSlot', 'Tiết sau')} (Phím →): ${nextSlot.title || nextSlot.shortTitle}` : t('daily.noNextSlot', 'Không có tiết sau trong ngày')}
-                        >
-                          <HugeiconsIcon icon={ArrowRight02Icon} size={14} />
-                        </button>
+              {/* Large Day Drawer Panel */}
+              <div
+                className="relative w-full max-w-[680px] sm:max-w-[740px] h-full bg-card border-l border-border shadow-2xl flex flex-col justify-between text-foreground select-none overflow-hidden animate-in slide-in-from-right duration-250 ease-out z-10"
+                onClick={(e) => e.stopPropagation()}
+                data-name="DayRoutineDrawer"
+              >
+                {/* Header: Sạch sẽ, có badge thứ/ngày tinh tế để giáo viên không nhầm lẫn */}
+                <div className="px-6 pt-5 pb-0 border-b border-border shrink-0 bg-card flex flex-col gap-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="text-[18px] font-semibold text-foreground tracking-tight truncate">
+                          {t('daily.attendanceHealthDrawerTitle', 'Điểm danh & Sức khỏe')}
+                        </h2>
+                        {activeDay?.isToday && (
+                          <span className="inline-flex items-center h-6 px-2.5 text-[11.5px] font-semibold border border-blue-500/25 bg-blue-500/10 text-[#1447e6] dark:text-blue-400 rounded-none shrink-0 select-none whitespace-nowrap">
+                            {t('daily.badgeToday', 'Hôm nay')}
+                          </span>
+                        )}
+                        {isDayInPast && (
+                          <span className="inline-flex items-center h-6 px-2.5 text-[11.5px] font-medium border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded-none shrink-0 select-none whitespace-nowrap">
+                            {t('daily.pastDayViewOnly', 'Đã qua ngày (Chỉ xem)')}
+                          </span>
+                        )}
+                        {activeDay?.date && (
+                          <span className="inline-flex items-center h-6 px-2 text-[11.5px] font-medium bg-muted/80 text-foreground border border-border/80 shrink-0 select-none">
+                            {activeDay.name
+                              ? `${activeDay.name}, ${activeDay.date}`
+                              : activeDay.date}
+                          </span>
+                        )}
                       </div>
-                    )}
+                      <p className="text-[12px] text-muted-foreground font-normal">
+                        {t(
+                          'daily.attendanceHealthDrawerDesc',
+                          'Ghi nhận điểm danh và theo dõi chỉ số sức khỏe của học sinh',
+                        )}
+                      </p>
+                    </div>
 
-                    {/* Menu 3 chấm Tùy chọn khác */}
-                    {!isSlotLockedForEdit && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                            type="button"
-                            className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-none transition-colors cursor-pointer shrink-0"
-                            title={t('common.moreOptions', 'Tùy chọn khác')}
-                          >
-                            <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-52 rounded-none shadow-md">
-                          <DropdownMenuItem
-                            disabled={!isSlotAssessed || isCleaningSlot}
-                            onClick={handleCleanSlotAssessment}
-                            className="cursor-pointer text-[12.5px] py-2 px-3 text-foreground rounded-none disabled:opacity-35 disabled:cursor-not-allowed"
-                          >
-                            <span>{t('daily.deleteSlotEvalBtn', 'Xoá đánh giá tiết này')}</span>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {/* Menu 3 chấm Tùy chọn khác */}
+                      {!isDayLockedForEdit && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-none transition-colors cursor-pointer shrink-0"
+                              title={t('common.moreOptions', 'Tùy chọn khác')}
+                            >
+                              <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-52 rounded-none shadow-md">
+                            <DropdownMenuItem
+                              disabled={!activeDay?.isAttendanceRecorded || isCleaningDay}
+                              onClick={() =>
+                                setCleanConfirmDialog({
+                                  type: 'attendance',
+                                  title: t(
+                                    'daily.deleteAttendanceDayTitle',
+                                    'Xóa điểm danh ngày này',
+                                  ),
+                                  message: t(
+                                    'daily.confirmDeleteAttendanceDayDesc',
+                                    'Bạn có chắc chắn muốn xóa toàn bộ điểm danh của ngày {{date}}? Thao tác này không thể hoàn tác.',
+                                    { date: activeDay?.date || activeDay?.name },
+                                  ),
+                                })
+                              }
+                              className="cursor-pointer text-[12.5px] py-2 px-3 text-foreground rounded-none disabled:opacity-35 disabled:cursor-not-allowed"
+                            >
+                              <span>
+                                {t('daily.deleteAttendanceDayBtn', 'Xoá điểm danh ngày này')}
+                              </span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={
+                                !Boolean(activeDay && recordedHealthDays[activeDay.key]) ||
+                                isCleaningDay
+                              }
+                              onClick={() =>
+                                setCleanConfirmDialog({
+                                  type: 'health',
+                                  title: t('daily.deleteHealthDayTitle', 'Xóa sức khỏe ngày này'),
+                                  message: t(
+                                    'daily.confirmDeleteHealthDayDesc',
+                                    'Bạn có chắc chắn muốn xóa toàn bộ dữ liệu sức khỏe của ngày {{date}}? Thao tác này không thể hoàn tác.',
+                                    { date: activeDay?.date || activeDay?.name },
+                                  ),
+                                })
+                              }
+                              className="cursor-pointer text-[12.5px] py-2 px-3 text-foreground rounded-none disabled:opacity-35 disabled:cursor-not-allowed"
+                            >
+                              <span>{t('daily.deleteHealthDayBtn', 'Xoá sức khỏe ngày này')}</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={
+                                !Boolean(
+                                  activeDay &&
+                                  (recordedDismissalDays[activeDay.key] ||
+                                    students.some((s) => s.checkOutTime)),
+                                ) || isCleaningDay
+                              }
+                              onClick={() =>
+                                setCleanConfirmDialog({
+                                  type: 'dismissal',
+                                  title: t('daily.deleteDismissalDayTitle', 'Xóa đón trẻ ngày này'),
+                                  message: t(
+                                    'daily.confirmDeleteDismissalDayDesc',
+                                    'Bạn có chắc chắn muốn xóa toàn bộ thông tin đón trẻ của ngày {{date}}? Tất cả học sinh đã đón sẽ quay về trạng thái "Đang ở lớp".',
+                                    { date: activeDay?.date || activeDay?.name },
+                                  ),
+                                })
+                              }
+                              className="cursor-pointer text-[12.5px] py-2 px-3 text-foreground rounded-none disabled:opacity-35 disabled:cursor-not-allowed"
+                            >
+                              <span>
+                                {t('daily.deleteDismissalDayBtn', 'Xoá đón trẻ ngày này')}
+                              </span>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
 
+                      <button
+                        type="button"
+                        onClick={handleCloseDay}
+                        className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-none transition-colors cursor-pointer shrink-0"
+                        title={t('common.close', 'Đóng (Esc)')}
+                      >
+                        <HugeiconsIcon icon={Cancel01Icon} size={16} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 3 Tabs: Điểm danh · Sức khỏe · Đón trẻ */}
+                  <div className="flex items-center gap-4 border-b border-border/80 -mx-6 px-6 text-[13px] pt-1">
                     <button
                       type="button"
-                      onClick={handleCloseSlot}
-                      className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-none transition-colors cursor-pointer shrink-0"
-                      title={t('common.close', 'Đóng (Esc)')}
+                      onClick={() => setDayTab('attendance')}
+                      className={cn(
+                        'pb-2.5 px-1 font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-2 -mb-[1px]',
+                        dayTab === 'attendance'
+                          ? 'border-primary text-foreground font-semibold'
+                          : 'border-transparent text-muted-foreground hover:text-foreground',
+                      )}
                     >
-                      <HugeiconsIcon icon={Cancel01Icon} size={16} />
+                      <HugeiconsIcon icon={TaskDone01Icon} size={15} />
+                      <span>{t('attendance.title', 'Điểm danh')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDayTab('health')}
+                      className={cn(
+                        'pb-2.5 px-1 font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-2 -mb-[1px]',
+                        dayTab === 'health'
+                          ? 'border-primary text-foreground font-semibold'
+                          : 'border-transparent text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      <HugeiconsIcon icon={MedicalFileIcon} size={15} />
+                      <span>{t('health.title', 'Sức khỏe')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!activeDay?.isAttendanceRecorded}
+                      onClick={() => activeDay?.isAttendanceRecorded && setDayTab('dismissal')}
+                      className={cn(
+                        'pb-2.5 px-1 font-medium border-b-2 transition-colors flex items-center gap-2 -mb-[1px]',
+                        !activeDay?.isAttendanceRecorded
+                          ? 'border-transparent text-muted-foreground/35 cursor-not-allowed'
+                          : dayTab === 'dismissal'
+                            ? 'border-primary text-foreground font-semibold cursor-pointer'
+                            : 'border-transparent text-muted-foreground hover:text-foreground cursor-pointer',
+                      )}
+                      title={
+                        !activeDay?.isAttendanceRecorded
+                          ? t(
+                              'attendance.dismissalDisabledHint',
+                              'Cần hoàn thành điểm danh ngày này trước khi đón trẻ',
+                            )
+                          : undefined
+                      }
+                    >
+                      <HugeiconsIcon icon={Door01Icon} size={15} />
+                      <span>{t('attendance.tabDismissal', 'Đón trẻ')}</span>
                     </button>
                   </div>
                 </div>
 
-                {/* 2 Tabs: Nội dung hoạt động · Đánh giá học sinh */}
-                <div className="flex items-center gap-4 border-b border-border/80 -mx-6 px-6 text-[13px] pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setActivityTab('content')}
-                    className={cn(
-                      'pb-2.5 px-1 font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-2 -mb-[1px]',
-                      activityTab === 'content'
-                        ? 'border-primary text-foreground font-semibold'
-                        : 'border-transparent text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    <HugeiconsIcon icon={BookOpen01Icon} size={15} />
-                    <span>{t('daily.activityContentTab', 'Nội dung hoạt động')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActivityTab('assessment')}
-                    className={cn(
-                      'pb-2.5 px-1 font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-2 -mb-[1px]',
-                      activityTab === 'assessment'
-                        ? 'border-primary text-foreground font-semibold'
-                        : 'border-transparent text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    <HugeiconsIcon icon={CheckListIcon} size={15} />
-                    <span>{t('daily.studentAssessmentTab', 'Đánh giá học sinh')}</span>
-                  </button>
+                {/* Tab Body Content */}
+                <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-background/50">
+                  {dayTab === 'attendance' && (
+                    <AttendanceCheckInPanel
+                      classId={targetClassId}
+                      date={activeDay?.fullDate || '2026-10-13'}
+                      initialStudents={students}
+                      isRecorded={Boolean(activeDay?.isAttendanceRecorded)}
+                      readOnly={isDayLockedForEdit}
+                      onTabChange={setDayTab}
+                      onClose={handleCloseDay}
+                      onStudentsChange={setStudents}
+                      onSaveSuccess={(updated) => {
+                        setStudents(updated);
+                        if (activeDay?.key) {
+                          setAttendanceOverrides((prev) => ({
+                            ...prev,
+                            [`${activeWeekObj.id}-${activeDay.key}`]: true,
+                          }));
+                          setActiveDay((prev) =>
+                            prev ? { ...prev, isAttendanceRecorded: true } : null,
+                          );
+                        }
+                      }}
+                      onCleanSuccess={(resetStudents) => {
+                        const cleaned = resetStudents.map((s) => ({
+                          ...s,
+                          checkOutTime: null,
+                          checkOutTimeFormatted: null,
+                          pickupPerson: '',
+                          pickupPersonName: null,
+                          pickupRelationship: null,
+                        }));
+                        setStudents(cleaned);
+                        if (activeDay?.key) {
+                          setAttendanceOverrides((prev) => ({
+                            ...prev,
+                            [`${activeWeekObj.id}-${activeDay.key}`]: false,
+                          }));
+                          setRecordedDismissalDays((prev) => ({
+                            ...prev,
+                            [activeDay.key]: false,
+                          }));
+                          if (activeDay?.fullDate) {
+                            setDismissalOverrides((prev) => ({
+                              ...prev,
+                              [activeDay.fullDate]: false,
+                            }));
+                          }
+                          setActiveDay((prev) =>
+                            prev
+                              ? { ...prev, isAttendanceRecorded: false, isDismissalRecorded: false }
+                              : null,
+                          );
+                        }
+                        setDismissalRefreshKey((prev) => prev + 1);
+                        if (dayTab === 'dismissal') {
+                          setDayTab('attendance');
+                        }
+                      }}
+                      hideHeader
+                    />
+                  )}
+                  {dayTab === 'health' && (
+                    <HealthMeasurementPanel
+                      classId={targetClassId}
+                      date={activeDay?.fullDate || '2026-10-12'}
+                      initialStudents={students}
+                      isRecorded={Boolean(
+                        activeDay &&
+                        (recordedHealthDays[activeDay.key] || activeDay.isHealthRecorded),
+                      )}
+                      readOnly={isHealthLockedForEdit}
+                      onTabChange={setDayTab}
+                      onClose={handleCloseDay}
+                      onStudentsChange={setStudents}
+                      onSaveSuccess={(updated) => {
+                        setStudents(updated);
+                        if (activeDay?.key) {
+                          setRecordedHealthDays((prev) => ({ ...prev, [activeDay.key]: true }));
+                        }
+                      }}
+                      onCleanSuccess={(resetStudents) => {
+                        setStudents(resetStudents);
+                        if (activeDay?.key) {
+                          setRecordedHealthDays((prev) => {
+                            const next = { ...prev };
+                            delete next[activeDay.key];
+                            return next;
+                          });
+                        }
+                      }}
+                      hideHeader
+                    />
+                  )}
+                  {dayTab === 'dismissal' && (
+                    <ChildDismissalPanel
+                      key={`${targetClassId}-${activeDay?.fullDate || '2026-10-13'}-${dismissalRefreshKey}`}
+                      classId={targetClassId}
+                      date={activeDay?.fullDate || '2026-10-13'}
+                      readOnly={isDayLockedForEdit}
+                      onTabChange={setDayTab}
+                      onClose={handleCloseDay}
+                      onDismissalChange={handleDismissalChange}
+                      hideHeader
+                    />
+                  )}
                 </div>
               </div>
+            </div>
+          );
+        })()}
 
-              {/* Activity Evaluation Body */}
-              <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-background/50">
-                <WeeklyAssessmentPanel
-                  key={activeSlot.id}
-                  classId={targetClassId}
-                  isAttendanceRecorded={Boolean(
-                    slotDayObj?.isAttendanceRecorded ??
-                    (activeSlot?.dayKey && recordedAttendanceDays[activeSlot.dayKey]) ??
-                    activeSlot?.isAttendanceRecorded
-                  )}
-                  slot={{
-                    ...activeSlot,
-                    themeName: activeSlot.themeName || currentThemeName,
-                    subThemeName: activeSlot.subThemeName || currentSubThemeName,
-                    fullDate: activeSlot.fullDate || slotDayObj?.fullDate,
-                    date: activeSlot.fullDate || slotDayObj?.fullDate || activeSlot.date,
-                    isToday: Boolean(slotDayObj?.isToday),
-                    dayName: slotDayObj?.name,
-                    isAttendanceRecorded: Boolean(
+      {/* 5. Slot Drawer: Hoạt động giáo dục (Tab 1: Nội dung, Tab 2: Chấm điểm) */}
+      {activeSlot &&
+        (() => {
+          const slotDayObj = currentDays.find(
+            (d) => d.key === activeSlot?.day || d.key === activeSlot?.dayKey,
+          );
+          const slotDayDate = slotDayObj?.date;
+          const slotTimeStr = activeSlot?.startTime
+            ? `${activeSlot.startTime}${activeSlot.endTime ? ` – ${activeSlot.endTime}` : ''}`
+            : null;
+
+          const slotTitle = (activeSlot?.title || '').trim();
+          const slotRoutineKey =
+            activeSlot?.routineSlot || activeSlot?.routine_slot || activeSlot?.slotKey;
+          let slotActivityType = activeSlot?.activityType || activeSlot?.activity_type;
+          if (!slotActivityType) {
+            if (slotTitle.startsWith('Tạo hình') || slotTitle.includes('Tô màu')) {
+              slotActivityType = isVi ? 'Tạo hình' : 'Visual Arts';
+            } else if (slotTitle.startsWith('Thơ') || slotTitle.includes('Đèn giao thông')) {
+              slotActivityType = isVi ? 'Thơ' : 'Poetry';
+            } else if (slotTitle.startsWith('Âm nhạc')) {
+              slotActivityType = isVi ? 'Âm nhạc' : 'Music';
+            } else if (slotTitle.startsWith('Vận động')) {
+              slotActivityType =
+                slotRoutineKey === 'MORNING_EXERCISE'
+                  ? isVi
+                    ? 'Thể dục sáng'
+                    : 'Morning Exercise'
+                  : isVi
+                    ? 'Vận động'
+                    : 'Physical Activity';
+            } else if (slotTitle.startsWith('Kể chuyện')) {
+              slotActivityType = isVi ? 'Kể chuyện' : 'Storytelling';
+            } else if (slotRoutineKey === 'CORNER_PLAY' || slotTitle.includes('Góc')) {
+              slotActivityType = isVi ? 'Hoạt động góc' : 'Corner Play';
+            } else if (slotRoutineKey === 'OUTDOOR_PLAY' || slotTitle.includes('Ngoài trời')) {
+              slotActivityType = isVi ? 'Chơi ngoài trời' : 'Outdoor Play';
+            } else if (slotRoutineKey === 'ARRIVAL_PLAY' || slotTitle.includes('Đón trẻ')) {
+              slotActivityType = isVi ? 'Đón trẻ, chơi' : 'Arrival & Free Play';
+            } else if (
+              slotRoutineKey === 'AFTERNOON_ACTIVITY' ||
+              slotTitle.includes('Hoạt động chiều')
+            ) {
+              slotActivityType = isVi ? 'Hoạt động chiều' : 'Afternoon Activity';
+            } else if (slotRoutineKey === 'RETURN_CHILD' || slotTitle.includes('Trả trẻ')) {
+              slotActivityType = isVi ? 'Trả trẻ' : 'Dismissal';
+            } else if (slotRoutineKey === 'DIRECTED_STUDY') {
+              slotActivityType = isVi ? 'Hoạt động học' : 'Directed Study';
+            } else {
+              slotActivityType = t('planning.educationalActivity', 'Hoạt động giáo dục');
+            }
+          }
+
+          const isSlotAssessed = Boolean(
+            activeSlot?.status === 'COMPLETED' || activeSlot?.isEvaluated,
+          );
+          const slotFullDate = activeSlot?.fullDate || slotDayObj?.fullDate;
+          // Tạm thời tắt khóa qua ngày theo yêu cầu để phục vụ kiểm thử (Thread #8 - ID: 10)
+          const isSlotInPast = false;
+          const isSlotLockedForEdit = isBgh || Boolean(slotDayObj?.isLocked);
+
+          return (
+            <div className="fixed inset-0 z-50 flex justify-end">
+              {/* Backdrop */}
+              <div
+                onClick={handleCloseSlot}
+                className="fixed inset-0 bg-black/15 transition-opacity animate-in fade-in-0 duration-200"
+              />
+
+              {/* Activity Drawer Panel */}
+              <div
+                className="relative w-full max-w-[680px] sm:max-w-[740px] h-full bg-card border-l border-border shadow-2xl flex flex-col justify-between text-foreground select-none overflow-hidden animate-in slide-in-from-right duration-250 ease-out z-10"
+                onClick={(e) => e.stopPropagation()}
+                data-name="ActivityAssessmentDrawer"
+              >
+                {/* Header: Sạch sẽ, có badge ngày/giờ và Hôm nay riêng biệt */}
+                <div className="px-6 pt-5 pb-0 border-b border-border shrink-0 bg-card flex flex-col gap-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="text-[18px] font-semibold text-foreground tracking-tight truncate">
+                          {activeSlot.title ||
+                            activeSlot.shortTitle ||
+                            t('planning.educationalActivity', 'Hoạt động giáo dục')}
+                        </h2>
+                        {isSlotInPast && (
+                          <span className="inline-flex items-center h-6 px-2.5 text-[11.5px] font-medium border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded-none shrink-0 select-none whitespace-nowrap">
+                            {t('daily.pastDayViewOnly', 'Đã qua ngày (Chỉ xem)')}
+                          </span>
+                        )}
+                        {activeSlot.notes?.includes('[Dạy bù') && (
+                          <span className="inline-flex items-center h-6 px-2.5 text-[11.5px] font-medium border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-none shrink-0 select-none whitespace-nowrap">
+                            {(() => {
+                              const m = activeSlot.notes.match(/\[Dạy bù ngày (.*?)\]/);
+                              return m?.[1]
+                                ? t('planning.makeupDateBadge', {
+                                    date: m[1],
+                                    defaultValue: `[Dạy bù ngày ${m[1]}]`,
+                                  })
+                                : t('daily.makeupSlotBadge', 'Dạy bù');
+                            })()}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[12px] text-muted-foreground font-normal">
+                        {t(
+                          'daily.activitySlotDrawerDesc',
+                          'Kế hoạch hoạt động và đánh giá kết quả học sinh',
+                        )}
+                      </p>
+                    </div>
+
+                    {/* Right controls: Menu 3 chấm + Nút Đóng */}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {/* Menu 3 chấm Tùy chọn khác */}
+                      {!isSlotLockedForEdit && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-none transition-colors cursor-pointer shrink-0"
+                              title={t('common.moreOptions', 'Tùy chọn khác')}
+                            >
+                              <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-52 rounded-none shadow-md">
+                            <DropdownMenuItem
+                              disabled={!isSlotAssessed || isCleaningSlot}
+                              onClick={handleCleanSlotAssessment}
+                              className="cursor-pointer text-[12.5px] py-2 px-3 text-foreground rounded-none disabled:opacity-35 disabled:cursor-not-allowed"
+                            >
+                              <span>{t('daily.deleteSlotEvalBtn', 'Xoá đánh giá tiết này')}</span>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={handleCloseSlot}
+                        className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-none transition-colors cursor-pointer shrink-0"
+                        title={t('common.close', 'Đóng (Esc)')}
+                      >
+                        <HugeiconsIcon icon={Cancel01Icon} size={16} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 2 Tabs: Nội dung hoạt động · Đánh giá học sinh */}
+                  <div className="flex items-center gap-4 border-b border-border/80 -mx-6 px-6 text-[13px] pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setActivityTab('content')}
+                      className={cn(
+                        'pb-2.5 px-1 font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-2 -mb-[1px]',
+                        activityTab === 'content'
+                          ? 'border-primary text-foreground font-semibold'
+                          : 'border-transparent text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      <HugeiconsIcon icon={BookOpen01Icon} size={15} />
+                      <span>{t('daily.activityContentTab', 'Nội dung hoạt động')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActivityTab('assessment')}
+                      className={cn(
+                        'pb-2.5 px-1 font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-2 -mb-[1px]',
+                        activityTab === 'assessment'
+                          ? 'border-primary text-foreground font-semibold'
+                          : 'border-transparent text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      <HugeiconsIcon icon={CheckListIcon} size={15} />
+                      <span>{t('daily.studentAssessmentTab', 'Đánh giá học sinh')}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Activity Evaluation Body */}
+                <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-background/50">
+                  <WeeklyAssessmentPanel
+                    key={activeSlot.id}
+                    classId={targetClassId}
+                    isAttendanceRecorded={Boolean(
                       slotDayObj?.isAttendanceRecorded ??
                       (activeSlot?.dayKey && recordedAttendanceDays[activeSlot.dayKey]) ??
-                      activeSlot?.isAttendanceRecorded
-                    ),
-                  }}
-                  activityDetails={activeSlot}
-                  initialStudents={students}
-                  isEvaluated={isSlotAssessed}
-                  readOnly={isSlotLockedForEdit}
-                  tab={activityTab}
-                  onTabChange={setActivityTab}
-                  onClose={handleCloseSlot}
-                  onSaveSuccess={() => {
-                    setSlots((prev) =>
-                      prev.map((s) => (s.id === activeSlot.id ? { ...s, status: 'COMPLETED', isEvaluated: true } : s))
-                    );
-                    setActiveSlot((prev) => (prev ? { ...prev, status: 'COMPLETED', isEvaluated: true } : null));
-                  }}
-                  onCleanSuccess={() => {
-                    setSlots((prev) =>
-                      prev.map((s) => (s.id === activeSlot.id ? { ...s, status: 'SCHEDULED', isEvaluated: false } : s))
-                    );
-                    setActiveSlot((prev) => (prev ? { ...prev, status: 'SCHEDULED', isEvaluated: false } : null));
-                  }}
-                  prevSlot={prevSlot}
-                  nextSlot={nextSlot}
-                  onPrevSlot={handlePrevSlot}
-                  onNextSlot={handleNextSlot}
-                  hideHeader
-                />
+                      activeSlot?.isAttendanceRecorded,
+                    )}
+                    slot={{
+                      ...activeSlot,
+                      themeName: activeSlot.themeName || currentThemeName,
+                      subThemeName: activeSlot.subThemeName || currentSubThemeName,
+                      fullDate: activeSlot.fullDate || slotDayObj?.fullDate,
+                      date: activeSlot.fullDate || slotDayObj?.fullDate || activeSlot.date,
+                      isToday: Boolean(slotDayObj?.isToday),
+                      dayName: slotDayObj?.name,
+                      isAttendanceRecorded: Boolean(
+                        slotDayObj?.isAttendanceRecorded ??
+                        (activeSlot?.dayKey && recordedAttendanceDays[activeSlot.dayKey]) ??
+                        activeSlot?.isAttendanceRecorded,
+                      ),
+                    }}
+                    activityDetails={activeSlot}
+                    initialStudents={students}
+                    isEvaluated={isSlotAssessed}
+                    readOnly={isSlotLockedForEdit}
+                    tab={activityTab}
+                    onTabChange={setActivityTab}
+                    onClose={handleCloseSlot}
+                    onSaveSuccess={() => {
+                      setSlots((prev) =>
+                        prev.map((s) =>
+                          s.id === activeSlot.id
+                            ? { ...s, status: 'COMPLETED', isEvaluated: true }
+                            : s,
+                        ),
+                      );
+                      setActiveSlot((prev) =>
+                        prev ? { ...prev, status: 'COMPLETED', isEvaluated: true } : null,
+                      );
+                    }}
+                    onCleanSuccess={() => {
+                      setSlots((prev) =>
+                        prev.map((s) =>
+                          s.id === activeSlot.id
+                            ? { ...s, status: 'SCHEDULED', isEvaluated: false }
+                            : s,
+                        ),
+                      );
+                      setActiveSlot((prev) =>
+                        prev ? { ...prev, status: 'SCHEDULED', isEvaluated: false } : null,
+                      );
+                    }}
+                    prevSlot={prevSlot}
+                    nextSlot={nextSlot}
+                    onPrevSlot={handlePrevSlot}
+                    onNextSlot={handleNextSlot}
+                    hideHeader
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        );
-      })()}
+          );
+        })()}
 
       {/* Modal Xác nhận Xóa dữ liệu ngày (Điểm danh / Sức khỏe / Đón trẻ) */}
       {cleanConfirmDialog && (
@@ -1972,7 +2231,9 @@ export function DailyRoutinePage() {
                 disabled={isCleaningDay}
                 className="h-8 px-4 text-[12.5px] font-medium bg-rose-600 hover:bg-rose-700 text-white rounded-none cursor-pointer shadow-none transition-colors"
               >
-                {isCleaningDay ? t('common.deleting', 'Đang xóa...') : t('common.confirmDelete', 'Xác nhận xóa')}
+                {isCleaningDay
+                  ? t('common.deleting', 'Đang xóa...')
+                  : t('common.confirmDelete', 'Xác nhận xóa')}
               </Button>
             </div>
           </div>

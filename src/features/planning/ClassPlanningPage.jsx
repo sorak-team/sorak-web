@@ -27,12 +27,18 @@ export function ClassPlanningPage() {
   const urlThemeId = searchParams.get('themeId') || '';
 
   const [themes, setThemes] = useState([]);
+  const [isCurriculumPublished, setIsCurriculumPublished] = useState(null);
   const [planStatus, setPlanStatus] = useState(null);
 
   const academicYears = useAcademicYearStore((state) => state.academicYears);
   const selectedYearId = useAcademicYearStore((state) => state.selectedYearId);
-  const selectedYear = academicYears.find((y) => String(y.id) === String(selectedYearId)) || academicYears[0];
-  const isSchoolYearCompleted = selectedYear?.status === 'COMPLETED' || selectedYear?.status === 'ENDED' || currentClass?.schoolYear?.status === 'COMPLETED' || currentClass?.schoolYear?.status === 'ENDED';
+  const selectedYear =
+    academicYears.find((y) => String(y.id) === String(selectedYearId)) || academicYears[0];
+  const isSchoolYearCompleted =
+    selectedYear?.status === 'COMPLETED' ||
+    selectedYear?.status === 'ENDED' ||
+    currentClass?.schoolYear?.status === 'COMPLETED' ||
+    currentClass?.schoolYear?.status === 'ENDED';
   const isEffectiveReadOnly = isSchoolYearCompleted || Boolean(planStatus?.isReadOnly);
 
   // Load published themes for this class once
@@ -45,9 +51,15 @@ export function ClassPlanningPage() {
         if (!isMounted) return;
         const themeList = data?.publishedThemes || data?.themes || [];
         setThemes(themeList);
+        const published =
+          data?.isCurriculumPublished !== false &&
+          data?.isGoalBankPublished !== false &&
+          themeList.length > 0;
+        setIsCurriculumPublished(published);
       })
       .catch((err) => {
         console.warn('Failed to load themes for status bar:', err);
+        if (isMounted) setIsCurriculumPublished(true);
       });
 
     return () => {
@@ -107,9 +119,7 @@ export function ClassPlanningPage() {
     <div
       className={cn(
         'w-full flex-1 bg-background text-foreground select-none',
-        isStudioTab
-          ? 'h-full min-h-0 flex flex-col overflow-hidden'
-          : 'min-h-full flex flex-col'
+        isStudioTab ? 'h-full min-h-0 flex flex-col overflow-hidden' : 'min-h-full flex flex-col',
       )}
       data-node-id="4965:16014"
       data-name="Class Educational Planning Page"
@@ -120,6 +130,7 @@ export function ClassPlanningPage() {
           classId={classId}
           currentClass={currentClass}
           isReadOnly={isEffectiveReadOnly}
+          isCurriculumPublished={isCurriculumPublished}
         />
       ) : activeTab === 'allocation' ? (
         <TargetAllocationTab
@@ -132,11 +143,13 @@ export function ClassPlanningPage() {
       ) : activeTab === 'timetable' ? (
         <WeeklyTimetableTab
           classId={classId}
+          currentClass={currentClass}
           isReadOnly={isEffectiveReadOnly}
           selectedThemeId={urlThemeId}
           onThemeChange={handleThemeChange}
           planStatus={planStatus}
           themes={themes}
+          isCurriculumPublished={isCurriculumPublished}
         />
       ) : (
         <EducationalActivitiesTab

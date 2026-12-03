@@ -38,6 +38,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { PlanningTabLoading } from './PlanningTabLoading';
+import { CurriculumUnpublishedState } from './CurriculumUnpublishedState';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { toast } from 'sonner';
@@ -45,7 +46,12 @@ import { useAuthStore, isBghRole } from '@/features/auth';
 import { planningApi } from '../planning.api';
 import { ThemePlanReviewDrawer } from './ThemePlanReviewDrawer';
 
-export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false }) {
+export function PlanSubmissionTab({
+  classId,
+  currentClass,
+  isReadOnly = false,
+  isCurriculumPublished = null,
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
@@ -101,7 +107,7 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
         (th) =>
           th.name.toLowerCase().includes(q) ||
           (th.code && th.code.includes(q)) ||
-          (th.dateRange && th.dateRange.includes(q))
+          (th.dateRange && th.dateRange.includes(q)),
       );
     }
 
@@ -133,14 +139,17 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
         t('planning.submitPlanSuccess', {
           name: submittingTheme.name,
           defaultValue: `Đã nộp kế hoạch chủ đề "${submittingTheme.name}" cho Ban Giám Hiệu phê duyệt thành công!`,
-        })
+        }),
       );
       setIsSubmitModalOpen(false);
       setSubmitNote('');
       loadSummary();
     } catch (err) {
       console.error('Submit plan error:', err);
-      toast.error(err.response?.data?.message || t('planning.submitPlanError', 'Có lỗi xảy ra khi nộp kế hoạch.'));
+      toast.error(
+        err.response?.data?.message ||
+          t('planning.submitPlanError', 'Có lỗi xảy ra khi nộp kế hoạch.'),
+      );
     } finally {
       setIsActionLoading(false);
     }
@@ -178,7 +187,7 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
             {t('planning.statusPending', 'Chờ duyệt')}
           </span>
         );
-      case 'USED':
+      case 'APPROVED':
         return (
           <span className="inline-flex items-center justify-center px-2 py-0.5 text-[12px] font-medium bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/40 rounded-none whitespace-nowrap">
             {t('planning.statusApproved', 'Đã phê duyệt')}
@@ -191,7 +200,10 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
               e.stopPropagation();
               setRejectionModalTheme(th);
             }}
-            title={th?.rejectionReason || t('planning.rejectionReasonTooltip', 'Ban Giám Hiệu yêu cầu sửa lại')}
+            title={
+              th?.rejectionReason ||
+              t('planning.rejectionReasonTooltip', 'Ban Giám Hiệu yêu cầu sửa lại')
+            }
             className="inline-flex items-center justify-center px-2 py-0.5 text-[12px] font-medium bg-rose-50 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-900/40 rounded-none whitespace-nowrap cursor-pointer hover:bg-rose-100 transition-colors"
           >
             {t('planning.statusRevisionRequested', 'Yêu cầu sửa')}
@@ -211,12 +223,20 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
     { key: 'ALL', label: t('planning.allStatuses', 'Tất cả trạng thái') },
     { key: 'DRAFT', label: t('planning.statusDraft', 'Bản nháp') },
     { key: 'PENDING_APPROVAL', label: t('planning.statusPending', 'Chờ duyệt') },
-    { key: 'USED', label: t('planning.statusApproved', 'Đã phê duyệt') },
+    { key: 'APPROVED', label: t('planning.statusApproved', 'Đã phê duyệt') },
     { key: 'REJECTED', label: t('planning.statusRevisionRequested', 'Yêu cầu sửa') },
   ];
 
+  if (isCurriculumPublished === false) {
+    return <CurriculumUnpublishedState />;
+  }
+
   if (isLoading && !summaryData) {
-    return <PlanningTabLoading message={t('planning.loadingData', 'Đang tải tổng hợp kế hoạch giáo dục...')} />;
+    return (
+      <PlanningTabLoading
+        message={t('planning.loadingData', 'Đang tải tổng hợp kế hoạch giáo dục...')}
+      />
+    );
   }
 
   return (
@@ -234,7 +254,7 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
           <p className="text-[12px] text-muted-foreground font-normal">
             {t(
               'planning.submissionSubtitle',
-              'Quản lý hồ sơ kế hoạch giáo dục, thời khóa biểu và tiến độ phê duyệt'
+              'Quản lý hồ sơ kế hoạch giáo dục, thời khóa biểu và tiến độ phê duyệt',
             )}
           </p>
         </div>
@@ -264,7 +284,7 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                 type="button"
                 className={cn(
                   'size-8 bg-background border border-border text-foreground hover:bg-muted/50 rounded-none flex items-center justify-center transition-colors cursor-pointer select-none',
-                  statusFilter !== 'ALL' && 'border-primary text-primary bg-primary/5'
+                  statusFilter !== 'ALL' && 'border-primary text-primary bg-primary/5',
                 )}
                 title={t('planning.filterStatus', 'Lọc trạng thái')}
               >
@@ -307,7 +327,7 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                 'size-8 flex items-center justify-center transition-colors cursor-pointer border-r border-border',
                 viewMode === 'list'
                   ? 'bg-muted text-foreground'
-                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
               )}
             >
               <HugeiconsIcon icon={Menu01Icon} size={15} />
@@ -320,7 +340,7 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                 'size-8 flex items-center justify-center transition-colors cursor-pointer',
                 viewMode === 'grid'
                   ? 'bg-muted text-foreground'
-                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
               )}
             >
               <HugeiconsIcon icon={DashboardSquare02Icon} size={15} />
@@ -335,7 +355,10 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
           {t('planning.themePlanList', 'Danh sách kế hoạch chủ đề')}
         </h2>
         <span className="text-[13px] text-muted-foreground font-normal">
-          {t('planning.themesCount', { count: filteredThemes.length, defaultValue: `${filteredThemes.length} chủ đề` })}
+          {t('planning.themesCount', {
+            count: filteredThemes.length,
+            defaultValue: `${filteredThemes.length} chủ đề`,
+          })}
         </span>
       </div>
 
@@ -351,12 +374,22 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
             <thead>
               <tr className="h-10 border-b border-border bg-muted/30 text-[13px] font-medium text-foreground">
                 <th className="px-3 min-w-[240px] font-medium">{t('planning.theme', 'Chủ đề')}</th>
-                <th className="px-3 min-w-[140px] font-medium">{t('planning.appliedTime', 'Thời gian áp dụng')}</th>
-                <th className="px-3 min-w-[120px] font-medium">{t('planning.status', 'Trạng thái')}</th>
-                <th className="px-3 min-w-[110px] font-medium">{t('planning.bghDeadline', 'Hạn nộp BGH')}</th>
+                <th className="px-3 min-w-[140px] font-medium">
+                  {t('planning.appliedTime', 'Thời gian áp dụng')}
+                </th>
+                <th className="px-3 min-w-[120px] font-medium">
+                  {t('planning.status', 'Trạng thái')}
+                </th>
+                <th className="px-3 min-w-[110px] font-medium">
+                  {t('planning.bghDeadline', 'Hạn nộp BGH')}
+                </th>
                 <th className="px-3 min-w-[90px] font-medium">{t('planning.goals', 'Mục tiêu')}</th>
-                <th className="px-3 min-w-[90px] font-medium">{t('planning.activities', 'Hoạt động')}</th>
-                <th className="px-3 min-w-[90px] font-medium">{t('planning.weeklyTimetable', 'TKB tuần')}</th>
+                <th className="px-3 min-w-[90px] font-medium">
+                  {t('planning.activities', 'Hoạt động')}
+                </th>
+                <th className="px-3 min-w-[90px] font-medium">
+                  {t('planning.weeklyTimetable', 'TKB tuần')}
+                </th>
                 <th className="px-3 min-w-[95px] w-[95px] text-right font-medium whitespace-nowrap">
                   {t('common.actions', 'Thao tác')}
                 </th>
@@ -377,26 +410,47 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                         </div>
                       </div>
                     </td>
-                    <td className="px-3"><div className="h-3.5 w-24 bg-muted/50 rounded-none" /></td>
-                    <td className="px-3"><div className="h-5 w-20 bg-muted/50 rounded-none" /></td>
-                    <td className="px-3"><div className="h-3.5 w-20 bg-muted/50 rounded-none" /></td>
-                    <td className="px-3"><div className="h-3.5 w-10 bg-muted/50 rounded-none" /></td>
-                    <td className="px-3"><div className="h-3.5 w-10 bg-muted/50 rounded-none" /></td>
-                    <td className="px-3"><div className="h-3.5 w-12 bg-muted/50 rounded-none" /></td>
-                    <td className="px-3 text-right"><div className="size-7 bg-muted/40 rounded-none ml-auto" /></td>
+                    <td className="px-3">
+                      <div className="h-3.5 w-24 bg-muted/50 rounded-none" />
+                    </td>
+                    <td className="px-3">
+                      <div className="h-5 w-20 bg-muted/50 rounded-none" />
+                    </td>
+                    <td className="px-3">
+                      <div className="h-3.5 w-20 bg-muted/50 rounded-none" />
+                    </td>
+                    <td className="px-3">
+                      <div className="h-3.5 w-10 bg-muted/50 rounded-none" />
+                    </td>
+                    <td className="px-3">
+                      <div className="h-3.5 w-10 bg-muted/50 rounded-none" />
+                    </td>
+                    <td className="px-3">
+                      <div className="h-3.5 w-12 bg-muted/50 rounded-none" />
+                    </td>
+                    <td className="px-3 text-right">
+                      <div className="size-7 bg-muted/40 rounded-none ml-auto" />
+                    </td>
                   </tr>
                 ))
               ) : filteredThemes.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-muted-foreground text-[13px]">
                     {searchQuery || statusFilter !== 'ALL'
-                      ? t('planning.noMatchingThemePlans', 'Không tìm thấy kế hoạch chủ đề nào phù hợp')
-                      : t('planning.noThemePlansInYear', 'Chưa có kế hoạch chủ đề nào trong năm học này')}
+                      ? t(
+                          'planning.noMatchingThemePlans',
+                          'Không tìm thấy kế hoạch chủ đề nào phù hợp',
+                        )
+                      : t(
+                          'planning.noThemePlansInYear',
+                          'Chưa có kế hoạch chủ đề nào trong năm học này',
+                        )}
                   </td>
                 </tr>
               ) : (
                 filteredThemes.map((th, idx) => {
-                  const canSubmit = !isReadOnly && !isBGH && (th.status === 'DRAFT' || th.status === 'REJECTED');
+                  const canSubmit =
+                    !isReadOnly && !isBGH && (th.status === 'DRAFT' || th.status === 'REJECTED');
 
                   return (
                     <tr
@@ -416,7 +470,7 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                               'size-8 shrink-0 rounded-none border flex items-center justify-center font-semibold font-mono text-[12px] select-none',
                               th.isCurrent
                                 ? 'bg-[#1447e6] text-white border-[#1447e6]'
-                                : 'bg-muted/70 text-muted-foreground border-border/70'
+                                : 'bg-muted/70 text-muted-foreground border-border/70',
                             )}
                           >
                             {th.code || String(idx + 1).padStart(2, '0')}
@@ -442,9 +496,7 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                       </td>
 
                       {/* Status Badge matching Student Status column */}
-                      <td className="px-3 whitespace-nowrap">
-                        {renderStatusBadge(th.status, th)}
-                      </td>
+                      <td className="px-3 whitespace-nowrap">{renderStatusBadge(th.status, th)}</td>
 
                       {/* Deadline matching Join Date */}
                       <td className="px-3 whitespace-nowrap text-[14px]">
@@ -456,7 +508,9 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                           return (
                             <span
                               className={cn(
-                                isOverdue ? 'text-red-600 font-medium' : 'text-foreground font-normal'
+                                isOverdue
+                                  ? 'text-red-600 font-medium'
+                                  : 'text-foreground font-normal',
                               )}
                             >
                               {th.deadline ? formatDateVi(th.deadline) : '—'}
@@ -474,7 +528,8 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                       <td className="px-3 whitespace-nowrap text-[14px] text-foreground font-normal">
                         {(() => {
                           const scheduled = th.stats?.totalScheduledSlots ?? 0;
-                          const total = th.stats?.totalExpectedSlots || (th.stats?.totalWeeks || 0) * 35;
+                          const total =
+                            th.stats?.totalExpectedSlots || (th.stats?.totalWeeks || 0) * 35;
                           if (total === 0) return '—';
                           return `${scheduled}/${total}`;
                         })()}
@@ -515,7 +570,11 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                                 className="flex items-center gap-2 h-8 px-2 text-[13px] font-medium text-primary cursor-pointer rounded-none hover:bg-muted/60"
                               >
                                 <HugeiconsIcon icon={SendIcon} size={15} />
-                                <span>{th.status === 'REJECTED' ? t('planning.resubmitToBGH', 'Nộp lại cho BGH') : t('planning.submitToBGH', 'Nộp cho BGH duyệt')}</span>
+                                <span>
+                                  {th.status === 'REJECTED'
+                                    ? t('planning.resubmitToBGH', 'Nộp lại cho BGH')
+                                    : t('planning.submitToBGH', 'Nộp cho BGH duyệt')}
+                                </span>
                               </DropdownMenuItem>
                             )}
 
@@ -532,7 +591,11 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                             <DropdownMenuSeparator className="my-1 bg-border/60" />
 
                             <DropdownMenuItem
-                              onClick={() => navigate(`/classes/${classId}/planning?tab=allocation&themeId=${th.id || th.themeId}`)}
+                              onClick={() =>
+                                navigate(
+                                  `/classes/${classId}/planning?tab=allocation&themeId=${th.id || th.themeId}`,
+                                )
+                              }
                               className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
                             >
                               <HugeiconsIcon icon={Target02Icon} size={15} />
@@ -540,15 +603,25 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                             </DropdownMenuItem>
 
                             <DropdownMenuItem
-                              onClick={() => navigate(`/classes/${classId}/planning?tab=activities&themeId=${th.id || th.themeId}`)}
+                              onClick={() =>
+                                navigate(
+                                  `/classes/${classId}/planning?tab=activities&themeId=${th.id || th.themeId}`,
+                                )
+                              }
                               className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
                             >
                               <HugeiconsIcon icon={TaskDone01Icon} size={15} />
-                              <span>{t('planning.tabEducationalActivities', 'Xác định hoạt động')}</span>
+                              <span>
+                                {t('planning.tabEducationalActivities', 'Xác định hoạt động')}
+                              </span>
                             </DropdownMenuItem>
 
                             <DropdownMenuItem
-                              onClick={() => navigate(`/classes/${classId}/planning?tab=timetable&themeId=${th.id || th.themeId}`)}
+                              onClick={() =>
+                                navigate(
+                                  `/classes/${classId}/planning?tab=timetable&themeId=${th.id || th.themeId}`,
+                                )
+                              }
                               className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
                             >
                               <HugeiconsIcon icon={Calendar03Icon} size={15} />
@@ -572,7 +645,10 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
         >
           {isLoading && themes.length === 0 ? (
             Array.from({ length: 4 }).map((_, idx) => (
-              <div key={idx} className="border border-border bg-card p-5 rounded-none shadow-xs animate-pulse flex flex-col justify-between gap-4 h-[180px]">
+              <div
+                key={idx}
+                className="border border-border bg-card p-5 rounded-none shadow-xs animate-pulse flex flex-col justify-between gap-4 h-[180px]"
+              >
                 <div className="flex items-center gap-3.5">
                   <div className="size-12 rounded-none bg-muted/60 shrink-0" />
                   <div className="flex flex-col gap-2 flex-1">
@@ -589,7 +665,8 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
             </div>
           ) : (
             filteredThemes.map((th, idx) => {
-              const canSubmit = !isReadOnly && !isBGH && (th.status === 'DRAFT' || th.status === 'REJECTED');
+              const canSubmit =
+                !isReadOnly && !isBGH && (th.status === 'DRAFT' || th.status === 'REJECTED');
 
               return (
                 <div
@@ -608,7 +685,7 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                         'size-10 rounded-none border flex items-center justify-center font-semibold font-mono text-[14px] shrink-0 select-none',
                         th.isCurrent
                           ? 'bg-[#1447e6] text-white border-[#1447e6]'
-                          : 'bg-muted/70 text-muted-foreground border-border/70'
+                          : 'bg-muted/70 text-muted-foreground border-border/70',
                       )}
                     >
                       {th.code || String(idx + 1).padStart(2, '0')}
@@ -622,7 +699,8 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                         {t('planning.themeIndex', {
                           code: th.code || String(idx + 1).padStart(2, '0'),
                           defaultValue: `Chủ đề ${th.code || String(idx + 1).padStart(2, '0')}`,
-                        })} · {th.dateRange || '—'}
+                        })}{' '}
+                        · {th.dateRange || '—'}
                       </span>
                     </div>
                   </div>
@@ -631,26 +709,27 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                   <div className="flex items-center gap-2 flex-wrap">
                     {renderStatusBadge(th.status, th)}
 
-                    {th.deadline && (() => {
-                      const isOverdue =
-                        (th.status === 'DRAFT' || th.status === 'REJECTED') &&
-                        new Date() > new Date(`${th.deadline}T23:59:59`);
-                      return (
-                        <span
-                          className={cn(
-                            'inline-flex items-center px-2 py-0.5 text-[12px] font-normal rounded-none',
-                            isOverdue
-                              ? 'text-red-600 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 font-medium'
-                              : 'text-muted-foreground bg-muted/40 border border-border/40'
-                          )}
-                        >
-                          {t('planning.deadlinePrefix', {
-                            date: formatDateVi(th.deadline),
-                            defaultValue: `Hạn nộp: ${formatDateVi(th.deadline)}`,
-                          })}
-                        </span>
-                      );
-                    })()}
+                    {th.deadline &&
+                      (() => {
+                        const isOverdue =
+                          (th.status === 'DRAFT' || th.status === 'REJECTED') &&
+                          new Date() > new Date(`${th.deadline}T23:59:59`);
+                        return (
+                          <span
+                            className={cn(
+                              'inline-flex items-center px-2 py-0.5 text-[12px] font-normal rounded-none',
+                              isOverdue
+                                ? 'text-red-600 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 font-medium'
+                                : 'text-muted-foreground bg-muted/40 border border-border/40',
+                            )}
+                          >
+                            {t('planning.deadlinePrefix', {
+                              date: formatDateVi(th.deadline),
+                              defaultValue: `Hạn nộp: ${formatDateVi(th.deadline)}`,
+                            })}
+                          </span>
+                        );
+                      })()}
                   </div>
 
                   <div className="h-px bg-border/60" />
@@ -659,18 +738,23 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                   <div className="flex items-center justify-between gap-2 pt-1 text-[13px]">
                     <div className="flex items-center gap-5 text-xs text-muted-foreground">
                       <div className="flex flex-col leading-tight min-w-0">
-                        <span className="text-[11px] text-muted-foreground">{t('planning.goals', 'Mục tiêu')}</span>
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('planning.goals', 'Mục tiêu')}
+                        </span>
                         <span className="text-[13px] font-medium text-foreground">
                           {th.stats?.totalGoals || 0}
                         </span>
                       </div>
 
                       <div className="flex flex-col leading-tight min-w-0">
-                        <span className="text-[11px] text-muted-foreground">{t('planning.activities', 'Hoạt động')}</span>
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('planning.activities', 'Hoạt động')}
+                        </span>
                         <span className="text-[13px] font-medium text-foreground">
                           {(() => {
                             const scheduled = th.stats?.totalScheduledSlots ?? 0;
-                            const total = th.stats?.totalExpectedSlots || (th.stats?.totalWeeks || 0) * 35;
+                            const total =
+                              th.stats?.totalExpectedSlots || (th.stats?.totalWeeks || 0) * 35;
                             if (total === 0) return '—';
                             return `${scheduled}/${total}`;
                           })()}
@@ -678,7 +762,9 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                       </div>
 
                       <div className="flex flex-col leading-tight min-w-0">
-                        <span className="text-[11px] text-muted-foreground">{t('planning.weeklyTimetable', 'TKB tuần')}</span>
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('planning.weeklyTimetable', 'TKB tuần')}
+                        </span>
                         <span className="text-[13px] font-medium text-foreground">
                           {th.stats?.scheduledWeeks || 0}/{th.stats?.totalWeeks || 0}
                         </span>
@@ -714,7 +800,11 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                             className="flex items-center gap-2 h-8 px-2 text-[13px] font-medium text-primary cursor-pointer rounded-none hover:bg-muted/60"
                           >
                             <HugeiconsIcon icon={SendIcon} size={15} />
-                            <span>{th.status === 'REJECTED' ? t('planning.resubmitToBGH', 'Nộp lại cho BGH') : t('planning.submitToBGH', 'Nộp cho BGH duyệt')}</span>
+                            <span>
+                              {th.status === 'REJECTED'
+                                ? t('planning.resubmitToBGH', 'Nộp lại cho BGH')
+                                : t('planning.submitToBGH', 'Nộp cho BGH duyệt')}
+                            </span>
                           </DropdownMenuItem>
                         )}
 
@@ -731,7 +821,11 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                         <DropdownMenuSeparator className="my-1 bg-border/60" />
 
                         <DropdownMenuItem
-                          onClick={() => navigate(`/classes/${classId}/planning?tab=allocation&themeId=${th.id || th.themeId}`)}
+                          onClick={() =>
+                            navigate(
+                              `/classes/${classId}/planning?tab=allocation&themeId=${th.id || th.themeId}`,
+                            )
+                          }
                           className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
                         >
                           <HugeiconsIcon icon={Target02Icon} size={15} />
@@ -739,15 +833,25 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                         </DropdownMenuItem>
 
                         <DropdownMenuItem
-                          onClick={() => navigate(`/classes/${classId}/planning?tab=activities&themeId=${th.id || th.themeId}`)}
+                          onClick={() =>
+                            navigate(
+                              `/classes/${classId}/planning?tab=activities&themeId=${th.id || th.themeId}`,
+                            )
+                          }
                           className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
                         >
                           <HugeiconsIcon icon={TaskDone01Icon} size={15} />
-                          <span>{t('planning.tabEducationalActivities', 'Xác định hoạt động')}</span>
+                          <span>
+                            {t('planning.tabEducationalActivities', 'Xác định hoạt động')}
+                          </span>
                         </DropdownMenuItem>
 
                         <DropdownMenuItem
-                          onClick={() => navigate(`/classes/${classId}/planning?tab=timetable&themeId=${th.id || th.themeId}`)}
+                          onClick={() =>
+                            navigate(
+                              `/classes/${classId}/planning?tab=timetable&themeId=${th.id || th.themeId}`,
+                            )
+                          }
                           className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60"
                         >
                           <HugeiconsIcon icon={Calendar03Icon} size={15} />
@@ -765,90 +869,136 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
 
       {/* 4. Modal: Pre-submission Checklist & Submit Plan */}
       <Dialog open={isSubmitModalOpen} onOpenChange={setIsSubmitModalOpen}>
-        <DialogContent className="w-[calc(100vw-32px)] max-w-[480px] p-5 sm:p-6 rounded-none border border-border bg-card shadow-2xl text-foreground select-none overflow-hidden box-border">
+        <DialogContent className="w-[calc(100vw-32px)] max-w-[440px] p-5 rounded-none border border-border bg-card shadow-xl text-foreground select-none overflow-hidden box-border">
           <DialogHeader className="space-y-1 pb-3 border-b border-border text-left">
-            <DialogTitle className="text-[16px] font-semibold text-foreground tracking-tight">
-              {t('planning.submitModalTitle', 'Nộp kế hoạch giáo dục cho BGH')}
+            <DialogTitle className="text-[15px] font-semibold text-foreground tracking-tight">
+              {t('planning.submitModalTitle', 'Nộp kế hoạch giáo dục')}
             </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-              {t('planning.submitModalClass', 'Lớp')} <strong className="font-semibold text-foreground">{currentClass?.name || t('planning.submitModalClass', 'Lớp')}</strong> • {t('planning.theme', 'Chủ đề')} <strong className="font-semibold text-foreground">"{submittingTheme?.name}"</strong>
+            <DialogDescription className="text-xs text-muted-foreground leading-snug">
+              <strong className="font-medium text-foreground">
+                {currentClass?.name || t('planning.submitModalClass', 'Lớp')}
+              </strong>
+              {' — '}
+              <strong className="font-medium text-foreground">{submittingTheme?.name}</strong>
               {submittingTheme?.dateRange && <span> ({submittingTheme.dateRange})</span>}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-1 text-xs">
-            {/* Checklist Box - Thiết kế clean, chuyên nghiệp, phẳng, ít màu sắc, đồng bộ drawer */}
+          <div className="space-y-3 py-1 text-xs">
+            {/* Checklist Box */}
             {(() => {
               const hasGoals = (submittingTheme?.stats?.totalGoals ?? 0) > 0;
               const hasScheduledSlots = (submittingTheme?.stats?.totalScheduledSlots ?? 0) > 0;
               const invalidDays = submittingTheme?.stats?.invalidDays || [];
               const hasSunday = Boolean(submittingTheme?.stats?.hasSunday);
-              const isMinDaysMet = submittingTheme?.stats?.isMinActivitiesPerDayMet ?? (invalidDays.length === 0 && !hasSunday && hasScheduledSlots);
+              const isMinDaysMet =
+                submittingTheme?.stats?.isMinActivitiesPerDayMet ??
+                (invalidDays.length === 0 && !hasSunday && hasScheduledSlots);
               const isReady = hasGoals && hasScheduledSlots && isMinDaysMet;
+              const isOverdue = Boolean(
+                submittingTheme?.deadline &&
+                new Date() > new Date(`${submittingTheme.deadline}T23:59:59`),
+              );
+
+              const deadlineNotice = isOverdue
+                ? submittingTheme.allowLateSubmit === false
+                  ? t('planning.overdueLockedNotice', {
+                      date: formatDateVi(submittingTheme.deadline),
+                      defaultValue: `Quá hạn nộp (${formatDateVi(submittingTheme.deadline)}) — Đã khóa.`,
+                    })
+                  : t('planning.overdueLateNotice', {
+                      date: formatDateVi(submittingTheme.deadline),
+                      defaultValue: `Nộp muộn so với hạn (${formatDateVi(submittingTheme.deadline)}).`,
+                    })
+                : null;
 
               return (
-                <div className="border border-border bg-muted/15 rounded-none overflow-hidden">
-                  <div className="px-3.5 py-2.5 bg-muted/40 border-b border-border flex items-center justify-between">
-                    <span className="font-medium text-foreground text-xs">{t('planning.submitConditions', 'Điều kiện nộp')}</span>
-                    {isReady ? (
-                      <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
-                        <span className="size-1.5 bg-emerald-600 dark:bg-emerald-400"></span>
-                        <span>{t('planning.conditionEligible', 'Đủ điều kiện')}</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
-                        <span className="size-1.5 bg-muted-foreground/60"></span>
-                        <span>{t('planning.conditionIneligible', 'Chưa đủ điều kiện')}</span>
-                      </span>
-                    )}
+                <div className="border border-border bg-muted/10 rounded-none overflow-hidden">
+                  <div className="px-3.5 py-2 bg-muted/35 border-b border-border flex items-center justify-between">
+                    <span className="font-medium text-foreground text-xs">
+                      {t('planning.submitConditions', 'Điều kiện nộp')}
+                    </span>
+                    <span
+                      className={`text-[11.5px] font-medium ${isReady ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}
+                    >
+                      {isReady
+                        ? t('planning.conditionEligible', 'Đủ điều kiện')
+                        : t('planning.conditionIneligible', 'Chưa đủ điều kiện')}
+                    </span>
                   </div>
 
                   <div className="divide-y divide-border/40 px-3.5 text-xs">
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-muted-foreground">{t('planning.educationalGoals', 'Mục tiêu giáo dục')}</span>
+                    <div className="py-2 flex items-center justify-between">
+                      <span className="text-muted-foreground">
+                        {t('planning.educationalGoals', 'Mục tiêu giáo dục')}
+                      </span>
                       <span className="font-medium">
                         {hasGoals ? (
                           <span className="text-foreground">
-                            {t('planning.goalsCount', { count: submittingTheme?.stats?.totalGoals, defaultValue: `${submittingTheme?.stats?.totalGoals} mục tiêu` })}
+                            {t('planning.goalsCount', {
+                              count: submittingTheme?.stats?.totalGoals,
+                              defaultValue: `${submittingTheme?.stats?.totalGoals} mục tiêu`,
+                            })}
                           </span>
                         ) : (
-                          <span className="text-muted-foreground font-normal">{t('planning.notSelected', 'Chưa chọn')}</span>
+                          <span className="text-muted-foreground font-normal">
+                            {t('planning.notSelected', 'Chưa chọn')}
+                          </span>
                         )}
                       </span>
                     </div>
 
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-muted-foreground">{t('planning.dailyQuota', 'Định mức theo ngày (3–7 HĐ)')}</span>
+                    <div className="py-2 flex items-center justify-between">
+                      <span className="text-muted-foreground">
+                        {t('planning.dailyQuota', 'Định mức ngày (3–7 HĐ)')}
+                      </span>
                       <span className="font-medium">
                         {isMinDaysMet ? (
-                          <span className="text-foreground">{t('planning.standardMet', 'Đạt chuẩn')}</span>
+                          <span className="text-foreground">
+                            {t('planning.standardMet', 'Đạt')}
+                          </span>
                         ) : hasSunday ? (
-                          <span className="text-muted-foreground font-normal">{t('planning.hasSundaySchedule', 'Có lịch Chủ nhật')}</span>
+                          <span className="text-muted-foreground font-normal">
+                            {t('planning.hasSundaySchedule', 'Có lịch Chủ nhật')}
+                          </span>
                         ) : invalidDays.length > 0 ? (
                           <span className="text-muted-foreground font-normal">
-                            {t('planning.invalidDaysCount', { count: invalidDays.length, defaultValue: `${invalidDays.length} ngày < 3 HĐ` })}
+                            {t('planning.invalidDaysCount', {
+                              count: invalidDays.length,
+                              defaultValue: `${invalidDays.length} ngày chưa đạt`,
+                            })}
                           </span>
                         ) : (
-                          <span className="text-muted-foreground font-normal">{t('planning.notScheduledYet', 'Chưa xếp')}</span>
+                          <span className="text-muted-foreground font-normal">
+                            {t('planning.notScheduledYet', 'Chưa xếp')}
+                          </span>
                         )}
                       </span>
                     </div>
 
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-muted-foreground">{t('planning.timetableActivities', 'Hoạt động thời khóa biểu')}</span>
+                    <div className="py-2 flex items-center justify-between">
+                      <span className="text-muted-foreground">
+                        {t('planning.timetableActivities', 'Thời khóa biểu')}
+                      </span>
                       <span className="font-medium text-foreground">
                         {(() => {
                           const scheduled = submittingTheme?.stats?.totalScheduledSlots ?? 0;
                           const total =
                             submittingTheme?.stats?.totalExpectedSlots ||
                             (submittingTheme?.stats?.totalWeeks || 0) * 35;
-                          return t('planning.slotsFraction', { scheduled, total, defaultValue: `${scheduled}/${total} slot` });
+                          return t('planning.slotsFraction', {
+                            scheduled,
+                            total,
+                            defaultValue: `${scheduled}/${total} slot`,
+                          });
                         })()}
                       </span>
                     </div>
 
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-muted-foreground">{t('planning.weeklyProgress', 'Tiến độ các tuần')}</span>
+                    <div className="py-2 flex items-center justify-between">
+                      <span className="text-muted-foreground">
+                        {t('planning.weeklyProgress', 'Tiến độ tuần')}
+                      </span>
                       <span className="font-medium text-foreground">
                         {submittingTheme?.stats?.totalWeeks > 0
                           ? t('planning.weeksFraction', {
@@ -861,65 +1011,30 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                     </div>
                   </div>
 
-                  {/* Lời nhắc nếu chưa đạt điều kiện - Clean, phẳng, ít màu sắc đồng bộ drawer */}
-                  {!isReady && (
-                    <div className="px-3.5 py-2.5 border-t border-border bg-muted/30 text-[11.5px] text-muted-foreground flex items-center gap-2">
-                      <HugeiconsIcon icon={InformationCircleIcon} size={14} className="text-muted-foreground shrink-0" />
-                      <span className="leading-relaxed">
-                        {!hasGoals
-                          ? t('planning.needGoalNotice', 'Cần phân bổ ít nhất 1 mục tiêu giáo dục cho chủ đề.')
-                          : !hasScheduledSlots
-                          ? t('planning.needSlotNotice', 'Cần xếp ít nhất 1 hoạt động trong thời khóa biểu tuần.')
-                          : hasSunday
-                          ? t('planning.noSundayNotice', 'Không được xếp lịch hoạt động vào ngày Chủ nhật.')
-                          : invalidDays.length > 0
-                          ? t('planning.minActivitiesNotice', {
-                              days: invalidDays.slice(0, 2).join(', ') + (invalidDays.length > 2 ? '...' : ''),
-                              defaultValue: `Mỗi ngày dạy học cần tối thiểu 3 hoạt động giáo dục. Chưa đạt: ${invalidDays.slice(0, 2).join(', ')}${invalidDays.length > 2 ? '...' : ''}`,
-                            })
-                          : t('planning.planNotReadyNotice', 'Kế hoạch chưa đáp ứng đủ điều kiện nộp.')}
-                      </span>
+                  {deadlineNotice && (
+                    <div className="px-3.5 py-2 border-t border-border bg-muted/25 text-[11.5px] text-muted-foreground leading-snug">
+                      {deadlineNotice}
                     </div>
                   )}
                 </div>
               );
             })()}
 
-            {/* Warning if deadline is passed */}
-            {submittingTheme?.deadline &&
-              new Date() > new Date(`${submittingTheme.deadline}T23:59:59`) && (
-                <div className="px-3.5 py-2.5 border border-border rounded-none bg-muted/30 text-xs text-muted-foreground flex items-center gap-2">
-                  <HugeiconsIcon icon={AlertCircleIcon} size={14} className="shrink-0 text-muted-foreground" />
-                  <span className="leading-relaxed">
-                    {submittingTheme.allowLateSubmit === false
-                      ? t('planning.overdueLockedNotice', {
-                          date: formatDateVi(submittingTheme.deadline),
-                          defaultValue: `Đã quá hạn nộp (${formatDateVi(submittingTheme.deadline)}). Kế hoạch đã bị khóa nộp.`,
-                        })
-                      : t('planning.overdueLateNotice', {
-                          date: formatDateVi(submittingTheme.deadline),
-                          defaultValue: `Nộp muộn so với hạn quy định (${formatDateVi(submittingTheme.deadline)}).`,
-                        })}
-                  </span>
-                </div>
-              )}
-
             {/* Note Input */}
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground flex items-center justify-between">
-                <span>{t('planning.noteToBGH', 'Ghi chú gửi kèm Ban Giám Hiệu')}</span>
-                <span className="text-[11px] text-muted-foreground font-normal">{t('common.optional', 'Tùy chọn')}</span>
+                <span>{t('planning.noteToBGH', 'Ghi chú')}</span>
+                <span className="text-[11px] text-muted-foreground font-normal">
+                  {t('common.optional', 'Tùy chọn')}
+                </span>
               </label>
               <textarea
                 value={submitNote}
                 onChange={(e) => setSubmitNote(e.target.value)}
-                placeholder={t('planning.notePlaceholder', 'Ví dụ: Đã hoàn thiện bổ sung hoạt động theo góp ý của BGH...')}
-                rows={3}
+                placeholder={t('planning.notePlaceholder', 'Nhập ghi chú gửi Ban Giám hiệu...')}
+                rows={2}
                 className="w-full text-xs bg-background border border-border rounded-none p-2.5 focus:outline-none focus:border-foreground text-foreground resize-none placeholder:text-muted-foreground/50 transition-colors shadow-none"
               />
-              <p className="text-[11px] text-muted-foreground">
-                {t('planning.submitNoteNotice', 'Sau khi nộp, kế hoạch chủ đề này sẽ chuyển sang trạng thái chờ duyệt.')}
-              </p>
             </div>
           </div>
 
@@ -939,7 +1054,9 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
               const hasScheduledSlots = (submittingTheme?.stats?.totalScheduledSlots ?? 0) > 0;
               const invalidDays = submittingTheme?.stats?.invalidDays || [];
               const hasSunday = Boolean(submittingTheme?.stats?.hasSunday);
-              const isMinDaysMet = submittingTheme?.stats?.isMinActivitiesPerDayMet ?? (invalidDays.length === 0 && !hasSunday && hasScheduledSlots);
+              const isMinDaysMet =
+                submittingTheme?.stats?.isMinActivitiesPerDayMet ??
+                (invalidDays.length === 0 && !hasSunday && hasScheduledSlots);
               const isReady = hasGoals && hasScheduledSlots && isMinDaysMet;
 
               if (!isReady) {
@@ -950,19 +1067,19 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                     disabled
                     title={
                       !hasGoals
-                        ? t('planning.needGoalNotice', 'Cần phân bổ ít nhất 1 mục tiêu giáo dục')
+                        ? t('planning.needGoalNotice', 'Chưa phân bổ mục tiêu giáo dục.')
                         : !hasScheduledSlots
-                        ? t('planning.needSlotNotice', 'Cần xếp hoạt động vào thời khóa biểu')
-                        : hasSunday
-                        ? t('planning.noSundayNotice', 'Không được xếp lịch vào Chủ nhật')
-                        : t('planning.minActivitiesNotice', {
-                            days: invalidDays.join(', '),
-                            defaultValue: `Mỗi ngày học cần tối thiểu 3 hoạt động: ${invalidDays.join(', ')}`,
-                          })
+                          ? t('planning.needSlotNotice', 'Chưa xếp hoạt động vào thời khóa biểu.')
+                          : hasSunday
+                            ? t('planning.noSundayNotice', 'Không xếp lịch hoạt động vào Chủ nhật.')
+                            : t('planning.minActivitiesNotice', {
+                                count: invalidDays.length,
+                                defaultValue: `Tối thiểu 3 hoạt động/ngày (${invalidDays.length} ngày chưa đạt).`,
+                              })
                     }
                     className="h-8 px-4 text-xs font-medium rounded-none bg-muted text-muted-foreground/60 border border-border cursor-not-allowed shadow-none"
                   >
-                    {t('planning.notEligibleToSubmit', 'Chưa đủ điều kiện nộp')}
+                    {t('planning.notEligibleToSubmit', 'Chưa đủ điều kiện')}
                   </Button>
                 );
               }
@@ -977,12 +1094,14 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
                     Boolean(
                       submittingTheme?.deadline &&
                       new Date() > new Date(`${submittingTheme.deadline}T23:59:59`) &&
-                      submittingTheme?.allowLateSubmit === false
+                      submittingTheme?.allowLateSubmit === false,
                     )
                   }
                   className="h-8 px-4 text-xs font-medium rounded-none bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer shadow-none transition-colors"
                 >
-                  {isActionLoading ? t('common.loading', 'Đang gửi...') : t('planning.confirmSubmitPlan', 'Xác nhận nộp kế hoạch')}
+                  {isActionLoading
+                    ? t('common.loading', 'Đang gửi...')
+                    : t('planning.confirmSubmitPlan', 'Nộp kế hoạch')}
                 </Button>
               );
             })()}
@@ -1001,17 +1120,29 @@ export function PlanSubmissionTab({ classId, currentClass, isReadOnly = false })
               {t('planning.bghFeedbackTitle', 'Ý kiến phản hồi của Ban Giám Hiệu')}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-              {t('planning.theme', 'Chủ đề')} <strong className="font-semibold text-foreground">"{rejectionModalTheme?.name}"</strong>
+              {t('planning.theme', 'Chủ đề')}{' '}
+              <strong className="font-semibold text-foreground">
+                "{rejectionModalTheme?.name}"
+              </strong>
               {rejectionModalTheme?.dateRange && <span> ({rejectionModalTheme.dateRange})</span>}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-1 text-xs">
             <div className="bg-muted/30 border border-border rounded-none p-3.5 text-foreground leading-relaxed font-normal">
-              "{rejectionModalTheme?.rejectionReason || t('planning.defaultRejectionReason', 'Ban Giám Hiệu yêu cầu rà soát và bổ sung kế hoạch.')}"
+              "
+              {rejectionModalTheme?.rejectionReason ||
+                t(
+                  'planning.defaultRejectionReason',
+                  'Ban Giám Hiệu yêu cầu rà soát và bổ sung kế hoạch.',
+                )}
+              "
             </div>
             <p className="text-muted-foreground text-[11.5px]">
-              {t('planning.rejectionReviewNotice', 'Vui lòng kiểm tra lại 3 tab Phân bố mục tiêu, Xác định hoạt động, và Kế hoạch tuần, sau đó bấm "Nộp lại".')}
+              {t(
+                'planning.rejectionReviewNotice',
+                'Vui lòng kiểm tra lại 3 tab Phân bố mục tiêu, Xác định hoạt động, và Kế hoạch tuần, sau đó bấm "Nộp lại".',
+              )}
             </p>
           </div>
 

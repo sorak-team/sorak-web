@@ -91,7 +91,10 @@ export function ThemePlanStatusBar({
       loadStatus();
     } catch (err) {
       console.error('Submit plan error:', err);
-      toast.error(err.response?.data?.message || t('planning.submitPlanError', 'Có lỗi xảy ra khi nộp kế hoạch.'));
+      toast.error(
+        err.response?.data?.message ||
+          t('planning.submitPlanError', 'Có lỗi xảy ra khi nộp kế hoạch.'),
+      );
     } finally {
       setIsActionLoading(false);
     }
@@ -105,7 +108,11 @@ export function ThemePlanStatusBar({
     if (!dStr) return '';
     try {
       const d = new Date(dStr);
-      return d.toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      return d.toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      });
     } catch {
       return dStr;
     }
@@ -117,11 +124,14 @@ export function ThemePlanStatusBar({
       th.id === selectedThemeId ||
       th.publicId === selectedThemeId ||
       String(th.themeId) === String(selectedThemeId) ||
-      th.code === selectedThemeId
+      th.code === selectedThemeId,
   );
 
-  const displayThemeName = statusData?.themeName || currentThemeObj?.name || t('planning.themeEduc', 'Chủ đề giáo dục');
-  const displayThemeCode = currentThemeObj?.code ? t('planning.themePrefix', 'Chủ đề {{index}}', { index: currentThemeObj.code }) + ': ' : '';
+  const displayThemeName =
+    statusData?.themeName || currentThemeObj?.name || t('planning.themeEduc', 'Chủ đề giáo dục');
+  const displayThemeCode = currentThemeObj?.code
+    ? t('planning.themePrefix', 'Chủ đề {{index}}', { index: currentThemeObj.code }) + ': '
+    : '';
   const displayDateRange =
     statusData?.formattedDateRange ||
     currentThemeObj?.dateRange ||
@@ -137,7 +147,9 @@ export function ThemePlanStatusBar({
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Theme Selector / Display */}
           <div className="flex items-center gap-1.5 font-medium text-foreground">
-            <span className="text-muted-foreground text-[11.5px]">{t('planning.themeLabelColon', 'Chủ đề:')}</span>
+            <span className="text-muted-foreground text-[11.5px]">
+              {t('planning.themeLabelColon', 'Chủ đề:')}
+            </span>
             {themes.length > 1 && onThemeChange ? (
               <select
                 value={selectedThemeId || statusData?.themeId || ''}
@@ -146,7 +158,9 @@ export function ThemePlanStatusBar({
               >
                 {themes.map((th) => (
                   <option key={th.id || th.publicId} value={th.id || th.publicId}>
-                    {th.code ? t('planning.themePrefix', 'Chủ đề {{index}}', { index: th.code }) + ': ' : ''}
+                    {th.code
+                      ? t('planning.themePrefix', 'Chủ đề {{index}}', { index: th.code }) + ': '
+                      : ''}
                     {th.name} {th.dateRange ? `(${th.dateRange})` : ''}
                   </option>
                 ))}
@@ -176,7 +190,7 @@ export function ThemePlanStatusBar({
             </span>
           )}
 
-          {status === 'USED' && (
+          {status === 'APPROVED' && (
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-none dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/60">
               <HugeiconsIcon icon={CheckmarkCircle01Icon} size={13} className="text-emerald-600" />
               {t('common.approved', 'Đã duyệt')}
@@ -194,7 +208,9 @@ export function ThemePlanStatusBar({
           {statusData?.deadline && (
             <span className="text-[11px] text-muted-foreground hidden lg:inline-flex items-center gap-1">
               <HugeiconsIcon icon={Calendar03Icon} size={12} className="text-muted-foreground/70" />
-              {t('planning.deadlineLabel', 'Hạn nộp: {{date}}', { date: formatDateVi(statusData.deadline) })}
+              {t('planning.deadlineLabel', 'Hạn nộp: {{date}}', {
+                date: formatDateVi(statusData.deadline),
+              })}
             </span>
           )}
         </div>
@@ -202,17 +218,21 @@ export function ThemePlanStatusBar({
         {/* Middle / Center: Completeness & Quality Gate Indicator */}
         {stats && (
           <div className="flex items-center gap-2 text-[11.5px] text-muted-foreground border-t md:border-t-0 pt-1 md:pt-0">
-            <span className="font-medium text-foreground/80">{t('planning.themeProgress', 'Tiến độ chủ đề:')}</span>
+            <span className="font-medium text-foreground/80">
+              {t('planning.themeProgress', 'Tiến độ chủ đề:')}
+            </span>
             <div className="flex items-center gap-1.5 font-medium">
-              <span className="text-foreground">{stats.totalGoals}</span> {t('planning.goalsShort', 'MT')}
+              <span className="text-foreground">{stats.totalGoals}</span>{' '}
+              {t('planning.goalsShort', 'MT')}
               <span className="text-border">•</span>
-              <span className="text-foreground">{stats.totalActivities}</span> {t('planning.actsShort', 'HĐGD')}
+              <span className="text-foreground">{stats.totalActivities}</span>{' '}
+              {t('planning.actsShort', 'HĐGD')}
               <span className="text-border">•</span>
               <span
                 className={cn(
                   stats.totalWeeks > 0 && stats.scheduledWeeks < stats.totalWeeks
                     ? 'text-amber-600 font-semibold'
-                    : 'text-foreground'
+                    : 'text-foreground',
                 )}
               >
                 {stats.scheduledWeeks}/{stats.totalWeeks}
@@ -222,7 +242,11 @@ export function ThemePlanStatusBar({
 
             {stats.isReadyToSubmit ? (
               <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50/80 px-1.5 py-0.5 border border-emerald-200/70 rounded-none ml-1">
-                <HugeiconsIcon icon={CheckmarkCircle01Icon} size={12} className="text-emerald-600" />
+                <HugeiconsIcon
+                  icon={CheckmarkCircle01Icon}
+                  size={12}
+                  className="text-emerald-600"
+                />
                 {t('planning.readyToSubmit', 'Đủ điều kiện nộp')}
               </span>
             ) : (
@@ -242,14 +266,23 @@ export function ThemePlanStatusBar({
           {status === 'PENDING_APPROVAL' && (
             <div className="text-[11.5px] text-muted-foreground italic flex items-center gap-1.5">
               <HugeiconsIcon icon={Clock01Icon} size={13} className="text-blue-600" />
-              <span>{t('planning.submittedOnPending', 'Đã nộp ngày {{date}}. Đang chờ duyệt.', { date: formatDateVi(statusData?.submittedAt) })}</span>
+              <span>
+                {t('planning.submittedOnPending', 'Đã nộp ngày {{date}}. Đang chờ duyệt.', {
+                  date: formatDateVi(statusData?.submittedAt),
+                })}
+              </span>
             </div>
           )}
 
-          {status === 'USED' && (
+          {status === 'APPROVED' && (
             <div className="text-[11.5px] text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1">
               <HugeiconsIcon icon={CheckmarkCircle01Icon} size={13} />
-              <span>{t('planning.planApprovedLocked', 'Kế hoạch đã duyệt và đang khóa để thực hiện giảng dạy.')}</span>
+              <span>
+                {t(
+                  'planning.planApprovedLocked',
+                  'Kế hoạch đã duyệt và đang khóa để thực hiện giảng dạy.',
+                )}
+              </span>
             </div>
           )}
 
@@ -258,17 +291,23 @@ export function ThemePlanStatusBar({
             <Button
               onClick={() => setIsSubmitModalOpen(true)}
               disabled={isLoading || isActionLoading}
-              title={t('planning.submitThemePlanTooltip', 'Nộp toàn bộ kế hoạch Chủ đề: {{name}} cho Ban Giám Hiệu', { name: displayThemeName })}
+              title={t(
+                'planning.submitThemePlanTooltip',
+                'Nộp toàn bộ kế hoạch Chủ đề: {{name}} cho Ban Giám Hiệu',
+                { name: displayThemeName },
+              )}
               className={cn(
                 'h-8 px-3 text-[12px] font-medium rounded-none flex items-center gap-1.5 shadow-none transition-colors cursor-pointer',
                 status === 'REJECTED'
                   ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                  : 'bg-primary hover:bg-primary/90 text-primary-foreground'
+                  : 'bg-primary hover:bg-primary/90 text-primary-foreground',
               )}
             >
               <HugeiconsIcon icon={SendIcon} size={14} />
               <span>
-                {status === 'REJECTED' ? t('planning.resubmitToBghBtn', 'Nộp lại cho BGH duyệt') : t('planning.submitThemePlanBtn', 'Nộp kế hoạch chủ đề')}
+                {status === 'REJECTED'
+                  ? t('planning.resubmitToBghBtn', 'Nộp lại cho BGH duyệt')
+                  : t('planning.submitThemePlanBtn', 'Nộp kế hoạch chủ đề')}
               </span>
             </Button>
           )}
@@ -278,16 +317,27 @@ export function ThemePlanStatusBar({
       {/* 2. Rejection Banner (If REJECTED by BGH) */}
       {status === 'REJECTED' && statusData?.rejectionReason && (
         <div className="bg-rose-50/90 dark:bg-rose-950/20 border-t border-rose-200/90 dark:border-rose-900/40 px-6 py-2.5 flex items-start gap-2.5 text-xs text-rose-800 dark:text-rose-300">
-          <HugeiconsIcon icon={AlertCircleIcon} size={15} className="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+          <HugeiconsIcon
+            icon={AlertCircleIcon}
+            size={15}
+            className="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"
+          />
           <div className="flex-1">
             <strong className="font-semibold block mb-0.5">
-              {t('planning.bghRequestedRevision', 'Ban Giám Hiệu yêu cầu chỉnh sửa kế hoạch chủ đề này:')}
+              {t(
+                'planning.bghRequestedRevision',
+                'Ban Giám Hiệu yêu cầu chỉnh sửa kế hoạch chủ đề này:',
+              )}
             </strong>
             <p className="text-rose-700 dark:text-rose-300 leading-relaxed bg-white/70 dark:bg-black/20 p-2 rounded-none border border-rose-200 dark:border-rose-900/30 font-medium">
               "{statusData.rejectionReason}"
             </p>
             <span className="text-[11px] text-rose-600/90 dark:text-rose-400/90 mt-1 block">
-              💡 {t('planning.teacherReviseHint', 'Giáo viên vui lòng kiểm tra và hoàn thiện lại 3 Tab (Phân bố mục tiêu, Xác định hoạt động, Kế hoạch tuần) rồi bấm "Nộp lại cho BGH duyệt".')}
+              💡{' '}
+              {t(
+                'planning.teacherReviseHint',
+                'Giáo viên vui lòng kiểm tra và hoàn thiện lại 3 Tab (Phân bố mục tiêu, Xác định hoạt động, Kế hoạch tuần) rồi bấm "Nộp lại cho BGH duyệt".',
+              )}
             </span>
           </div>
         </div>
@@ -301,10 +351,14 @@ export function ThemePlanStatusBar({
               {t('planning.submitPlanModalTitle', 'Nộp kế hoạch giáo dục cho BGH')}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-              {t('planning.submitPlanModalDesc', 'Kế hoạch lớp {{className}} • Chủ đề "{{themeName}}"', {
-                className: currentClass?.name || t('classes.classDefault', 'Lớp'),
-                themeName: displayThemeName,
-              })}
+              {t(
+                'planning.submitPlanModalDesc',
+                'Kế hoạch lớp {{className}} • Chủ đề "{{themeName}}"',
+                {
+                  className: currentClass?.name || t('classes.classDefault', 'Lớp'),
+                  themeName: displayThemeName,
+                },
+              )}
               {displayDateRange && <span> ({displayDateRange})</span>}
             </DialogDescription>
           </DialogHeader>
@@ -313,7 +367,9 @@ export function ThemePlanStatusBar({
             {/* Checklist Box - Thiết kế clean, chuyên nghiệp, phẳng, ít màu sắc, đồng bộ drawer */}
             <div className="border border-border bg-muted/15 rounded-none overflow-hidden">
               <div className="px-3.5 py-2.5 bg-muted/40 border-b border-border flex items-center justify-between">
-                <span className="font-medium text-foreground text-xs">{t('planning.submitCondition', 'Điều kiện nộp')}</span>
+                <span className="font-medium text-foreground text-xs">
+                  {t('planning.submitCondition', 'Điều kiện nộp')}
+                </span>
                 {stats?.isReadyToSubmit ? (
                   <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
                     <span className="size-1.5 bg-emerald-600 dark:bg-emerald-400"></span>
@@ -329,24 +385,32 @@ export function ThemePlanStatusBar({
 
               <div className="divide-y divide-border/40 px-3.5 text-xs">
                 <div className="py-2.5 flex items-center justify-between">
-                  <span className="text-muted-foreground">{t('planning.educationalObjectives', 'Mục tiêu giáo dục')}</span>
+                  <span className="text-muted-foreground">
+                    {t('planning.educationalObjectives', 'Mục tiêu giáo dục')}
+                  </span>
                   <span className="font-medium">
                     {stats?.totalGoals > 0 ? (
-                      <span className="text-foreground">{t('planning.goalsCount', '{{count}} mục tiêu', { count: stats.totalGoals })}</span>
+                      <span className="text-foreground">
+                        {t('planning.goalsCount', '{{count}} mục tiêu', {
+                          count: stats.totalGoals,
+                        })}
+                      </span>
                     ) : (
-                      <span className="text-muted-foreground font-normal">{t('planning.notSelectedYet', 'Chưa chọn')}</span>
+                      <span className="text-muted-foreground font-normal">
+                        {t('planning.notSelectedYet', 'Chưa chọn')}
+                      </span>
                     )}
                   </span>
                 </div>
 
                 <div className="py-2.5 flex items-center justify-between">
-                  <span className="text-muted-foreground">{t('planning.timetableActivities', 'Hoạt động thời khóa biểu')}</span>
+                  <span className="text-muted-foreground">
+                    {t('planning.timetableActivities', 'Hoạt động thời khóa biểu')}
+                  </span>
                   <span className="font-medium text-foreground">
                     {(() => {
                       const scheduled = stats?.totalScheduledSlots ?? 0;
-                      const total =
-                        stats?.totalExpectedSlots ||
-                        (stats?.totalWeeks || 0) * 35;
+                      const total = stats?.totalExpectedSlots || (stats?.totalWeeks || 0) * 35;
                       const isFull = total > 0 && scheduled >= total;
                       if (isFull) {
                         return `${scheduled}/${total} slot`;
@@ -356,7 +420,9 @@ export function ThemePlanStatusBar({
                           {scheduled}/${total} slot{' '}
                           {total > scheduled && (
                             <span className="text-muted-foreground font-normal text-[11px]">
-                              {t('planning.missingSlotsCount', '(thiếu {{count}})', { count: total - scheduled })}
+                              {t('planning.missingSlotsCount', '(thiếu {{count}})', {
+                                count: total - scheduled,
+                              })}
                             </span>
                           )}
                         </span>
@@ -366,13 +432,23 @@ export function ThemePlanStatusBar({
                 </div>
 
                 <div className="py-2.5 flex items-center justify-between">
-                  <span className="text-muted-foreground">{t('planning.weeklyProgress', 'Tiến độ các tuần')}</span>
+                  <span className="text-muted-foreground">
+                    {t('planning.weeklyProgress', 'Tiến độ các tuần')}
+                  </span>
                   <span className="font-medium text-foreground">
                     {stats && stats.scheduledWeeks >= stats.totalWeeks && stats.totalWeeks > 0 ? (
-                      t('planning.weeksCount', '{{current}}/{{total}} tuần', { current: stats.scheduledWeeks, total: stats.totalWeeks })
+                      t('planning.weeksCount', '{{current}}/{{total}} tuần', {
+                        current: stats.scheduledWeeks,
+                        total: stats.totalWeeks,
+                      })
                     ) : (
                       <span>
-                        {stats ? t('planning.weeksCount', '{{current}}/{{total}} tuần', { current: stats.scheduledWeeks, total: stats.totalWeeks }) : t('planning.notScheduledYet', 'Chưa xếp')}
+                        {stats
+                          ? t('planning.weeksCount', '{{current}}/{{total}} tuần', {
+                              current: stats.scheduledWeeks,
+                              total: stats.totalWeeks,
+                            })
+                          : t('planning.notScheduledYet', 'Chưa xếp')}
                       </span>
                     )}
                   </span>
@@ -382,9 +458,16 @@ export function ThemePlanStatusBar({
               {/* Lời nhắc nếu chưa kín - Clean, phẳng, ít màu sắc đồng bộ drawer */}
               {stats && !stats.isReadyToSubmit && (
                 <div className="px-3.5 py-2.5 border-t border-border bg-muted/30 text-[11.5px] text-muted-foreground flex items-center gap-2">
-                  <HugeiconsIcon icon={InformationCircleIcon} size={14} className="text-muted-foreground shrink-0" />
+                  <HugeiconsIcon
+                    icon={InformationCircleIcon}
+                    size={14}
+                    className="text-muted-foreground shrink-0"
+                  />
                   <span className="leading-relaxed">
-                    {t('planning.fullSlotsNotice', 'Thời khóa biểu cần được điền kín 100% các slot hoạt động trước khi gửi BGH.')}
+                    {t(
+                      'planning.fullSlotsNotice',
+                      'Thời khóa biểu cần được điền kín 100% các slot hoạt động trước khi gửi BGH.',
+                    )}
                   </span>
                 </div>
               )}
@@ -394,17 +477,25 @@ export function ThemePlanStatusBar({
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground flex items-center justify-between">
                 <span>{t('planning.submitNoteLabel', 'Ghi chú gửi kèm Ban Giám Hiệu')}</span>
-                <span className="text-[11px] text-muted-foreground font-normal">{t('planning.optional', 'Tùy chọn')}</span>
+                <span className="text-[11px] text-muted-foreground font-normal">
+                  {t('planning.optional', 'Tùy chọn')}
+                </span>
               </label>
               <textarea
                 value={submitNote}
                 onChange={(e) => setSubmitNote(e.target.value)}
-                placeholder={t('planning.submitNotePlaceholder', 'Ví dụ: Đã hoàn thiện bổ sung hoạt động theo góp ý của BGH...')}
+                placeholder={t(
+                  'planning.submitNotePlaceholder',
+                  'Ví dụ: Đã hoàn thiện bổ sung hoạt động theo góp ý của BGH...',
+                )}
                 rows={3}
                 className="w-full text-xs bg-background border border-border rounded-none p-2.5 focus:outline-none focus:border-foreground text-foreground resize-none placeholder:text-muted-foreground/50 transition-colors shadow-none"
               />
               <p className="text-[11px] text-muted-foreground">
-                {t('planning.submitNoticeText', 'Sau khi nộp, kế hoạch chủ đề sẽ chuyển sang chế độ Chờ duyệt.')}
+                {t(
+                  'planning.submitNoticeText',
+                  'Sau khi nộp, kế hoạch chủ đề sẽ chuyển sang chế độ Chờ duyệt.',
+                )}
               </p>
             </div>
           </div>
@@ -425,7 +516,10 @@ export function ThemePlanStatusBar({
                 type="button"
                 size="sm"
                 disabled
-                title={t('planning.fullSlotsNotice', 'Thời khóa biểu cần được điền kín 100% các slot hoạt động trước khi gửi BGH.')}
+                title={t(
+                  'planning.fullSlotsNotice',
+                  'Thời khóa biểu cần được điền kín 100% các slot hoạt động trước khi gửi BGH.',
+                )}
                 className="h-8 px-4 text-xs font-medium rounded-none bg-muted text-muted-foreground/60 border border-border cursor-not-allowed shadow-none"
               >
                 {t('planning.notEligibleToSubmitBtn', 'Chưa đủ điều kiện nộp')}
@@ -438,7 +532,9 @@ export function ThemePlanStatusBar({
                 disabled={isActionLoading}
                 className="h-8 px-4 text-xs font-medium rounded-none bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer shadow-none transition-colors"
               >
-                {isActionLoading ? t('planning.submittingBtn', 'Đang gửi...') : t('planning.confirmSubmitPlanBtn', 'Xác nhận nộp kế hoạch')}
+                {isActionLoading
+                  ? t('planning.submittingBtn', 'Đang gửi...')
+                  : t('planning.confirmSubmitPlanBtn', 'Xác nhận nộp kế hoạch')}
               </Button>
             )}
           </DialogFooter>

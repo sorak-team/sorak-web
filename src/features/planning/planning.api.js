@@ -21,7 +21,9 @@ export const planningApi = {
    * Tab 1: Delete an educational activity
    */
   async deleteEducationalActivity(classId, activityId) {
-    const response = await apiClient.delete(`/planning/classes/${classId}/activities/${activityId}`);
+    const response = await apiClient.delete(
+      `/planning/classes/${classId}/activities/${activityId}`,
+    );
     return response.data?.data || response.data;
   },
 
@@ -37,7 +39,10 @@ export const planningApi = {
    * Tab 2: Assign an activity from Tab 1 to a day & routine slot
    */
   async assignActivityToSlot(classId, payload) {
-    const response = await apiClient.post(`/planning/classes/${classId}/timetable/assign-activity`, payload);
+    const response = await apiClient.post(
+      `/planning/classes/${classId}/timetable/assign-activity`,
+      payload,
+    );
     return response.data?.data || response.data;
   },
 
@@ -64,7 +69,9 @@ export const planningApi = {
    * Tab 2: Reorder activities in weekly timetable
    */
   async reorderWeeklySlots(classId, slots) {
-    const response = await apiClient.post(`/planning/classes/${classId}/timetable/reorder`, { slots });
+    const response = await apiClient.post(`/planning/classes/${classId}/timetable/reorder`, {
+      slots,
+    });
     return response.data?.data || response.data;
   },
 
@@ -72,7 +79,9 @@ export const planningApi = {
    * Tab 2: Delete a slot in weekly timetable
    */
   async deleteWeeklySlot(classId, slotId) {
-    const response = await apiClient.delete(`/planning/classes/${classId}/timetable/slots/${slotId}`);
+    const response = await apiClient.delete(
+      `/planning/classes/${classId}/timetable/slots/${slotId}`,
+    );
     return response.data?.data || response.data;
   },
 
@@ -115,22 +124,33 @@ export const planningApi = {
   },
 
   async getThemePlanAppraisalPreview(classId, params = {}) {
-    const response = await apiClient.get(`/planning/classes/${classId}/theme-plan/preview`, { params });
+    const response = await apiClient.get(`/planning/classes/${classId}/theme-plan/preview`, {
+      params,
+    });
     return response.data?.data || response.data;
   },
 
   async submitThemePlan(classId, payload) {
-    const response = await apiClient.post(`/planning/classes/${classId}/theme-plan/submit`, payload);
+    const response = await apiClient.post(
+      `/planning/classes/${classId}/theme-plan/submit`,
+      payload,
+    );
     return response.data?.data || response.data;
   },
 
   async approveThemePlan(classId, payload) {
-    const response = await apiClient.post(`/planning/classes/${classId}/theme-plan/approve`, payload);
+    const response = await apiClient.post(
+      `/planning/classes/${classId}/theme-plan/approve`,
+      payload,
+    );
     return response.data?.data || response.data;
   },
 
   async requestThemePlanRevision(classId, payload) {
-    const response = await apiClient.post(`/planning/classes/${classId}/theme-plan/revision-request`, payload);
+    const response = await apiClient.post(
+      `/planning/classes/${classId}/theme-plan/revision-request`,
+      payload,
+    );
     return response.data?.data || response.data;
   },
 
@@ -209,9 +229,12 @@ export const planningApi = {
    * Xuất kế hoạch giáo dục tuần ra file Excel
    */
   async exportWeeklyTeachingPlanExcel(classId, weekNumber) {
-    const response = await apiClient.get(`/planning/classes/${classId}/weeks/${weekNumber || 1}/export/excel`, {
-      responseType: 'blob',
-    });
+    const response = await apiClient.get(
+      `/planning/classes/${classId}/weeks/${weekNumber || 1}/export/excel`,
+      {
+        responseType: 'blob',
+      },
+    );
     return response.data;
   },
 };

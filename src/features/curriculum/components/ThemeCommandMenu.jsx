@@ -15,15 +15,96 @@ import { cn } from '@/shared/lib/utils';
 
 // Standard fallback themes matching Thông tư 51
 const FALLBACK_THEMES = [
-  { id: 'th-1', code: '01', name: 'Bản thân', weeks: 3, subThemeCount: 3, startDate: '2025-09-01', endDate: '2025-09-21' },
-  { id: 'th-2', code: '02', name: 'Gia đình', weeks: 3, subThemeCount: 3, startDate: '2025-09-22', endDate: '2025-10-12' },
-  { id: 'th-3', code: '03', name: 'Trường mầm non', weeks: 3, subThemeCount: 3, startDate: '2025-10-13', endDate: '2025-11-02' },
-  { id: 'th-4', code: '04', name: 'Nghề nghiệp', weeks: 4, subThemeCount: 4, startDate: '2025-11-03', endDate: '2025-11-30' },
-  { id: 'th-5', code: '05', name: 'Thế giới thực vật', weeks: 4, subThemeCount: 4, startDate: '2025-12-01', endDate: '2025-12-28' },
-  { id: 'th-6', code: '06', name: 'Thế giới động vật', weeks: 4, subThemeCount: 4, startDate: '2025-12-29', endDate: '2026-01-25' },
-  { id: 'th-7', code: '07', name: 'Giao thông', weeks: 3, subThemeCount: 3, startDate: '2026-02-02', endDate: '2026-02-22' },
-  { id: 'th-8', code: '08', name: 'Nước & hiện tượng tự nhiên', weeks: 3, subThemeCount: 3, startDate: '2026-02-23', endDate: '2026-03-15' },
-  { id: 'th-9', code: '09', name: 'Quê hương đất nước', weeks: 4, subThemeCount: 4, startDate: '2026-03-16', endDate: '2026-04-12' },
+  {
+    id: 'th-1',
+    code: '01',
+    name: 'Bản thân',
+    nameKey: 'curriculum.themeSelf',
+    weeks: 3,
+    subThemeCount: 3,
+    startDate: '2025-09-01',
+    endDate: '2025-09-21',
+  },
+  {
+    id: 'th-2',
+    code: '02',
+    name: 'Gia đình',
+    nameKey: 'curriculum.themeFamily',
+    weeks: 3,
+    subThemeCount: 3,
+    startDate: '2025-09-22',
+    endDate: '2025-10-12',
+  },
+  {
+    id: 'th-3',
+    code: '03',
+    name: 'Trường mầm non',
+    nameKey: 'curriculum.themeKindergarten',
+    weeks: 3,
+    subThemeCount: 3,
+    startDate: '2025-10-13',
+    endDate: '2025-11-02',
+  },
+  {
+    id: 'th-4',
+    code: '04',
+    name: 'Nghề nghiệp',
+    nameKey: 'curriculum.themeOccupation',
+    weeks: 4,
+    subThemeCount: 4,
+    startDate: '2025-11-03',
+    endDate: '2025-11-30',
+  },
+  {
+    id: 'th-5',
+    code: '05',
+    name: 'Thế giới thực vật',
+    nameKey: 'curriculum.themePlants',
+    weeks: 4,
+    subThemeCount: 4,
+    startDate: '2025-12-01',
+    endDate: '2025-12-28',
+  },
+  {
+    id: 'th-6',
+    code: '06',
+    name: 'Thế giới động vật',
+    nameKey: 'curriculum.themeAnimals',
+    weeks: 4,
+    subThemeCount: 4,
+    startDate: '2025-12-29',
+    endDate: '2026-01-25',
+  },
+  {
+    id: 'th-7',
+    code: '07',
+    name: 'Giao thông',
+    nameKey: 'curriculum.themeTransportation',
+    weeks: 3,
+    subThemeCount: 3,
+    startDate: '2026-02-02',
+    endDate: '2026-02-22',
+  },
+  {
+    id: 'th-8',
+    code: '08',
+    name: 'Nước & hiện tượng tự nhiên',
+    nameKey: 'curriculum.themeWaterNature',
+    weeks: 3,
+    subThemeCount: 3,
+    startDate: '2026-02-23',
+    endDate: '2026-03-15',
+  },
+  {
+    id: 'th-9',
+    code: '09',
+    name: 'Quê hương đất nước',
+    nameKey: 'curriculum.themeHomeland',
+    weeks: 4,
+    subThemeCount: 4,
+    startDate: '2026-03-16',
+    endDate: '2026-04-12',
+  },
 ];
 
 export function ThemeCommandMenu({
@@ -110,8 +191,10 @@ export function ThemeCommandMenu({
   const filteredThemes = displayThemes.filter((th) => {
     const q = search.trim().toLowerCase();
     if (!q) return true;
+    const displayName = th.nameKey ? t(th.nameKey, th.name) : th.name;
     return (
       th.name?.toLowerCase().includes(q) ||
+      displayName?.toLowerCase().includes(q) ||
       th.code?.toLowerCase().includes(q)
     );
   });
@@ -145,11 +228,7 @@ export function ThemeCommandMenu({
   };
 
   return (
-    <div
-      className="relative inline-flex items-center"
-      ref={menuRef}
-      data-name="ThemeCommandMenu"
-    >
+    <div className="relative inline-flex items-center" ref={menuRef} data-name="ThemeCommandMenu">
       {/* Breadcrumb Trigger Button matching ClassCommandMenu */}
       <div className="group inline-flex items-center border border-border bg-background hover:bg-muted/70 transition-colors h-7 px-2 gap-1 rounded-none text-[13px] font-normal text-foreground">
         <button
@@ -162,11 +241,7 @@ export function ThemeCommandMenu({
           <span className="font-medium text-foreground">
             {currentThemeName || t('curriculum.selectTheme', 'Chọn chủ đề')}
           </span>
-          <HugeiconsIcon
-            icon={UnfoldMoreIcon}
-            size={14}
-            className="text-muted-foreground"
-          />
+          <HugeiconsIcon icon={UnfoldMoreIcon} size={14} className="text-muted-foreground" />
         </button>
 
         {/* Detach / Close [x] separator and button - shown on hover */}
@@ -245,10 +320,14 @@ export function ThemeCommandMenu({
                       })()}
                     </span>
                     <div className="flex flex-col min-w-0 flex-1 leading-tight">
-                      <span className="truncate font-medium">{th.name}</span>
+                      <span className="truncate font-medium">
+                        {th.nameKey ? t(th.nameKey, th.name) : th.name}
+                      </span>
                       <span className="text-[11.5px] text-muted-foreground truncate">
                         {subCount > 0
-                          ? t('curriculum.subThemesCount', '{{count}} chủ đề nhánh', { count: subCount })
+                          ? t('curriculum.subThemesCount', '{{count}} chủ đề nhánh', {
+                              count: subCount,
+                            })
                           : t('curriculum.noSubThemes', 'Chưa có nhánh')}
                         {dateText ? ` · ${dateText}` : ''}
                       </span>

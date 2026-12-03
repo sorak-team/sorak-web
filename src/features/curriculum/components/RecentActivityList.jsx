@@ -1,12 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  Copy01Icon,
-  Edit01Icon,
-  PlusSignIcon,
-  FileExportIcon,
-} from '@hugeicons/core-free-icons';
+import { Copy01Icon, Edit01Icon, PlusSignIcon, FileExportIcon } from '@hugeicons/core-free-icons';
 
 export function RecentActivityList({ activities = [] }) {
   const { t } = useTranslation();
@@ -49,9 +44,7 @@ export function RecentActivityList({ activities = [] }) {
                 <span className="text-[12.5px] font-medium text-foreground truncate">
                   {act.text}
                 </span>
-                <span className="text-[11px] text-muted-foreground mt-0.5">
-                  {act.time}
-                </span>
+                <span className="text-[11px] text-muted-foreground mt-0.5">{act.time}</span>
               </div>
             </div>
           );

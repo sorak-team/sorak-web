@@ -41,7 +41,10 @@ const getRoutineSlotNames = (t) => ({
   DIRECTED_STUDY: t('routineSlots.DIRECTED_STUDY.name', 'Học'),
   CORNER_PLAY: t('routineSlots.CORNER_PLAY.name', 'Chơi, hoạt động ở các góc'),
   OUTDOOR_PLAY: t('routineSlots.OUTDOOR_PLAY.name', 'Chơi ngoài trời'),
-  AFTERNOON_ACTIVITY: t('routineSlots.AFTERNOON_ACTIVITY.name', 'Chơi, hoạt động theo ý thích (Chiều)'),
+  AFTERNOON_ACTIVITY: t(
+    'routineSlots.AFTERNOON_ACTIVITY.name',
+    'Chơi, hoạt động theo ý thích (Chiều)',
+  ),
   RETURN_CHILD: t('routineSlots.RETURN_CHILD.name', 'Trả trẻ'),
 });
 
@@ -60,7 +63,10 @@ const getDomainNames = (t) => ({
   'Thể chất': t('domains.physicalTitle', 'Phát triển thể chất'),
   'Nhận thức': t('domains.cognitiveTitle', 'Phát triển nhận thức'),
   'Ngôn ngữ': t('domains.languageTitle', 'Phát triển ngôn ngữ'),
-  'Tình cảm - Kỹ năng xã hội': t('domains.socialEmotionalTitle', 'Phát triển tình cảm và kỹ năng xã hội'),
+  'Tình cảm - Kỹ năng xã hội': t(
+    'domains.socialEmotionalTitle',
+    'Phát triển tình cảm và kỹ năng xã hội',
+  ),
   'Thẩm mỹ': t('domains.aestheticTitle', 'Phát triển thẩm mỹ'),
 });
 
@@ -83,7 +89,7 @@ const getIndicatorText = (slot, t) => {
     slot.indicator ||
     slot.criteria?.indicatorCode ||
     slot.criteria?.indicator ||
-    (typeof slot.goal === 'object' ? (slot.goal?.indicatorCode || slot.goal?.indicator) : '');
+    (typeof slot.goal === 'object' ? slot.goal?.indicatorCode || slot.goal?.indicator : '');
   if (val && typeof val === 'string' && val.trim()) {
     return val.trim();
   }
@@ -126,9 +132,10 @@ export function ActivitySlotPopover({
     }
   }, [slot?.id]);
 
-  const displaySlots = localSlots.length > 0 ? localSlots : (slot ? [slot] : []);
+  const displaySlots = localSlots.length > 0 ? localSlots : slot ? [slot] : [];
   const routineKey = slot?.routineSlot || slot?.routine_slot;
-  const routineName = ROUTINE_SLOT_NAMES[routineKey] || 'Hoạt động giáo dục';
+  const routineName =
+    ROUTINE_SLOT_NAMES[routineKey] || t('planning.educActivityFallback', 'Hoạt động giáo dục');
 
   // Lắng nghe phím Delete / Backspace để xoá hoạt động giáo dục đang chọn
   useEffect(() => {
@@ -144,10 +151,7 @@ export function ActivitySlotPopover({
       }
 
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        const target =
-          displaySlots.find((s) => s.id === activeSlotId) ||
-          displaySlots[0] ||
-          slot;
+        const target = displaySlots.find((s) => s.id === activeSlotId) || displaySlots[0] || slot;
         if (target && onClearSlot) {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -213,23 +217,44 @@ export function ActivitySlotPopover({
                   {day?.holiday?.makeupDate ? (
                     (() => {
                       const parts = day.holiday.makeupDate.split('-');
-                      return t('planning.holidayMovedSaturday', { date: `${parts[2]}/${parts[1]}`, defaultValue: `Lịch dạy dời sang T7 (${parts[2]}/${parts[1]})` });
+                      return t('planning.holidayMovedSaturday', {
+                        date: `${parts[2]}/${parts[1]}`,
+                        defaultValue: `Lịch dạy dời sang T7 (${parts[2]}/${parts[1]})`,
+                      });
                     })()
                   ) : (
-                    <span>{day.lockReason ? t('planning.dayOffReason', { reason: day.lockReason, defaultValue: `Lịch nghỉ: ${day.lockReason}` }) : t('planning.dayOff', 'Ngày nghỉ')}</span>
+                    <span>
+                      {day.lockReason
+                        ? t('planning.dayOffReason', {
+                            reason: day.lockReason,
+                            defaultValue: `Lịch nghỉ: ${day.lockReason}`,
+                          })
+                        : t('planning.dayOff', 'Ngày nghỉ')}
+                    </span>
                   )}
                 </span>
               )}
               {/* Badge 4: Dạy bù nếu có */}
-              {(slot?.notes?.includes('[Dạy bù') || day?.isSaturdayMakeup) && (
-                <span className="inline-flex items-center h-6 px-2 text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 rounded-none shrink-0 select-none">
-                  {slot?.notes?.match(/\[Dạy bù ngày (.*?)\]/)?.[0] || t('planning.bghMakeupLabel', 'Dạy bù BGH')}
-                </span>
-              )}
+              {(slot?.notes?.includes('[Dạy bù') || day?.isSaturdayMakeup) && (() => {
+                const makeupDateMatch = slot?.notes?.match(/\[Dạy bù ngày (.*?)\]/);
+                return (
+                  <span className="inline-flex items-center h-6 px-2 text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 rounded-none shrink-0 select-none">
+                    {makeupDateMatch
+                      ? t('planning.makeupDateBadge', {
+                          date: makeupDateMatch[1],
+                          defaultValue: `[Dạy bù ngày ${makeupDateMatch[1]}]`,
+                        })
+                      : t('planning.bghMakeupLabel', 'Dạy bù BGH')}
+                  </span>
+                );
+              })()}
             </div>
 
             <p className="text-[12px] text-muted-foreground font-normal mt-0.5">
-              {t('planning.weeklySlotDetailDesc', 'Xem chi tiết các hoạt động giáo dục, nội dung mục tiêu và tiến trình bài dạy trong khung giờ sinh hoạt của tuần.')}
+              {t(
+                'planning.weeklySlotDetailDesc',
+                'Xem chi tiết các hoạt động giáo dục, nội dung mục tiêu và tiến trình bài dạy trong khung giờ sinh hoạt của tuần.',
+              )}
             </p>
           </div>
 
@@ -261,17 +286,20 @@ export function ActivitySlotPopover({
                     if (onSelectSlot) onSelectSlot(itemSlot);
                   }}
                   className={cn(
-                    "p-5 border bg-card shadow-2xs rounded-none flex flex-col gap-3.5 transition-all cursor-pointer",
+                    'p-5 border bg-card shadow-2xs rounded-none flex flex-col gap-3.5 transition-all cursor-pointer',
                     isSelected
-                      ? "border-foreground/70 ring-1 ring-foreground/20"
-                      : "border-border hover:border-foreground/30"
+                      ? 'border-foreground/70 ring-1 ring-foreground/20'
+                      : 'border-border hover:border-foreground/30',
                   )}
                 >
                   {/* Hàng Header: Tiêu đề + Cụm điều hướng thứ tự & Menu 3 chấm gom gọn trên 1 hàng */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex flex-col gap-1 flex-1 min-w-0 pr-1">
                       <span className="text-[11.5px] font-mono font-semibold text-muted-foreground tracking-wider uppercase">
-                        {t('planning.activityNumber', { number: activityNumber, defaultValue: `Hoạt động ${activityNumber}` })}
+                        {t('planning.activityNumber', {
+                          number: activityNumber,
+                          defaultValue: `Hoạt động ${activityNumber}`,
+                        })}
                       </span>
                       <h4 className="text-[16px] font-semibold text-foreground leading-snug break-words">
                         {itemSlot.title}
@@ -329,8 +357,16 @@ export function ActivitySlotPopover({
                               }}
                               className="cursor-pointer gap-2.5 text-[12.5px] py-2 rounded-none"
                             >
-                              <HugeiconsIcon icon={PencilEdit02Icon} size={15} className="text-muted-foreground" />
-                              <span>{readOnly ? t('planning.viewLessonPlanDetail', 'Xem chi tiết giáo án') : t('planning.editLessonPlan', 'Chỉnh sửa giáo án')}</span>
+                              <HugeiconsIcon
+                                icon={PencilEdit02Icon}
+                                size={15}
+                                className="text-muted-foreground"
+                              />
+                              <span>
+                                {readOnly
+                                  ? t('planning.viewLessonPlanDetail', 'Xem chi tiết giáo án')
+                                  : t('planning.editLessonPlan', 'Chỉnh sửa giáo án')}
+                              </span>
                             </DropdownMenuItem>
                           )}
                           {!readOnly && !day?.isLocked && onChangeActivity && (
@@ -341,8 +377,14 @@ export function ActivitySlotPopover({
                               }}
                               className="cursor-pointer gap-2.5 text-[12.5px] py-2 rounded-none"
                             >
-                              <HugeiconsIcon icon={RefreshIcon} size={15} className="text-muted-foreground" />
-                              <span>{t('planning.switchAnotherActivity', 'Đổi hoạt động khác')}</span>
+                              <HugeiconsIcon
+                                icon={RefreshIcon}
+                                size={15}
+                                className="text-muted-foreground"
+                              />
+                              <span>
+                                {t('planning.switchAnotherActivity', 'Đổi hoạt động khác')}
+                              </span>
                             </DropdownMenuItem>
                           )}
                           {!readOnly && onClearSlot && (
@@ -366,21 +408,32 @@ export function ActivitySlotPopover({
                   </div>
 
                   {/* Người thêm vào lịch tuần & Giáo viên soạn bài */}
-                  {(itemSlot.slotCreatorName || itemSlot.creatorName || itemSlot.activityCreatorName) && (
+                  {(itemSlot.slotCreatorName ||
+                    itemSlot.creatorName ||
+                    itemSlot.activityCreatorName) && (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-2 px-2.5 bg-muted/25 border border-border/60 text-[12px] text-muted-foreground select-none">
                       {(itemSlot.slotCreatorName || itemSlot.creatorName) && (
                         <div className="flex items-center gap-1.5">
-                          <HugeiconsIcon icon={UserIcon} size={12} className="text-muted-foreground/70" />
-                          <span className="text-muted-foreground/80">{t('planning.scheduledBy', 'Xếp lịch bởi:')}</span>
+                          <HugeiconsIcon
+                            icon={UserIcon}
+                            size={12}
+                            className="text-muted-foreground/70"
+                          />
+                          <span className="text-muted-foreground/80">
+                            {t('planning.scheduledBy', 'Xếp lịch bởi:')}
+                          </span>
                           <span className="font-medium text-foreground">
                             {itemSlot.slotCreatorName || itemSlot.creatorName}
                           </span>
                         </div>
                       )}
                       {(itemSlot.slotUpdaterName || itemSlot.updaterName) &&
-                        (itemSlot.slotUpdaterName || itemSlot.updaterName) !== (itemSlot.slotCreatorName || itemSlot.creatorName) && (
+                        (itemSlot.slotUpdaterName || itemSlot.updaterName) !==
+                          (itemSlot.slotCreatorName || itemSlot.creatorName) && (
                           <div className="flex items-center gap-1 text-[11.5px]">
-                            <span className="text-muted-foreground/70">{t('planning.rescheduledBy', 'Dời/sửa:')}</span>
+                            <span className="text-muted-foreground/70">
+                              {t('planning.rescheduledBy', 'Dời/sửa:')}
+                            </span>
                             <span className="font-medium text-foreground">
                               {itemSlot.slotUpdaterName || itemSlot.updaterName}
                             </span>
@@ -388,7 +441,9 @@ export function ActivitySlotPopover({
                         )}
                       {itemSlot.activityCreatorName && (
                         <div className="flex items-center gap-1.5 border-l border-border/80 pl-3">
-                          <span className="text-muted-foreground/70">{t('planning.composedBy', 'Soạn bài:')}</span>
+                          <span className="text-muted-foreground/70">
+                            {t('planning.composedBy', 'Soạn bài:')}
+                          </span>
                           <span className="font-medium text-foreground">
                             {itemSlot.activityCreatorName}
                           </span>
@@ -400,15 +455,17 @@ export function ActivitySlotPopover({
                   {/* Thông tin Lĩnh vực, Mục tiêu GD, Chỉ số BGD, Nội dung GD: Thoáng đãng */}
                   <div className="space-y-1.5 text-[13px] border-t border-border/50 pt-3">
                     <div className="flex items-baseline gap-2">
-                      <span className="text-muted-foreground min-w-[85px] shrink-0">{t('planning.domainLabelColon', 'Lĩnh vực:')}</span>
-                      <span className="text-foreground font-medium">
-                        {domainText || '—'}
+                      <span className="text-muted-foreground min-w-[85px] shrink-0">
+                        {t('planning.domainLabelColon', 'Lĩnh vực:')}
                       </span>
+                      <span className="text-foreground font-medium">{domainText || '—'}</span>
                     </div>
 
                     {(itemSlot.goalCode || itemSlot.goalTitle) && (
                       <div className="flex items-baseline gap-2">
-                        <span className="text-muted-foreground min-w-[85px] shrink-0">{t('planning.goalLabelColon', 'Mục tiêu:')}</span>
+                        <span className="text-muted-foreground min-w-[85px] shrink-0">
+                          {t('planning.goalLabelColon', 'Mục tiêu:')}
+                        </span>
                         <div className="flex items-baseline gap-2 flex-wrap">
                           {itemSlot.goalCode && (
                             <span className="px-2 py-0.5 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-mono text-[11px] font-semibold shrink-0 select-none">
@@ -423,12 +480,14 @@ export function ActivitySlotPopover({
                     )}
 
                     <div className="flex items-baseline gap-2">
-                      <span className="text-muted-foreground min-w-[85px] shrink-0">{t('planning.bgdIndicatorColon', 'Chỉ số BGD:')}</span>
+                      <span className="text-muted-foreground min-w-[85px] shrink-0">
+                        {t('planning.bgdIndicatorColon', 'Chỉ số BGD:')}
+                      </span>
                       <span
                         className={cn(
                           indicatorText && !indicatorText.includes('Không áp dụng')
-                            ? "text-foreground font-medium"
-                            : "text-muted-foreground font-normal"
+                            ? 'text-foreground font-medium'
+                            : 'text-muted-foreground font-normal',
                         )}
                       >
                         {indicatorText}
@@ -437,8 +496,12 @@ export function ActivitySlotPopover({
 
                     {(itemSlot.contentTitle || itemSlot.content) && (
                       <div className="flex items-baseline gap-2">
-                        <span className="text-muted-foreground min-w-[85px] shrink-0">{t('planning.contentLabelColon', 'Nội dung:')}</span>
-                        <span className="text-foreground">{itemSlot.contentTitle || itemSlot.content}</span>
+                        <span className="text-muted-foreground min-w-[85px] shrink-0">
+                          {t('planning.contentLabelColon', 'Nội dung:')}
+                        </span>
+                        <span className="text-foreground">
+                          {itemSlot.contentTitle || itemSlot.content}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -512,7 +575,12 @@ export function ActivitySlotPopover({
           {day?.isLocked && (
             <div className="w-full p-2.5 border border-dashed border-red-500/30 bg-red-500/5 text-red-600 dark:text-red-400 text-[12px] font-medium flex items-center justify-center gap-1.5 select-none">
               <span>🔒</span>
-              <span>{t('planning.dayLockedNoAdd', { reason: day.lockReason ? ` (${day.lockReason})` : '', defaultValue: `Ngày này đã bị khóa lịch dạy${day.lockReason ? ` (${day.lockReason})` : ''}. Không thể xếp thêm hoạt động.` })}</span>
+              <span>
+                {t('planning.dayLockedNoAdd', {
+                  reason: day.lockReason ? ` (${day.lockReason})` : '',
+                  defaultValue: `Ngày này đã bị khóa lịch dạy${day.lockReason ? ` (${day.lockReason})` : ''}. Không thể xếp thêm hoạt động.`,
+                })}
+              </span>
             </div>
           )}
         </div>
@@ -520,7 +588,10 @@ export function ActivitySlotPopover({
         {/* 3. Drawer Footer */}
         <div className="p-4 border-t border-border bg-card flex items-center justify-between shrink-0">
           <span className="text-[12.5px] text-muted-foreground">
-            {t('planning.totalActsInSlotFooter', { count: displaySlots.length, defaultValue: `Tổng cộng ${displaySlots.length} hoạt động trong slot` })}
+            {t('planning.totalActsInSlotFooter', {
+              count: displaySlots.length,
+              defaultValue: `Tổng cộng ${displaySlots.length} hoạt động trong slot`,
+            })}
           </span>
           <Button
             type="button"
