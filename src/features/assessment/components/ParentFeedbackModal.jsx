@@ -1,11 +1,7 @@
 import React, { useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  Cancel01Icon,
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-} from '@hugeicons/core-free-icons';
+import { Cancel01Icon, ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
@@ -97,10 +93,14 @@ export function ParentFeedbackModal({
               {t('assessment.parentFeedbackTitle', 'Ý kiến phản hồi từ phụ huynh')}
             </h3>
             <span className="text-[11.5px] text-muted-foreground font-mono">
-              {t('assessment.feedbackCountInMonth', '{{current}} / {{total}} phản hồi trong tháng', {
-                current: currentIndex + 1,
-                total: feedbackStudents.length,
-              })}
+              {t(
+                'assessment.feedbackCountInMonth',
+                '{{current}} / {{total}} phản hồi trong tháng',
+                {
+                  current: currentIndex + 1,
+                  total: feedbackStudents.length,
+                },
+              )}
             </span>
           </div>
 
@@ -131,15 +131,22 @@ export function ParentFeedbackModal({
                   {currentStudent.name}
                 </span>
                 <span className="text-[12px] text-muted-foreground font-mono mt-0.5">
-                  {currentStudent.code} · {t('assessment.classPrefix', 'Lớp {{className}}', { className })}
+                  {currentStudent.code} ·{' '}
+                  {t('assessment.classPrefix', 'Lớp {{className}}', { className })}
                 </span>
               </div>
             </div>
 
             {/* Achievements Pill */}
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-background border border-border text-[12px] font-medium shrink-0">
-              <img src="/rose.webp" alt={t('assessment.roseAlt', 'Hoa hồng')} className="size-3.5 object-contain" />
-              <span>{currentStudent.rosesCount}/5 {t('assessment.flowersUnit', 'hoa')}</span>
+              <img
+                src="/rose.webp"
+                alt={t('assessment.roseAlt', 'Hoa hồng')}
+                className="size-3.5 object-contain"
+              />
+              <span>
+                {currentStudent.rosesCount}/5 {t('assessment.flowersUnit', 'hoa')}
+              </span>
             </div>
           </div>
 
@@ -151,7 +158,10 @@ export function ParentFeedbackModal({
 
             <div className="pt-2.5 border-t border-border/60 text-[12px] text-muted-foreground font-normal flex flex-wrap items-center justify-between gap-2">
               <div>
-                {t('assessment.sender', 'Người gửi:')} <span className="text-foreground font-medium">{currentStudent.feedbackBy || t('assessment.defaultSender', 'Phụ huynh bé')}</span>
+                {t('assessment.sender', 'Người gửi:')}{' '}
+                <span className="text-foreground font-medium">
+                  {currentStudent.feedbackBy || t('assessment.defaultSender', 'Phụ huynh bé')}
+                </span>
               </div>
               {currentStudent.feedbackAt && (
                 <span className="font-mono text-[11.5px]">

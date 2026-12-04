@@ -1,18 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  ArrowLeft02Icon,
-  ArrowRight02Icon,
-  SidebarRightIcon,
-} from '@hugeicons/core-free-icons';
+import { ArrowLeft02Icon, ArrowRight02Icon, SidebarRightIcon } from '@hugeicons/core-free-icons';
 import { assessmentApi } from '../assessment.api';
 import { TeacherTimetableGrid } from '@/shared/components/calendar/TeacherTimetableGrid';
-import { WeekPickerCalendar } from '@/shared/components/calendar/WeekPickerCalendar';
+import {
+  WeekPickerCalendar,
+  generateAcademicYearWeeks,
+} from '@/shared/components/calendar/WeekPickerCalendar';
 import { WeeklyAssessmentPanel } from './WeeklyAssessmentPanel';
+import { useAcademicYearStore } from '@/features/academic-years';
 
 export function DailyAssessmentTab({ targetClassId, currentClass }) {
   const { t } = useTranslation();
+
+  const academicYears = useAcademicYearStore((state) => state.academicYears);
+  const selectedYearId = useAcademicYearStore((state) => state.selectedYearId);
+  const currentAcademicYear = useMemo(() => {
+    const classYearId = currentClass?.schoolYearId || currentClass?.school_year_id;
+    return (
+      (classYearId && academicYears.find((y) => String(y.id) === String(classYearId))) ||
+      academicYears.find((y) => String(y.id) === String(selectedYearId)) ||
+      academicYears.find((y) => y.active) ||
+      academicYears[0] ||
+      null
+    );
+  }, [academicYears, selectedYearId, currentClass]);
+
+  const calendarWeeks = useMemo(() => {
+    return generateAcademicYearWeeks(currentAcademicYear);
+  }, [currentAcademicYear]);
 
   const [data, setData] = useState(null);
   const [slots, setSlots] = useState([]);
@@ -56,11 +73,15 @@ export function DailyAssessmentTab({ targetClassId, currentClass }) {
               {t('assessment.dailyTitle', 'Đánh giá hoạt động & mục tiêu trong ngày')}
             </span>
             <span className="text-[11px] px-2 py-0.5 font-medium bg-primary/10 text-primary border border-primary/20">
-              {data?.stats?.pCount ?? 14}/{data?.stats?.totalStudents ?? 18} {t('assessment.achievedUnit', 'Đạt')}
+              {data?.stats?.pCount ?? 14}/{data?.stats?.totalStudents ?? 18}{' '}
+              {t('assessment.achievedUnit', 'Đạt')}
             </span>
           </div>
           <p className="text-[12px] text-muted-foreground font-normal">
-            {t('assessment.dailyDesc', 'Theo dõi và đánh giá kết quả đạt hay chưa đạt mục tiêu theo từng tiết học trong ngày')}
+            {t(
+              'assessment.dailyDesc',
+              'Theo dõi và đánh giá kết quả đạt hay chưa đạt mục tiêu theo từng tiết học trong ngày',
+            )}
           </p>
         </div>
 
@@ -130,8 +151,9 @@ export function DailyAssessmentTab({ targetClassId, currentClass }) {
         {isCalendarOpen && (
           <div className="w-[260px] border-l border-border bg-card/50 p-3 shrink-0 hidden xl:flex flex-col gap-4 overflow-y-auto">
             <WeekPickerCalendar
-              currentDate={new Date(2026, 9, 5)}
-              activeWeekRange="28/09 - 04/10"
+              selectedWeek={calendarWeeks[0]?.id || 'w-1'}
+              academicYear={currentAcademicYear}
+              weeks={calendarWeeks}
               onSelectDate={() => {}}
             />
           </div>

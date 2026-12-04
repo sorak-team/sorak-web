@@ -61,7 +61,10 @@ const ACADEMIC_THEMES_MAP = {
   '2027-2': {
     1: { themeName: 'Thế giới thực vật', subThemeName: 'Rau, củ, quả bé yêu thích' },
     2: { themeName: 'Phương tiện giao thông', subThemeName: 'Phương tiện giao thông đường bộ' },
-    3: { themeName: 'Phương tiện giao thông', subThemeName: 'Phương tiện đường thủy và đường hàng không' },
+    3: {
+      themeName: 'Phương tiện giao thông',
+      subThemeName: 'Phương tiện đường thủy và đường hàng không',
+    },
     4: { themeName: 'Phương tiện giao thông', subThemeName: 'Bé học luật lệ giao thông' },
   },
   '2027-3': {
@@ -84,18 +87,81 @@ const ACADEMIC_THEMES_MAP = {
   },
 };
 
-export function getAcademicMonths(academicStartDate = DEFAULT_ACADEMIC_START_DATE) {
-  const startMonday = academicStartDate instanceof Date ? academicStartDate : new Date(academicStartDate);
-  const now = new Date();
+// Helper to extract numeric start year from AcademicYear object or string
+export function getAcademicStartYear(academicYearOrStartYear) {
+  if (!academicYearOrStartYear) return 2026;
+  if (typeof academicYearOrStartYear === 'number') return academicYearOrStartYear;
+  if (typeof academicYearOrStartYear === 'string') {
+    const m = academicYearOrStartYear.match(/\d{4}/);
+    if (m) return parseInt(m[0], 10);
+    return 2026;
+  }
+  if (typeof academicYearOrStartYear === 'object') {
+    const raw = academicYearOrStartYear.startDate || academicYearOrStartYear.start_date;
+    if (raw) {
+      if (typeof raw === 'string') {
+        if (raw.includes('/')) {
+          const parts = raw.split('/').map(Number);
+          if (parts[2]) return parts[2];
+        } else if (raw.includes('-')) {
+          const parts = raw.split('T')[0].split('-').map(Number);
+          if (parts[0]) return parts[0];
+        }
+      } else if (raw instanceof Date && !isNaN(raw.getTime())) {
+        return raw.getFullYear();
+      }
+    }
+    const nameStr = academicYearOrStartYear.name || academicYearOrStartYear.range || '';
+    const m = String(nameStr).match(/(\d{4})/);
+    if (m) return parseInt(m[1], 10);
+  }
+  return 2026;
+}
 
+export function getAcademicMonths(academicStartDate = DEFAULT_ACADEMIC_START_DATE, isVi = true) {
+  let startYear = 2026;
+  let startMonday;
+
+  if (academicStartDate instanceof Date && !isNaN(academicStartDate.getTime())) {
+    startMonday = new Date(academicStartDate);
+    startYear = startMonday.getFullYear();
+  } else {
+    startYear = getAcademicStartYear(academicStartDate);
+    const sep5 = new Date(startYear, 8, 5);
+    if (sep5.getDay() === 1) {
+      startMonday = sep5;
+    } else {
+      const daysUntilMonday = (8 - sep5.getDay()) % 7 || 7;
+      startMonday = new Date(startYear, 8, 5 + daysUntilMonday);
+    }
+  }
+
+  const endYear = startYear + 1;
+  const monthsConfig = [
+    { month: 9, year: startYear, label: isVi ? `Tháng 9/${startYear}` : `Month 9/${startYear}` },
+    { month: 10, year: startYear, label: isVi ? `Tháng 10/${startYear}` : `Month 10/${startYear}` },
+    { month: 11, year: startYear, label: isVi ? `Tháng 11/${startYear}` : `Month 11/${startYear}` },
+    { month: 12, year: startYear, label: isVi ? `Tháng 12/${startYear}` : `Month 12/${startYear}` },
+    { month: 1, year: endYear, label: isVi ? `Tháng 1/${endYear}` : `Month 1/${endYear}` },
+    { month: 2, year: endYear, label: isVi ? `Tháng 2/${endYear}` : `Month 2/${endYear}` },
+    { month: 3, year: endYear, label: isVi ? `Tháng 3/${endYear}` : `Month 3/${endYear}` },
+    { month: 4, year: endYear, label: isVi ? `Tháng 4/${endYear}` : `Month 4/${endYear}` },
+    { month: 5, year: endYear, label: isVi ? `Tháng 5/${endYear}` : `Month 5/${endYear}` },
+  ];
+
+  const now = new Date();
   let runningStart = new Date(startMonday);
   runningStart.setHours(0, 0, 0, 0);
 
-  return ACADEMIC_MONTHS_CONFIG.map((mObj) => {
+  return monthsConfig.map((mObj) => {
     const weeks = [];
     const monthStart = new Date(runningStart);
     const themeKey = `${mObj.year}-${mObj.month}`;
-    const monthThemeData = ACADEMIC_THEMES_MAP[themeKey] || {};
+    const monthThemeData =
+      ACADEMIC_THEMES_MAP[themeKey] ||
+      ACADEMIC_THEMES_MAP[`2026-${mObj.month}`] ||
+      ACADEMIC_THEMES_MAP[`2027-${mObj.month}`] ||
+      {};
 
     for (let w = 1; w <= 4; w++) {
       const wStart = new Date(runningStart);
@@ -145,7 +211,9 @@ export function getAcademicMonths(academicStartDate = DEFAULT_ACADEMIC_START_DAT
 
     const startDateStr = `${msDay}/${msMonth}/${msYear}`;
     const endDateStr = `${meDay}/${meMonth}/${meYear}`;
-    const rangeText = `Từ ngày ${startDateStr} đến ngày ${endDateStr}`;
+    const rangeText = isVi
+      ? `Từ ngày ${startDateStr} đến ngày ${endDateStr}`
+      : `From ${startDateStr} to ${endDateStr}`;
 
     return {
       month: String(mObj.month),
@@ -176,13 +244,20 @@ export function getMonthWeekRanges(month, year, academicStartDate = DEFAULT_ACAD
   const numYear = String(year);
   const allMonths = getAcademicMonths(academicStartDate);
   const found = allMonths.find((m) => m.month === numMonth && m.year === numYear);
-  return found ? found.weeks : [];
+  return found
+    ? found.weeks
+    : allMonths.find((m) => m.month === numMonth)?.weeks || allMonths[0]?.weeks || [];
 }
 
 /**
  * Lấy khoảng thời gian của 1 tuần cụ thể trong tháng
  */
-export function getWeekRange(month, year, weekNumber, academicStartDate = DEFAULT_ACADEMIC_START_DATE) {
+export function getWeekRange(
+  month,
+  year,
+  weekNumber,
+  academicStartDate = DEFAULT_ACADEMIC_START_DATE,
+) {
   const ranges = getMonthWeekRanges(month, year, academicStartDate);
   return ranges.find((r) => r.week === Number(weekNumber)) || null;
 }
@@ -191,7 +266,13 @@ export function getWeekRange(month, year, weekNumber, academicStartDate = DEFAUL
  * Format exam date into compact "dd/mm/yyyy" or "—"
  */
 export function formatExamDateDescription(examDate, defaultYear = 2026) {
-  if (!examDate || examDate === '--' || examDate === '—' || examDate === 'Chưa đánh giá' || examDate === 'Chưa có đợt đo') {
+  if (
+    !examDate ||
+    examDate === '--' ||
+    examDate === '—' ||
+    examDate === 'Chưa đánh giá' ||
+    examDate === 'Chưa có đợt đo'
+  ) {
     return '—';
   }
   let str = String(examDate).trim();
@@ -279,7 +360,16 @@ export function buildHealthEvaluation(label, color = 'emerald') {
  * Standard badge classes and labels for height & weight evaluation
  */
 export function getSingleHealthEvaluation(statusLabel, type = 'height') {
-  if (!statusLabel || statusLabel === 'Chưa đánh giá' || statusLabel === '--' || statusLabel === '—') {
+  if (statusLabel === 'Chưa vào lớp') {
+    return buildHealthEvaluation('Chưa vào lớp', 'slate');
+  }
+  if (
+    !statusLabel ||
+    statusLabel === 'Chưa đánh giá' ||
+    statusLabel === 'Chưa có dữ liệu' ||
+    statusLabel === '--' ||
+    statusLabel === '—'
+  ) {
     return buildHealthEvaluation('Chưa đánh giá', 'slate');
   }
 
@@ -312,7 +402,12 @@ export function getSingleHealthEvaluation(statusLabel, type = 'height') {
   if (clean.includes('Suy dinh dưỡng nặng') || clean.includes('suy dinh dưỡng nặng')) {
     return buildHealthEvaluation('Suy dinh dưỡng nặng', 'rose');
   }
-  if (clean.includes('nhẹ cân') || clean.includes('Nhẹ cân') || clean.includes('suy dinh dưỡng') || clean.includes('Suy dinh dưỡng')) {
+  if (
+    clean.includes('nhẹ cân') ||
+    clean.includes('Nhẹ cân') ||
+    clean.includes('suy dinh dưỡng') ||
+    clean.includes('Suy dinh dưỡng')
+  ) {
     return buildHealthEvaluation('Suy dinh dưỡng nhẹ cân', 'amber');
   }
   if (clean.includes('Gầy còm') || clean.includes('gầy còm')) {
@@ -394,7 +489,12 @@ export function resolveStudentHealthEvaluations(item) {
 
   // 3. Fallback from overall healthStatus string
   const overallStatus = item?.healthStatus || item?.status;
-  if (!overallStatus || overallStatus === 'Chưa đánh giá' || overallStatus === '--' || overallStatus === '—') {
+  if (
+    !overallStatus ||
+    overallStatus === 'Chưa đánh giá' ||
+    overallStatus === '--' ||
+    overallStatus === '—'
+  ) {
     const unassessed = buildHealthEvaluation('Chưa đánh giá', 'slate');
     return { heightEvaluation: unassessed, weightEvaluation: unassessed };
   }
@@ -423,7 +523,12 @@ export function resolveStudentHealthEvaluations(item) {
     weightEval = buildHealthEvaluation('Nguy cơ thừa cân', 'amber');
   } else if (clean.includes('suy dinh dưỡng nặng') || clean.includes('Suy dinh dưỡng nặng')) {
     weightEval = buildHealthEvaluation('Suy dinh dưỡng nặng', 'rose');
-  } else if (clean.includes('nhẹ cân') || clean.includes('Nhẹ cân') || clean.includes('suy dinh dưỡng') || clean.includes('Suy dinh dưỡng')) {
+  } else if (
+    clean.includes('nhẹ cân') ||
+    clean.includes('Nhẹ cân') ||
+    clean.includes('suy dinh dưỡng') ||
+    clean.includes('Suy dinh dưỡng')
+  ) {
     weightEval = buildHealthEvaluation('Suy dinh dưỡng nhẹ cân', 'amber');
   } else if (clean.includes('gầy còm') || clean.includes('Gầy còm')) {
     weightEval = buildHealthEvaluation('Gầy còm', 'amber');
@@ -432,4 +537,62 @@ export function resolveStudentHealthEvaluations(item) {
   }
 
   return { heightEvaluation: heightEval, weightEvaluation: weightEval };
+}
+
+/**
+ * Map raw Vietnamese WHO / health status labels to localized UI strings.
+ */
+export function translateHealthStatus(status, t) {
+  if (!status || status === 'Chưa đánh giá' || status === 'Chưa có dữ liệu' || status === '--') {
+    return t('health.notEvaluated', 'Chưa đánh giá');
+  }
+  if (status === 'Chưa vào lớp') {
+    return t('health.notEnrolledYet', 'Chưa vào lớp');
+  }
+  const clean = String(status)
+    .replace(/\s*\(Đạt chuẩn WHO\)/gi, '')
+    .replace(/\s*Đạt chuẩn WHO/gi, '')
+    .trim();
+
+  if (!clean || clean === 'Chưa đánh giá' || clean === 'Chưa có dữ liệu') {
+    return t('health.notEvaluated', 'Chưa đánh giá');
+  }
+  if (clean === 'Chưa vào lớp') {
+    return t('health.notEnrolledYet', 'Chưa vào lớp');
+  }
+  if (clean === 'Đạt chuẩn') return t('whoGrowth.evalStandard', 'Đạt chuẩn');
+  if (clean === 'Bình thường' || clean.toLowerCase() === 'bình thường' || clean === 'Tốt') {
+    return t('health.statusNormal', 'Bình thường');
+  }
+  if (clean === 'Theo dõi nhẹ cân') return t('health.statusUnderweight', 'Theo dõi nhẹ cân');
+  if (clean === 'Theo dõi thừa cân/béo phì') {
+    return t('health.statusOverweight', 'Theo dõi thừa cân/béo phì');
+  }
+  if (clean === 'Theo dõi thấp còi') return t('health.statusStunted', 'Theo dõi thấp còi');
+  if (clean === 'Theo dõi suy dinh dưỡng') {
+    return t('health.statusMalnutrition', 'Theo dõi suy dinh dưỡng');
+  }
+  if (clean === 'Nguy cơ thừa cân') {
+    return t('whoGrowth.evalRiskOverweight', 'Nguy cơ thừa cân');
+  }
+  if (clean.includes('Thấp còi độ 2') || clean.includes('thấp còi nặng')) {
+    return t('whoGrowth.evalStunted2', 'Thấp còi độ 2 (nặng)');
+  }
+  if (clean.includes('Thấp còi')) return t('whoGrowth.evalStunted1', 'Thấp còi độ 1');
+  if (clean.includes('Cao hơn tuổi')) return t('whoGrowth.evalTaller', 'Cao hơn tuổi');
+  if (clean.includes('Béo phì')) return t('whoGrowth.evalObese', 'Béo phì');
+  if (clean.includes('Thừa cân')) return t('whoGrowth.evalOverweight', 'Thừa cân');
+  if (clean.includes('Suy dinh dưỡng nặng') || clean.includes('nhẹ cân nặng')) {
+    return t('whoGrowth.evalUnderweightSevere', 'Suy dinh dưỡng nặng');
+  }
+  if (clean.includes('nhẹ cân') || clean.includes('Nhẹ cân') || clean.includes('suy dinh dưỡng') || clean.includes('Suy dinh dưỡng')) {
+    return t('whoGrowth.evalUnderweight', 'Suy dinh dưỡng nhẹ cân');
+  }
+  if (clean.includes('Gầy còm') || clean.includes('gầy còm')) {
+    return t('whoGrowth.evalWasted', 'Gầy còm');
+  }
+  if (clean.includes('Cân nặng cao hơn')) {
+    return t('whoGrowth.evalHeavyForAge', 'Cân nặng cao hơn tuổi');
+  }
+  return clean;
 }

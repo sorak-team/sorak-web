@@ -42,7 +42,14 @@ import { assessmentApi } from '../assessment.api';
 import { goodBehaviorApi } from '@/features/good-behavior/good-behavior.api';
 import { ExcelActionsDropdown } from '@/components/ExcelActionsDropdown';
 import { downloadBlob } from '@/shared/utils/download';
-import { getAcademicMonths, getMonthWeekRanges, resolveStudentHealthEvaluations, formatExamDateDescription, formatMeasurement } from '../assessment.utils';
+import {
+  getAcademicMonths,
+  getMonthWeekRanges,
+  resolveStudentHealthEvaluations,
+  formatExamDateDescription,
+  formatMeasurement,
+  translateHealthStatus,
+} from '../assessment.utils';
 import { ParentFeedbackModal } from './ParentFeedbackModal';
 
 // Calculate default assessment month (previous month, as teachers evaluate after month ends)
@@ -67,42 +74,74 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
     currentUser?.role === 'PRINCIPAL' ||
     currentUser?.role === 'VICE_PRINCIPAL' ||
     currentUser?.role?.toLowerCase()?.includes('principal') ||
-    currentUser?.role?.toLowerCase()?.includes('bgh')
+    currentUser?.role?.toLowerCase()?.includes('bgh'),
   );
 
   const academicYears = useAcademicYearStore((state) => state.academicYears);
   const selectedYearId = useAcademicYearStore((state) => state.selectedYearId);
-  const selectedAcademicYear = academicYears.find((y) => String(y.id) === String(selectedYearId)) || academicYears[0];
-  const isSchoolYearEnded = selectedAcademicYear?.status === 'COMPLETED' || selectedAcademicYear?.status === 'ENDED';
+  const selectedAcademicYear =
+    academicYears.find((y) => String(y.id) === String(selectedYearId)) || academicYears[0];
+  const isSchoolYearEnded =
+    selectedAcademicYear?.status === 'COMPLETED' || selectedAcademicYear?.status === 'ENDED';
   const isReadOnly = isPrincipal || isSchoolYearEnded;
 
-  const initialPeriod = useMemo(() => getDefaultAssessmentPeriod(), []);
+  const initialPeriod = useMemo(() => {
+    const def = getDefaultAssessmentPeriod();
+    const months = getAcademicMonths(selectedAcademicYear, isVi);
+    if (months && months.length > 0) {
+      const exists = months.some(
+        (m) => m.month === String(def.month) && m.year === String(def.year),
+      );
+      if (!exists) {
+        return { month: months[0].month, year: months[0].year };
+      }
+    }
+    return def;
+  }, [selectedAcademicYear, isVi]);
 
   // Priority for initial month / year:
   // 1. URL query params: ?month=9&year=2026
   // 2. localStorage saved preference for this class
   // 3. initialPeriod (default)
   const [selectedMonth, setSelectedMonthState] = useState(() => {
+    const months = getAcademicMonths(selectedAcademicYear);
+    const isValidInYear = (m, y) =>
+      !months ||
+      months.length === 0 ||
+      months.some((item) => item.month === String(m) && item.year === String(y));
+
     const urlMonth = searchParams.get('month');
-    if (urlMonth && !isNaN(Number(urlMonth))) return String(urlMonth);
+    const urlYear = searchParams.get('year');
+    if (urlMonth && !isNaN(Number(urlMonth)) && (!urlYear || isValidInYear(urlMonth, urlYear))) {
+      return String(urlMonth);
+    }
     try {
       const saved = localStorage.getItem(`sorak_assessment_period_${targetClassId}`);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed?.month) return String(parsed.month);
+        if (parsed?.month && isValidInYear(parsed.month, parsed.year)) return String(parsed.month);
       }
     } catch {}
     return initialPeriod.month;
   });
 
   const [selectedYear, setSelectedYearState] = useState(() => {
+    const months = getAcademicMonths(selectedAcademicYear);
+    const isValidInYear = (m, y) =>
+      !months ||
+      months.length === 0 ||
+      months.some((item) => item.month === String(m) && item.year === String(y));
+
+    const urlMonth = searchParams.get('month');
     const urlYear = searchParams.get('year');
-    if (urlYear && !isNaN(Number(urlYear))) return String(urlYear);
+    if (urlYear && !isNaN(Number(urlYear)) && (!urlMonth || isValidInYear(urlMonth, urlYear))) {
+      return String(urlYear);
+    }
     try {
       const saved = localStorage.getItem(`sorak_assessment_period_${targetClassId}`);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed?.year) return String(parsed.year);
+        if (parsed?.year && isValidInYear(parsed.month, parsed.year)) return String(parsed.year);
       }
     } catch {}
     return initialPeriod.year;
@@ -121,7 +160,7 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
   // 3. 'week1' (default)
   const [activeTab, setActiveTabState] = useState(() => {
     const rawParam = searchParams.get('subTab') || searchParams.get('week');
-    const param = rawParam?.startsWith('week') ? rawParam : (rawParam ? `week${rawParam}` : null);
+    const param = rawParam?.startsWith('week') ? rawParam : rawParam ? `week${rawParam}` : null;
     if (param && validTabs.includes(param)) return param;
     try {
       const saved = localStorage.getItem(`sorak_assessment_tab_${targetClassId}`);
@@ -136,11 +175,14 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
     try {
       localStorage.setItem(`sorak_assessment_tab_${targetClassId}`, targetTab);
     } catch {}
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set('subTab', targetTab);
-      return next;
-    }, { replace: true });
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('subTab', targetTab);
+        return next;
+      },
+      { replace: true },
+    );
   };
 
   const handleSelectPeriod = (month, year) => {
@@ -151,15 +193,18 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
     try {
       localStorage.setItem(
         `sorak_assessment_period_${targetClassId}`,
-        JSON.stringify({ month: mStr, year: yStr })
+        JSON.stringify({ month: mStr, year: yStr }),
       );
     } catch {}
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set('month', mStr);
-      next.set('year', yStr);
-      return next;
-    }, { replace: true });
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('month', mStr);
+        next.set('year', yStr);
+        return next;
+      },
+      { replace: true },
+    );
   };
 
   const [isExportingExcel, setIsExportingExcel] = useState(false);
@@ -183,14 +228,20 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
       const safeName = className.replace(/\s+/g, '_');
       downloadBlob(blob, `So_Be_Ngoan_Thang_${selectedMonth}_${selectedYear}_${safeName}.xlsx`);
       toast.success(
-        t('assessment.exportGoodBehaviorSuccess', 'Đã xuất sổ bé ngoan tháng {{month}}/{{year}} ra file Excel thành công', {
-          month: selectedMonth,
-          year: selectedYear,
-        })
+        t(
+          'assessment.exportGoodBehaviorSuccess',
+          'Đã xuất sổ bé ngoan tháng {{month}}/{{year}} ra file Excel thành công',
+          {
+            month: selectedMonth,
+            year: selectedYear,
+          },
+        ),
       );
     } catch (err) {
       console.error('Export good behavior excel failed:', err);
-      toast.error(t('assessment.exportGoodBehaviorError', 'Có lỗi xảy ra khi xuất sổ bé ngoan ra file Excel'));
+      toast.error(
+        t('assessment.exportGoodBehaviorError', 'Có lỗi xảy ra khi xuất sổ bé ngoan ra file Excel'),
+      );
     } finally {
       setIsExportingExcel(false);
     }
@@ -198,23 +249,26 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
 
   // Sync current selection into URL search params on mount if missing
   useEffect(() => {
-    setSearchParams((prev) => {
-      let changed = false;
-      const next = new URLSearchParams(prev);
-      if (!next.get('month')) {
-        next.set('month', selectedMonth);
-        changed = true;
-      }
-      if (!next.get('year')) {
-        next.set('year', selectedYear);
-        changed = true;
-      }
-      if (!next.get('subTab')) {
-        next.set('subTab', activeTab);
-        changed = true;
-      }
-      return changed ? next : prev;
-    }, { replace: true });
+    setSearchParams(
+      (prev) => {
+        let changed = false;
+        const next = new URLSearchParams(prev);
+        if (!next.get('month')) {
+          next.set('month', selectedMonth);
+          changed = true;
+        }
+        if (!next.get('year')) {
+          next.set('year', selectedYear);
+          changed = true;
+        }
+        if (!next.get('subTab')) {
+          next.set('subTab', activeTab);
+          changed = true;
+        }
+        return changed ? next : prev;
+      },
+      { replace: true },
+    );
   }, []);
 
   // Listen for browser Back/Forward navigation
@@ -222,7 +276,7 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
     const urlMonth = searchParams.get('month');
     const urlYear = searchParams.get('year');
     const rawParam = searchParams.get('subTab') || searchParams.get('week');
-    const urlSubTab = rawParam?.startsWith('week') ? rawParam : (rawParam ? `week${rawParam}` : null);
+    const urlSubTab = rawParam?.startsWith('week') ? rawParam : rawParam ? `week${rawParam}` : null;
 
     if (urlMonth && urlMonth !== selectedMonth) {
       setSelectedMonthState(urlMonth);
@@ -239,6 +293,7 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
   const [isLoading, setIsLoading] = useState(true);
   const [apiWeekRanges, setApiWeekRanges] = useState(null);
   const [isPublished, setIsPublished] = useState(false);
+  const [publishedMonths, setPublishedMonths] = useState([]);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [lastSavedTime, setLastSavedTime] = useState(null);
@@ -248,22 +303,46 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
   // Session memory cache to make month transitions instant (0ms)
   const monthCacheRef = useRef(new Map());
 
-  // Danh sách các tháng trong năm học 2026–2027 tính theo tuần học kỳ (4 tuần/tháng)
+  // Danh sách các tháng trong năm học tính theo tuần học kỳ (4 tuần/tháng)
   const academicMonths = useMemo(() => {
-    return getAcademicMonths();
-  }, []);
+    return getAcademicMonths(selectedAcademicYear, isVi);
+  }, [selectedAcademicYear, isVi]);
+
+  // Khi đổi năm học, nếu selectedMonth/selectedYear không nằm trong năm học đó thì chuyển về tháng đầu tiên
+  useEffect(() => {
+    if (!academicMonths || academicMonths.length === 0) return;
+    const exists = academicMonths.some(
+      (m) => m.month === String(selectedMonth) && m.year === String(selectedYear),
+    );
+    if (!exists) {
+      const first = academicMonths[0];
+      setSelectedMonthState(first.month);
+      setSelectedYearState(first.year);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('month', first.month);
+          next.set('year', first.year);
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [academicMonths, selectedMonth, selectedYear, setSearchParams]);
 
   const selectedMonthObj = useMemo(
     () =>
-      academicMonths.find((m) => m.month === String(selectedMonth) && m.year === String(selectedYear)) || {
-        label: `Tháng ${selectedMonth}/${selectedYear}`,
+      academicMonths.find(
+        (m) => m.month === String(selectedMonth) && m.year === String(selectedYear),
+      ) || {
+        label: isVi ? `Tháng ${selectedMonth}/${selectedYear}` : `Month ${selectedMonth}/${selectedYear}`,
         isEnded: true,
       },
-    [academicMonths, selectedMonth, selectedYear]
+    [academicMonths, selectedMonth, selectedYear, isVi],
   );
 
   const monthWeekRanges = useMemo(() => {
-    const base = getMonthWeekRanges(selectedMonth, selectedYear);
+    const base = getMonthWeekRanges(selectedMonth, selectedYear, selectedAcademicYear);
     if (!apiWeekRanges || apiWeekRanges.length === 0) return base;
     return base.map((b) => {
       const match = apiWeekRanges.find((r) => r.week === b.week);
@@ -273,7 +352,7 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
         subThemeName: match?.subThemeName || b.subThemeName || null,
       };
     });
-  }, [selectedMonth, selectedYear, apiWeekRanges]);
+  }, [selectedMonth, selectedYear, apiWeekRanges, selectedAcademicYear]);
 
   const monthWeeks = useMemo(() => {
     if (monthWeekRanges.length > 0) {
@@ -291,7 +370,7 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
   // List of students who have parent feedback for popup navigation
   const feedbackStudents = useMemo(
     () => students.filter((s) => Boolean(s.parentFeedback)),
-    [students]
+    [students],
   );
 
   // Auto-suggestion criteria configuration
@@ -306,7 +385,12 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
   // Helper: Tính toán sức khỏe tuần theo quy tắc nghiệp vụ:
   // - Nếu trong tuần có đo sức khỏe: lấy kết quả đo gần cuối tuần nhất của tuần đó
   // - Nếu trong tuần không khám sức khỏe: lấy lần đo gần nhất của các tuần trước đó
-  const resolveWeeklyHealth = (measurements, targetWeekNum, defaultHealth = 'Bình thường', year = selectedYear) => {
+  const resolveWeeklyHealth = (
+    measurements,
+    targetWeekNum,
+    defaultHealth = 'Bình thường',
+    year = selectedYear,
+  ) => {
     // 1. Lọc các lần đo diễn ra trong tuần này, sắp xếp theo thứ tự ngày trong tuần tăng dần
     const thisWeekMeasurements = (measurements || [])
       .filter((m) => m.weekNumber === targetWeekNum)
@@ -316,9 +400,16 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
       // Có đo trong tuần: lấy lần đo gần cuối tuần nhất
       const latestThisWeek = thisWeekMeasurements[thisWeekMeasurements.length - 1];
       const rawDate = latestThisWeek.date;
-      const formattedDate = rawDate && !rawDate.includes('/') ? rawDate : (rawDate?.split('/').length === 2 ? `${rawDate}/${year}` : rawDate);
+      const formattedDate =
+        rawDate && !rawDate.includes('/')
+          ? rawDate
+          : rawDate?.split('/').length === 2
+            ? `${rawDate}/${year}`
+            : rawDate;
       return {
-        healthStatus: latestThisWeek.status?.replace(/\s*\(Đạt chuẩn WHO\)/gi, '')?.trim() || latestThisWeek.status,
+        healthStatus:
+          latestThisWeek.status?.replace(/\s*\(Đạt chuẩn WHO\)/gi, '')?.trim() ||
+          latestThisWeek.status,
         heightStatus: latestThisWeek.heightStatus || null,
         weightStatus: latestThisWeek.weightStatus || null,
         height: latestThisWeek.height || null,
@@ -328,7 +419,9 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
         bmiZ: latestThisWeek.bmiZ ?? latestThisWeek.bmi_for_age_zscore,
         examDate: formattedDate,
         hasCheckThisWeek: true,
-        healthSourceLabel: `Đo ngày ${formattedDate} (${latestThisWeek.dayLabel || 'Trong tuần'}) - Lần đo gần cuối tuần nhất của Tuần ${targetWeekNum}`,
+        healthSourceLabel: isVi
+          ? `Đo ngày ${formattedDate} (${latestThisWeek.dayLabel || 'Trong tuần'}) - Lần đo gần cuối tuần nhất của Tuần ${targetWeekNum}`
+          : `Measured on ${formattedDate} (${latestThisWeek.dayLabel || 'Midweek'}) - Latest Week ${targetWeekNum} measurement`,
       };
     }
 
@@ -340,9 +433,16 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
     if (previousMeasurements.length > 0) {
       const latestPrevious = previousMeasurements[0];
       const rawDate = latestPrevious.date;
-      const formattedDate = rawDate && !rawDate.includes('/') ? rawDate : (rawDate?.split('/').length === 2 ? `${rawDate}/${year}` : rawDate);
+      const formattedDate =
+        rawDate && !rawDate.includes('/')
+          ? rawDate
+          : rawDate?.split('/').length === 2
+            ? `${rawDate}/${year}`
+            : rawDate;
       return {
-        healthStatus: latestPrevious.status?.replace(/\s*\(Đạt chuẩn WHO\)/gi, '')?.trim() || latestPrevious.status,
+        healthStatus:
+          latestPrevious.status?.replace(/\s*\(Đạt chuẩn WHO\)/gi, '')?.trim() ||
+          latestPrevious.status,
         heightStatus: latestPrevious.heightStatus || null,
         weightStatus: latestPrevious.weightStatus || null,
         height: latestPrevious.height || null,
@@ -352,7 +452,9 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
         bmiZ: latestPrevious.bmiZ ?? latestPrevious.bmi_for_age_zscore,
         examDate: formattedDate,
         hasCheckThisWeek: false,
-        healthSourceLabel: `Tuần ${targetWeekNum} không khám - Kế thừa lần đo gần nhất trước đó (Tuần ${latestPrevious.weekNumber}, ngày ${formattedDate})`,
+        healthSourceLabel: isVi
+          ? `Tuần ${targetWeekNum} không khám - Kế thừa lần đo gần nhất trước đó (Tuần ${latestPrevious.weekNumber}, ngày ${formattedDate})`
+          : `Week ${targetWeekNum} no exam - Inherited from prior measurement (Week ${latestPrevious.weekNumber}, ${formattedDate})`,
       };
     }
 
@@ -365,7 +467,9 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
       weight: null,
       examDate: null,
       hasCheckThisWeek: false,
-      healthSourceLabel: `Chưa có đợt đo - Mặc định ${defaultHealth}`,
+      healthSourceLabel: isVi
+        ? `Chưa có đợt đo - Mặc định ${defaultHealth}`
+        : `No checkup yet - Default ${translateHealthStatus(defaultHealth, t)}`,
     };
   };
 
@@ -387,9 +491,9 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
             goalsAchieved: 0,
             goalsTotal: 4,
             goalsRate: 0,
-            healthStatus: fallbackHealth,
-            heightStatus: 'Đạt chuẩn',
-            weightStatus: 'Đạt chuẩn',
+            healthStatus: 'Chưa đánh giá',
+            heightStatus: 'Chưa đánh giá',
+            weightStatus: 'Chưa đánh giá',
             height: null,
             weight: null,
             healthExamDate: null,
@@ -404,11 +508,12 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
           ...w,
           attendancePresent: p,
           attendanceTotal: tA,
-          attendanceRate: w.attendanceRate !== undefined ? Number(w.attendanceRate) : Math.round((p / tA) * 100),
+          attendanceRate:
+            w.attendanceRate !== undefined ? Number(w.attendanceRate) : Math.round((p / tA) * 100),
           goalsAchieved: a,
           goalsTotal: tG,
           goalsRate: w.goalsRate !== undefined ? Number(w.goalsRate) : Math.round((a / tG) * 100),
-          healthStatus: w.healthStatus || fallbackHealth,
+          healthStatus: w.healthStatus || 'Chưa đánh giá',
           heightStatus: w.heightStatus || null,
           weightStatus: w.weightStatus || null,
           height: w.height ?? null,
@@ -434,7 +539,9 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
             weightZ: -2.3,
             healthStatus: 'Theo dõi suy dinh dưỡng',
             healthExamDate: enrichedWeekly.week1.healthExamDate || '2026-10-02',
-            healthSourceLabel: 'Đo ngày 02/10/2026 - Thấp còi độ 1 & Suy dinh dưỡng nhẹ cân',
+            healthSourceLabel: isVi
+              ? 'Đo ngày 02/10/2026 - Thấp còi độ 1 & Suy dinh dưỡng nhẹ cân'
+              : 'Measured on 02/10/2026 - Stunted Grade 1 & Underweight',
           };
         }
       }
@@ -472,30 +579,34 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
     const yStr = String(selectedYear || 2026);
     const baseH = Number((98.5 + ((idx * 1.3) % 7.5)).toFixed(1));
     const baseW = Number((14.5 + ((idx * 0.7) % 3.5)).toFixed(1));
-    const studentMeasurements = st.healthMeasurements || (isSept ? [] : [
-      {
-        weekNumber: 1,
-        dayOrder: 3,
-        dayLabel: 'Thứ 4',
-        date: `10/${mStr}/${yStr}`,
-        status: initialStatus,
-        heightStatus: 'Đạt chuẩn',
-        weightStatus: 'Đạt chuẩn',
-        height: baseH,
-        weight: baseW,
-      },
-      {
-        weekNumber: 3,
-        dayOrder: 4,
-        dayLabel: 'Thứ 5',
-        date: `24/${mStr}/${yStr}`,
-        status: initialStatus,
-        heightStatus: 'Đạt chuẩn',
-        weightStatus: 'Đạt chuẩn',
-        height: Number((baseH + 0.5).toFixed(1)),
-        weight: Number((baseW + 0.2).toFixed(1)),
-      },
-    ]);
+    const studentMeasurements =
+      st.healthMeasurements ||
+      (isSept
+        ? []
+        : [
+            {
+              weekNumber: 1,
+              dayOrder: 3,
+              dayLabel: 'Thứ 4',
+              date: `10/${mStr}/${yStr}`,
+              status: initialStatus,
+              heightStatus: 'Đạt chuẩn',
+              weightStatus: 'Đạt chuẩn',
+              height: baseH,
+              weight: baseW,
+            },
+            {
+              weekNumber: 3,
+              dayOrder: 4,
+              dayLabel: 'Thứ 5',
+              date: `24/${mStr}/${yStr}`,
+              status: initialStatus,
+              heightStatus: 'Đạt chuẩn',
+              weightStatus: 'Đạt chuẩn',
+              height: Number((baseH + 0.5).toFixed(1)),
+              weight: Number((baseW + 0.2).toFixed(1)),
+            },
+          ]);
 
     const fallbackHealthResolved = isSept ? 'Chưa đánh giá' : initialStatus;
     const w1Health = resolveWeeklyHealth(studentMeasurements, 1, fallbackHealthResolved, yStr);
@@ -577,6 +688,15 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
 
   // Load monthly assessment data from backend with session memory cache for 0ms transitions
   useEffect(() => {
+    if (
+      academicMonths.length > 0 &&
+      !academicMonths.some(
+        (m) => m.month === String(selectedMonth) && m.year === String(selectedYear),
+      )
+    ) {
+      return;
+    }
+
     async function loadData() {
       const cacheKey = `${targetClassId}_${selectedMonth}_${selectedYear}`;
       if (monthCacheRef.current.has(cacheKey)) {
@@ -601,6 +721,9 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
           setApiWeekRanges(res.classInfo.weekRanges);
         }
         setIsPublished(Boolean(res?.classInfo?.isPublished));
+        if (Array.isArray(res?.classInfo?.publishedMonths)) {
+          setPublishedMonths(res.classInfo.publishedMonths);
+        }
         const rawList = res?.students || [];
         const enriched = rawList.map((st, idx) => enrichStudentWithWeeklyStats(st, idx));
         monthCacheRef.current.set(cacheKey, enriched);
@@ -617,7 +740,7 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
       }
     }
     loadData();
-  }, [targetClassId, selectedMonth, selectedYear]);
+  }, [targetClassId, selectedMonth, selectedYear, academicMonths]);
 
   // Track dirty state
   const isDirty = useMemo(() => {
@@ -670,7 +793,7 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
           rosesCount: newRosesCount,
           isLotus: newRosesCount >= lotusTarget,
         };
-      })
+      }),
     );
   };
 
@@ -720,27 +843,31 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
           rosesCount: newRosesCount,
           isLotus: newRosesCount >= lotusTarget,
         };
-      })
+      }),
     );
 
     const weekText =
       weeksToProcess.length === 1
         ? t('assessment.weekNumText', 'Tuần {{week}}', { week: weeksToProcess[0] })
-        : t('assessment.allWeeksInMonth', 'cả {{count}} tuần trong tháng', { count: weeksToProcess.length });
+        : t('assessment.allWeeksInMonth', 'cả {{count}} tuần trong tháng', {
+            count: weeksToProcess.length,
+          });
     toast.success(
-      t('assessment.suggestFlowersSuccess', 'Đã gợi ý tặng hoa {{weekText}}! ({{totalAwarded}} lượt hoa được trao)', {
-        weekText,
-        totalAwarded,
-      })
+      t(
+        'assessment.suggestFlowersSuccess',
+        'Đã gợi ý tặng hoa {{weekText}}! ({{totalAwarded}} lượt hoa được trao)',
+        {
+          weekText,
+          totalAwarded,
+        },
+      ),
     );
   };
 
   // Handle inline teacher comment change
   const handleNotesChange = (studentId, teacherNotes) => {
     if (isReadOnly || !selectedMonthObj?.isEnded) return;
-    setStudents((prev) =>
-      prev.map((s) => (s.id === studentId ? { ...s, teacherNotes } : s))
-    );
+    setStudents((prev) => prev.map((s) => (s.id === studentId ? { ...s, teacherNotes } : s)));
   };
 
   // Handle week note change
@@ -759,7 +886,7 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
             },
           },
         };
-      })
+      }),
     );
   };
 
@@ -785,13 +912,19 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
       const cacheKey = `${targetClassId}_${selectedMonth}_${selectedYear}`;
       monthCacheRef.current.set(cacheKey, students);
       toast.success(
-        t('assessment.saveGoodBehaviorSuccess', 'Đã lưu thành công Sổ Bé Ngoan tháng {{month}}/{{year}}!', {
-          month: selectedMonth,
-          year: selectedYear,
-        })
+        t(
+          'assessment.saveGoodBehaviorSuccess',
+          'Đã lưu thành công Sổ Bé Ngoan tháng {{month}}/{{year}}!',
+          {
+            month: selectedMonth,
+            year: selectedYear,
+          },
+        ),
       );
     } catch {
-      toast.error(t('assessment.saveGoodBehaviorError', 'Không thể lưu sổ bé ngoan. Vui lòng thử lại.'));
+      toast.error(
+        t('assessment.saveGoodBehaviorError', 'Không thể lưu sổ bé ngoan. Vui lòng thử lại.'),
+      );
     } finally {
       setIsSavingAll(false);
     }
@@ -809,6 +942,12 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
         isPublished: nextPublished,
       });
       setIsPublished(nextPublished);
+      const periodKey = `${selectedYear}-${selectedMonth}`;
+      setPublishedMonths((prev) =>
+        nextPublished
+          ? [...new Set([...prev, periodKey])]
+          : prev.filter((k) => k !== periodKey),
+      );
       setStudents((prev) => prev.map((s) => ({ ...s, isPublished: nextPublished })));
       toast.success(
         res?.message ||
@@ -816,19 +955,19 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
             ? t(
                 'assessment.publishGoodBehaviorSuccess',
                 'Đã công bố Sổ Bé Ngoan tháng {{month}}/{{year}} cho cả lớp!',
-                { month: selectedMonth, year: selectedYear }
+                { month: selectedMonth, year: selectedYear },
               )
             : t(
                 'assessment.unpublishGoodBehaviorSuccess',
                 'Đã gỡ công bố Sổ Bé Ngoan tháng {{month}}/{{year}}.',
-                { month: selectedMonth, year: selectedYear }
-              ))
+                { month: selectedMonth, year: selectedYear },
+              )),
       );
     } catch (err) {
       toast.error(
         err?.response?.data?.message ||
           err?.message ||
-          t('assessment.cannotChangePublishStatus', 'Không thể thay đổi trạng thái công bố.')
+          t('assessment.cannotChangePublishStatus', 'Không thể thay đổi trạng thái công bố.'),
       );
     } finally {
       setIsPublishing(false);
@@ -880,16 +1019,25 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
         clearTimeout(autoSaveTimerRef.current);
       }
     };
-  }, [students, isDirty, targetClassId, selectedMonth, selectedYear, isPrincipal, selectedMonthObj?.isEnded]);
+  }, [
+    students,
+    isDirty,
+    targetClassId,
+    selectedMonth,
+    selectedYear,
+    isPrincipal,
+    selectedMonthObj?.isEnded,
+  ]);
 
   // Filtering
   const filteredStudents = useMemo(() => {
     return students.filter((s) => {
-      // If viewing a specific week tab, filter out students who were not yet enrolled in this week
+      // If viewing a specific week tab, keep students who were enrolled in this class OR in an old class (via transfer)
       if (activeTab.startsWith('week')) {
         const wkNum = Number(activeTab.replace('week', ''));
+        const isOldClassWeek = Boolean(s.weekSources?.[`week${wkNum}`]?.isOldClass);
         const curWkRange = monthWeekRanges.find((r) => r.week === wkNum);
-        if (curWkRange && s.enrolledAt) {
+        if (!isOldClassWeek && curWkRange && s.enrolledAt) {
           const enrDate = new Date(s.enrolledAt);
           if (enrDate > curWkRange.endDate) return false;
         }
@@ -901,9 +1049,7 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
 
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
-        !q ||
-        s.name.toLowerCase().includes(q) ||
-        s.code.toLowerCase().includes(q);
+        !q || s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q);
 
       let matchesStatus = true;
       if (statusFilter === 'LOTUS') {
@@ -922,20 +1068,7 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
     });
   }, [students, searchQuery, statusFilter]);
 
-  const getHealthStatusLabel = (status) => {
-    if (!status || status === 'Chưa đánh giá') return t('health.notEvaluated', 'Chưa đánh giá');
-    const clean = String(status)
-      .replace(/\s*\(Đạt chuẩn WHO\)/gi, '')
-      .replace(/\s*Đạt chuẩn WHO/gi, '')
-      .trim();
-    if (clean === 'Bình thường' || clean.toLowerCase() === 'bình thường') return t('health.statusNormal', 'Bình thường');
-    if (clean === 'Theo dõi nhẹ cân') return t('health.statusUnderweight', 'Theo dõi nhẹ cân');
-    if (clean === 'Theo dõi thừa cân/béo phì') return t('health.statusOverweight', 'Theo dõi thừa cân/béo phì');
-    if (clean === 'Theo dõi thấp còi') return t('health.statusStunted', 'Theo dõi thấp còi');
-    if (clean === 'Theo dõi suy dinh dưỡng') return t('health.statusMalnutrition', 'Theo dõi suy dinh dưỡng');
-    if (clean === 'Nguy cơ thừa cân') return t('health.statusOverweightRisk', 'Nguy cơ thừa cân');
-    return clean;
-  };
+  const getHealthStatusLabel = (status) => translateHealthStatus(status, t);
 
   const getHealthBadgeClass = (status) => {
     const raw = String(status || '').trim();
@@ -981,7 +1114,9 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
     { key: 'FEEDBACK', label: t('assessment.filterFeedback', 'Có phản hồi phụ huynh') },
   ];
 
-  const currentWeekNumber = activeTab.startsWith('week') ? Number(activeTab.replace('week', '')) : null;
+  const currentWeekNumber = activeTab.startsWith('week')
+    ? Number(activeTab.replace('week', ''))
+    : null;
   const currentWeekRange = useMemo(() => {
     if (!currentWeekNumber) return null;
     return monthWeekRanges.find((r) => r.week === currentWeekNumber) || null;
@@ -1001,11 +1136,15 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
       return {
         startDateStr: selectedMonthObj.startDateStr,
         endDateStr: selectedMonthObj.endDateStr,
-        rangeText: selectedMonthObj.rangeText || `Từ ngày ${selectedMonthObj.startDateStr} đến ngày ${selectedMonthObj.endDateStr}`,
+        rangeText:
+          selectedMonthObj.rangeText ||
+          (isVi
+            ? `Từ ngày ${selectedMonthObj.startDateStr} đến ngày ${selectedMonthObj.endDateStr}`
+            : `From ${selectedMonthObj.startDateStr} to ${selectedMonthObj.endDateStr}`),
       };
     }
     return null;
-  }, [monthWeekRanges, selectedMonthObj]);
+  }, [monthWeekRanges, selectedMonthObj, isVi]);
 
   return (
     <div className="flex-1 flex flex-row min-h-0 overflow-hidden relative">
@@ -1014,20 +1153,29 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex flex-col gap-1">
             <h1 className="text-[26px] font-semibold text-foreground tracking-tight flex items-center gap-2.5">
-              <span>{t('assessment.monthlyBookTitle', 'Sổ bé ngoan tháng {{month}}', { month: selectedMonth })}</span>
+              <span>
+                {t('assessment.monthlyBookTitle', 'Sổ bé ngoan tháng {{month}}', {
+                  month: selectedMonth,
+                })}
+              </span>
               <span
                 className={cn(
                   'text-[12px] font-medium px-2 py-0.5 border rounded-none shrink-0 select-none tracking-normal font-sans',
                   isPublished
                     ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
-                    : 'bg-muted/60 text-muted-foreground border-border'
+                    : 'bg-muted/60 text-muted-foreground border-border',
                 )}
               >
-                {isPublished ? t('assessment.published', 'Đã công bố') : t('assessment.draft', 'Bản nháp')}
+                {isPublished
+                  ? t('assessment.published', 'Đã công bố')
+                  : t('assessment.draft', 'Bản nháp')}
               </span>
             </h1>
             <p className="text-[12px] text-muted-foreground font-normal">
-              {t('assessment.monthlyBookDesc', 'Theo dõi hoa bé ngoan hằng tuần, xét tặng Bông Sen Cháu ngoan Bác Hồ và phản hồi phụ huynh')}
+              {t(
+                'assessment.monthlyBookDesc',
+                'Theo dõi hoa bé ngoan hằng tuần, xét tặng Bông Sen Cháu ngoan Bác Hồ và phản hồi phụ huynh',
+              )}
             </p>
           </div>
 
@@ -1065,7 +1213,7 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                   type="button"
                   className={cn(
                     'size-8 bg-background border border-border text-foreground hover:bg-muted/50 rounded-none flex items-center justify-center transition-colors cursor-pointer select-none',
-                    statusFilter !== 'ALL' && 'border-primary text-primary bg-primary/5'
+                    statusFilter !== 'ALL' && 'border-primary text-primary bg-primary/5',
                   )}
                   title={t('common.filter', 'Bộ lọc trạng thái')}
                 >
@@ -1086,28 +1234,48 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                     onClick={() => setStatusFilter(opt.key)}
                     className={cn(
                       'flex items-center justify-between h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60',
-                      statusFilter === opt.key && 'font-medium text-primary'
+                      statusFilter === opt.key && 'font-medium text-primary',
                     )}
                   >
                     <span>{opt.label}</span>
                     {statusFilter === opt.key && (
-                      <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} className="text-primary" />
+                      <HugeiconsIcon
+                        icon={CheckmarkSquare02Icon}
+                        size={14}
+                        className="text-primary"
+                      />
                     )}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* View Mode Icon Button */}
-            <div className="flex items-center border border-border bg-card rounded-none overflow-hidden h-8">
-              <button
-                type="button"
-                className="size-8 p-0 flex items-center justify-center bg-muted text-foreground cursor-default rounded-none"
-                title={t('common.tableView', 'Dạng bảng')}
-              >
-                <HugeiconsIcon icon={Menu01Icon} size={15} />
-              </button>
-            </div>
+            {/* Auto-Suggest Roses & Config Icon-Only Buttons (Moved to top toolbar) */}
+            {!isPrincipal && (
+              <div className="inline-flex items-center -space-x-px shrink-0">
+                <button
+                  type="button"
+                  disabled={!selectedMonthObj?.isEnded}
+                  onClick={() => handleAutoSuggestRoses(monthWeeks)}
+                  className="size-8 flex items-center justify-center border border-border bg-background hover:bg-muted/50 text-foreground rounded-none transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={t(
+                    'assessment.autoSuggestFlowersTooltip',
+                    'Tự động xét và trao hoa cả {{count}} tuần theo tiêu chí đã cấu hình',
+                    { count: monthWeeks.length },
+                  )}
+                >
+                  <HugeiconsIcon icon={SparklesIcon} size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsConfigDrawerOpen(true)}
+                  className="size-8 flex items-center justify-center border border-border bg-background hover:bg-muted/50 text-foreground rounded-none transition-colors cursor-pointer shrink-0"
+                  title={t('assessment.configSuggestTooltip', 'Cấu hình tiêu chí gợi ý tặng hoa')}
+                >
+                  <HugeiconsIcon icon={Settings01Icon} size={15} />
+                </button>
+              </div>
+            )}
 
             {/* Nút Xuất Excel Sổ Bé Ngoan */}
             <ExcelActionsDropdown
@@ -1136,10 +1304,12 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                     'h-8 px-3.5 text-[13px] font-medium transition-all cursor-pointer rounded-none border flex items-center gap-1.5 shrink-0',
                     isActive
                       ? 'bg-foreground text-background border-foreground font-semibold shadow-xs'
-                      : 'bg-card text-muted-foreground border-border hover:bg-muted/70 hover:text-foreground'
+                      : 'bg-card text-muted-foreground border-border hover:bg-muted/70 hover:text-foreground',
                   )}
                 >
-                  <span>{t('planning.weekPrefix', 'Tuần')} {wk}</span>
+                  <span>
+                    {t('planning.weekPrefix', 'Tuần')} {wk}
+                  </span>
                   {range?.isCurrentWeek && (
                     <span
                       className="size-1.5 rounded-full bg-emerald-500 shrink-0"
@@ -1161,10 +1331,14 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                 'h-8 px-3.5 text-[13px] font-medium transition-all cursor-pointer rounded-none border flex items-center gap-2 shrink-0',
                 activeTab === 'summary'
                   ? 'bg-foreground text-background border-foreground font-semibold shadow-xs'
-                  : 'bg-card text-muted-foreground border-border hover:bg-muted/70 hover:text-foreground'
+                  : 'bg-card text-muted-foreground border-border hover:bg-muted/70 hover:text-foreground',
               )}
             >
-              <img src="/lotus.webp" alt={t('assessment.lotusAlt', 'Hoa sen')} className="size-4 object-contain" />
+              <img
+                src="/lotus.webp"
+                alt={t('assessment.lotusAlt', 'Hoa sen')}
+                className="size-4 object-contain"
+              />
               <span>{t('assessment.monthlySummary', 'Tổng kết tháng')}</span>
             </button>
           </div>
@@ -1174,7 +1348,8 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
             {/* Auto-Save Status Indicator (Arranged to the left so all buttons stay grouped together) */}
             {!isPrincipal && lastSavedTime && (
               <span className="text-[11.5px] text-muted-foreground/70 shrink-0 font-sans tracking-tight">
-                {t('assessment.savedAt', 'Đã lưu lúc')} <span className="font-mono text-muted-foreground font-medium">{lastSavedTime}</span>
+                {t('assessment.savedAt', 'Đã lưu lúc')}{' '}
+                <span className="font-mono text-muted-foreground font-medium">{lastSavedTime}</span>
               </span>
             )}
 
@@ -1186,8 +1361,14 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                   className="h-8 px-2.5 text-[13px] font-medium bg-background border border-border rounded-none text-foreground hover:bg-muted/60 flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
                   title={t('assessment.selectMonthTooltip', 'Chọn tháng đánh giá sổ bé ngoan')}
                 >
-                  <span className="font-semibold">{selectedMonthObj?.label || `Tháng ${selectedMonth}/${selectedYear}`}</span>
-                  <HugeiconsIcon icon={ArrowDown01Icon} size={12} className="text-muted-foreground ml-0.5" />
+                  <span className="font-semibold">
+                    {selectedMonthObj?.label || (isVi ? `Tháng ${selectedMonth}/${selectedYear}` : `Month ${selectedMonth}/${selectedYear}`)}
+                  </span>
+                  <HugeiconsIcon
+                    icon={ArrowDown01Icon}
+                    size={12}
+                    className="text-muted-foreground ml-0.5"
+                  />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -1205,6 +1386,9 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                 <div className="py-1">
                   {academicMonths.map((item) => {
                     const isSelected = item.month === selectedMonth && item.year === selectedYear;
+                    const isMonthPublished =
+                      publishedMonths.includes(`${item.year}-${item.month}`) ||
+                      (isSelected && isPublished);
                     return (
                       <DropdownMenuItem
                         key={`${item.year}-${item.month}`}
@@ -1219,18 +1403,31 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                           item.isEnded
                             ? 'cursor-pointer hover:bg-muted text-foreground'
                             : 'cursor-not-allowed opacity-45 text-muted-foreground',
-                          isSelected && 'bg-muted font-semibold text-foreground'
+                          isSelected && 'bg-muted font-semibold text-foreground',
                         )}
                       >
                         <span>{item.label}</span>
-                        <span className="text-[11px] text-muted-foreground">
-                          {item.isEnded
-                            ? isSelected
-                              ? '✓'
-                              : t('assessment.statusEnded', 'Đã kết thúc')
-                            : item.isCurrent
-                            ? t('assessment.statusOngoing', 'Đang diễn ra')
-                            : t('assessment.statusNotStarted', 'Chưa diễn ra')}
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-normal">
+                          {item.isEnded ? (
+                            <span
+                              className={cn(
+                                isMonthPublished
+                                  ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                                  : 'text-muted-foreground',
+                              )}
+                            >
+                              {isMonthPublished
+                                ? t('assessment.published', 'Đã công bố')
+                                : t('assessment.notPublished', 'Chưa công bố')}
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">
+                              {item.isCurrent
+                                ? t('assessment.statusOngoing', 'Đang diễn ra')
+                                : t('assessment.statusNotStarted', 'Chưa diễn ra')}
+                            </span>
+                          )}
+                          {isSelected && <span className="text-primary font-semibold">✓</span>}
                         </span>
                       </DropdownMenuItem>
                     );
@@ -1239,42 +1436,26 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Auto-Suggest Roses Button & Config Button grouped together seamlessly */}
-            {!isPrincipal && (
-              <div className="inline-flex items-center -space-x-px shrink-0">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!selectedMonthObj?.isEnded}
-                  onClick={() => handleAutoSuggestRoses(monthWeeks)}
-                  className="h-8 px-3 text-[13px] font-medium rounded-none border-border bg-card hover:bg-muted text-foreground flex items-center justify-center gap-1.5 cursor-pointer shadow-none shrink-0 border-r-0 disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={t('assessment.autoSuggestFlowersTooltip', 'Tự động xét và trao hoa cả {{count}} tuần theo tiêu chí đã cấu hình', { count: monthWeeks.length })}
-                >
-                  <span>{t('assessment.flowerSuggest', 'Gợi ý tặng hoa')}</span>
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setIsConfigDrawerOpen(true)}
-                  className="size-8 flex items-center justify-center border border-border bg-card hover:bg-muted text-foreground rounded-none transition-colors cursor-pointer shrink-0"
-                  title={t('assessment.configSuggestTooltip', 'Cấu hình tiêu chí gợi ý tặng hoa')}
-                >
-                  <HugeiconsIcon icon={Settings01Icon} size={15} className="text-muted-foreground" />
-                </button>
-              </div>
-            )}
-
-            {/* Single Clean Publish Button - Pure text, fixed width & smooth transition */}
-            {!isPrincipal && (
-              isPublished ? (
+            {/* Single Clean Publish Button - Fixed width so it never shifts */}
+            {!isPrincipal &&
+              (isPublished ? (
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setIsConfirmModalOpen(true)}
                   disabled={isPublishing}
-                  className="h-8 w-[118px] px-2 text-[12.5px] font-medium justify-center text-center rounded-none border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15 cursor-pointer shadow-none shrink-0 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 ease-in-out select-none"
-                  title={t('assessment.unpublishMonthlyTooltip', 'Sổ bé ngoan tháng đã được công bố cho phụ huynh. Bấm để gỡ công bố')}
+                  className="h-8 w-[116px] px-2.5 text-[12.5px] font-medium justify-center text-center rounded-none border-border bg-card text-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive cursor-pointer shadow-none shrink-0 disabled:opacity-50 disabled:cursor-not-allowed transition-colors select-none flex items-center gap-1.5"
+                  title={t(
+                    'assessment.unpublishMonthlyTooltip',
+                    'Sổ bé ngoan tháng đã được công bố cho phụ huynh. Bấm để gỡ công bố',
+                  )}
                 >
-                  {isPublishing ? t('assessment.processing', 'Đang xử lý...') : t('assessment.published', 'Đã công bố')}
+                  <HugeiconsIcon icon={Cancel01Icon} size={13.5} className="shrink-0" />
+                  <span>
+                    {isPublishing
+                      ? t('assessment.processing', 'Đang xử lý...')
+                      : t('assessment.unpublish', 'Gỡ công bố')}
+                  </span>
                 </Button>
               ) : (
                 <Button
@@ -1282,23 +1463,36 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                   variant="outline"
                   onClick={() => setIsConfirmModalOpen(true)}
                   disabled={isPublishing || !selectedMonthObj?.isEnded}
-                  className="h-8 w-[118px] px-2 text-[12.5px] justify-center text-center rounded-none cursor-pointer shadow-none shrink-0 transition-all duration-200 ease-in-out select-none border border-border bg-card hover:bg-muted text-foreground font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="h-8 w-[116px] px-2.5 text-[12.5px] justify-center text-center rounded-none cursor-pointer shadow-none shrink-0 transition-colors select-none border border-border bg-card hover:bg-muted text-foreground font-medium disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
                   title={
                     !selectedMonthObj?.isEnded
-                      ? t('assessment.monthNotEndedPublishTooltip', 'Tháng chưa kết thúc. Chỉ được công bố khi tháng đã kết thúc.')
+                      ? t(
+                          'assessment.monthNotEndedPublishTooltip',
+                          'Tháng chưa kết thúc. Chỉ được công bố khi tháng đã kết thúc.',
+                        )
                       : isAllEvaluated
-                      ? t('assessment.allEvaluatedPublishMonthTooltip', 'Tất cả học sinh đã có nhận xét. Bấm để công bố Sổ Bé Ngoan cho phụ huynh')
-                      : t('assessment.publishMonthTooltip', 'Công bố Sổ Bé Ngoan tháng này cho phụ huynh')
+                        ? t(
+                            'assessment.allEvaluatedPublishMonthTooltip',
+                            'Tất cả học sinh đã có nhận xét. Bấm để công bố Sổ Bé Ngoan cho phụ huynh',
+                          )
+                        : t(
+                            'assessment.publishMonthTooltip',
+                            'Công bố Sổ Bé Ngoan tháng này cho phụ huynh',
+                          )
                   }
                 >
-                  {isPublishing ? t('assessment.processing', 'Đang xử lý...') : t('assessment.publishMonthBtn', 'Công bố sổ tháng')}
+                  <HugeiconsIcon icon={SentIcon} size={13.5} className="shrink-0" />
+                  <span>
+                    {isPublishing
+                      ? t('assessment.processing', 'Đang xử lý...')
+                      : t('assessment.publishMonthBtn', 'Công bố')}
+                  </span>
                 </Button>
-              )
-            )}
+              ))}
 
             {isPrincipal && (
-              <span className="text-[12px] text-muted-foreground italic bg-muted/40 px-2.5 py-1 border border-border/60">
-                {isVi ? t('assessment.principalViewOnly', 'Chế độ xem dành cho Ban giám hiệu') : 'Principal view-only mode'}
+              <span className="h-8 px-3 text-[12px] font-medium text-muted-foreground bg-muted/30 border border-border/80 flex items-center select-none">
+                {isVi ? t('assessment.principalViewOnly', 'Chế độ chỉ xem') : 'View only'}
               </span>
             )}
           </div>
@@ -1309,78 +1503,108 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
           <div className="flex items-center gap-2 px-3.5 py-2.5 border border-amber-500/30 bg-amber-500/[0.06] text-amber-800 dark:text-amber-300 text-[12.5px] rounded-none">
             <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
             <span>
-              <strong>{selectedMonthObj?.label}</strong> {selectedMonthObj?.isCurrent ? t('assessment.ongoingStatusNotice', 'đang diễn ra (chưa kết thúc tháng).') : t('assessment.notStartedStatusNotice', 'chưa diễn ra.')} {t('assessment.monthNotEndedRegulation', 'Theo quy chế trường mầm non, sổ bé ngoan chỉ được đánh giá và trao hoa khi tháng đã kết thúc.')}
+              <strong>{selectedMonthObj?.label}</strong>{' '}
+              {selectedMonthObj?.isCurrent
+                ? t('assessment.ongoingStatusNotice', 'đang diễn ra (chưa kết thúc tháng).')
+                : t('assessment.notStartedStatusNotice', 'chưa diễn ra.')}{' '}
+              {t(
+                'assessment.monthNotEndedRegulation',
+                'Theo quy chế trường mầm non, sổ bé ngoan chỉ được đánh giá và trao hoa khi tháng đã kết thúc.',
+              )}
             </span>
           </div>
         )}
 
         {/* Banner thông tin thời gian (Tuần hoặc Tổng kết tháng): Thiết kế 1 LINE duy nhất cực kỳ clean, gọn gàng, tinh tế */}
-        {activeTab === 'summary' ? (
-          monthDateRange && (
-            <div className="flex items-center justify-between gap-3 px-3.5 py-2 bg-muted/15 border border-border text-[12.5px] rounded-none overflow-x-auto shadow-2xs">
-              <div className="flex items-center gap-3 shrink-0 flex-wrap sm:flex-nowrap">
-                {/* Tổng kết tháng & Khoảng thời gian */}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="font-semibold text-foreground">
-                    {t('assessment.monthlySummary', 'Tổng kết')} {selectedMonthObj?.label ? selectedMonthObj.label.toLowerCase() : `tháng ${selectedMonth}`}:
-                  </span>
-                  <span className="text-muted-foreground font-mono text-[12px]">
-                    {t('common.from', 'Từ ngày')} <strong className="font-semibold text-foreground">{monthDateRange.startDateStr}</strong> {t('common.to', 'đến ngày')} <strong className="font-semibold text-foreground">{monthDateRange.endDateStr}</strong>
-                  </span>
-                  <span className="inline-flex items-center px-1.5 py-0.2 text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20 rounded-none ml-1">
-                    {t('assessment.schoolWeeksCount', '{{count}} tuần học', { count: monthWeeks.length })}
-                  </span>
-                </div>
-              </div>
-
-              {/* Tháng bên phải */}
-              <span className="text-[11.5px] text-muted-foreground font-mono shrink-0 hidden md:inline-block">
-                {selectedMonthObj?.label || `Tháng ${selectedMonth}/${selectedYear}`}
-              </span>
-            </div>
-          )
-        ) : (
-          currentWeekRange && (
-            <div className="flex items-center justify-between gap-3 px-3.5 py-2 bg-muted/15 border border-border text-[12.5px] rounded-none overflow-x-auto shadow-2xs">
-              <div className="flex items-center gap-3 shrink-0 flex-wrap sm:flex-nowrap">
-                {/* Khoảng thời gian (Bỏ icon lịch và chữ Tuần X) */}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="text-muted-foreground font-mono text-[12px]">
-                    {t('common.from', 'Từ ngày')} <strong className="font-semibold text-foreground">{currentWeekRange.startDateStr}</strong> {t('common.to', 'đến ngày')} <strong className="font-semibold text-foreground">{currentWeekRange.endDateStr}</strong>
-                  </span>
-                  {currentWeekRange.isCurrentWeek && (
-                    <span className="inline-flex items-center px-1.5 py-0.2 text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-none ml-1">
-                      {t('assessment.thisWeekCurrent', 'Tuần hiện tại')}
+        {activeTab === 'summary'
+          ? monthDateRange && (
+              <div className="flex items-center justify-between gap-3 px-3.5 py-2 bg-muted/15 border border-border text-[12.5px] rounded-none overflow-x-auto shadow-2xs">
+                <div className="flex items-center gap-3 shrink-0 flex-wrap sm:flex-nowrap">
+                  {/* Tổng kết tháng & Khoảng thời gian */}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="font-semibold text-foreground">
+                      {t('assessment.monthlySummary', 'Tổng kết')}{' '}
+                      {selectedMonthObj?.label
+                        ? selectedMonthObj.label.toLowerCase()
+                        : isVi
+                          ? `tháng ${selectedMonth}`
+                          : `month ${selectedMonth}`}
+                      :
                     </span>
+                    <span className="text-muted-foreground font-mono text-[12px]">
+                      {t('common.from', 'Từ ngày')}{' '}
+                      <strong className="font-semibold text-foreground">
+                        {monthDateRange.startDateStr}
+                      </strong>{' '}
+                      {t('common.to', 'đến ngày')}{' '}
+                      <strong className="font-semibold text-foreground">
+                        {monthDateRange.endDateStr}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Tháng bên phải */}
+                <span className="text-[11.5px] text-muted-foreground font-mono shrink-0 hidden md:inline-block">
+                  {selectedMonthObj?.label || (isVi ? `Tháng ${selectedMonth}/${selectedYear}` : `Month ${selectedMonth}/${selectedYear}`)}
+                </span>
+              </div>
+            )
+          : currentWeekRange && (
+              <div className="flex items-center justify-between gap-3 px-3.5 py-2 bg-muted/15 border border-border text-[12.5px] rounded-none overflow-x-auto shadow-2xs">
+                <div className="flex items-center gap-3 shrink-0 flex-wrap sm:flex-nowrap">
+                  {/* Khoảng thời gian (Bỏ icon lịch và chữ Tuần X) */}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="text-muted-foreground font-mono text-[12px]">
+                      {t('common.from', 'Từ ngày')}{' '}
+                      <strong className="font-semibold text-foreground">
+                        {currentWeekRange.startDateStr}
+                      </strong>{' '}
+                      {t('common.to', 'đến ngày')}{' '}
+                      <strong className="font-semibold text-foreground">
+                        {currentWeekRange.endDateStr}
+                      </strong>
+                    </span>
+                    {currentWeekRange.isCurrentWeek && (
+                      <span className="inline-flex items-center px-1.5 py-0.2 text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-none ml-1">
+                        {t('assessment.thisWeekCurrent', 'Tuần hiện tại')}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Phân cách & Chủ đề - Chủ đề nhánh */}
+                  {(currentWeekRange.themeName || currentWeekRange.subThemeName) && (
+                    <>
+                      <div className="h-3.5 w-[1px] bg-border mx-0.5 shrink-0 hidden sm:block" />
+                      <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground shrink-0">
+                        <span className="text-muted-foreground">
+                          {t('assessment.themeLabel', 'Chủ đề:')}
+                        </span>
+                        <span className="font-medium text-foreground">
+                          {currentWeekRange.themeName}
+                        </span>
+                        {currentWeekRange.subThemeName && (
+                          <>
+                            <span className="text-muted-foreground/40 font-mono">›</span>
+                            <span className="text-muted-foreground">
+                              {t('assessment.subThemeLabel', 'Nhánh:')}
+                            </span>
+                            <span className="font-medium text-primary">
+                              {currentWeekRange.subThemeName}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </>
                   )}
                 </div>
 
-                {/* Phân cách & Chủ đề - Chủ đề nhánh */}
-                {(currentWeekRange.themeName || currentWeekRange.subThemeName) && (
-                  <>
-                    <div className="h-3.5 w-[1px] bg-border mx-0.5 shrink-0 hidden sm:block" />
-                    <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground shrink-0">
-                      <span className="text-muted-foreground">{t('assessment.themeLabel', 'Chủ đề:')}</span>
-                      <span className="font-medium text-foreground">{currentWeekRange.themeName}</span>
-                      {currentWeekRange.subThemeName && (
-                        <>
-                          <span className="text-muted-foreground/40 font-mono">›</span>
-                          <span className="text-muted-foreground">{t('assessment.subThemeLabel', 'Nhánh:')}</span>
-                          <span className="font-medium text-primary">{currentWeekRange.subThemeName}</span>
-                        </>
-                      )}
-                    </div>
-                  </>
-                )}
+                {/* Tháng bên phải */}
+                <span className="text-[11.5px] text-muted-foreground font-mono shrink-0 hidden md:inline-block">
+                  {selectedMonthObj?.label || (isVi ? `Tháng ${selectedMonth}/${selectedYear}` : `Month ${selectedMonth}/${selectedYear}`)}
+                </span>
               </div>
-
-              {/* Tháng bên phải */}
-              <span className="text-[11.5px] text-muted-foreground font-mono shrink-0 hidden md:inline-block">
-                {selectedMonthObj?.label || `Tháng ${selectedMonth}/${selectedYear}`}
-              </span>
-            </div>
-          )
-        )}
+            )}
 
         {/* 4. Table View (No action column - clean and spacious) */}
         <div className="w-full border border-border bg-card rounded-none overflow-x-auto shadow-xs select-none">
@@ -1389,11 +1613,21 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
             <table className="w-full text-left border-collapse min-w-[850px]">
               <thead>
                 <tr className="h-10 border-b border-border bg-muted/30 text-[13px] font-medium text-foreground">
-                  <th className="px-3 min-w-[240px] font-medium">{t('students.student', 'Học sinh')}</th>
-                  <th className="px-3 text-center font-medium min-w-[140px] w-36">{t('assessment.roseCount', 'Số lượng hoa hồng')}</th>
-                  <th className="px-3 text-center font-medium min-w-[110px] w-28">{t('assessment.lotusFlower', 'Hoa sen')}</th>
-                  <th className="px-3 min-w-[360px] font-medium">{t('assessment.teacherNotes', 'Nhận xét của giáo viên')}</th>
-                  <th className="px-3 text-center font-medium min-w-[130px] w-36">{t('assessment.parentFeedback', 'Ý kiến phụ huynh')}</th>
+                  <th className="px-3 min-w-[240px] font-medium">
+                    {t('students.student', 'Học sinh')}
+                  </th>
+                  <th className="px-3 text-center font-medium min-w-[140px] w-36">
+                    {t('assessment.roseCount', 'Số lượng hoa hồng')}
+                  </th>
+                  <th className="px-3 text-center font-medium min-w-[110px] w-28">
+                    {t('assessment.lotusFlower', 'Hoa sen')}
+                  </th>
+                  <th className="px-3 min-w-[360px] font-medium">
+                    {t('assessment.teacherNotes', 'Nhận xét của giáo viên')}
+                  </th>
+                  <th className="px-3 text-center font-medium min-w-[130px] w-36">
+                    {t('assessment.parentFeedback', 'Ý kiến phụ huynh')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
@@ -1432,9 +1666,21 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                               <span className="text-[14px] font-medium text-foreground truncate">
                                 {st.name}
                               </span>
-                              <span className="text-[12px] text-muted-foreground truncate font-mono">
-                                {st.code}
-                              </span>
+                              <div className="flex items-center gap-1 text-[12px] text-muted-foreground truncate">
+                                <span className="font-mono shrink-0">{st.code}</span>
+                                {st.isTransferredStudent && (
+                                  <span
+                                    className="truncate text-muted-foreground/80"
+                                    title={
+                                      isVi
+                                        ? `Chuyển từ ${st.fromClassName || 'lớp cũ'}`
+                                        : `Transferred from ${st.fromClassName || 'previous class'}`
+                                    }
+                                  >
+                                    · {st.fromClassName || (isVi ? 'lớp cũ' : 'previous class')}
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </td>
@@ -1442,8 +1688,15 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                         {/* Cột số lượng hoa hồng */}
                         <td className="px-3 text-center">
                           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-muted/30 border border-border/50 text-[13px] font-semibold text-foreground">
-                            <img src="/rose.webp" alt="Hoa hồng" className="size-4 object-contain" />
-                            <span>{st.rosesCount}/{monthWeeks.length} {t('assessment.flowersUnit', 'hoa')}</span>
+                            <img
+                              src="/rose.webp"
+                              alt="Hoa hồng"
+                              className="size-4 object-contain"
+                            />
+                            <span>
+                              {st.rosesCount}/{monthWeeks.length}{' '}
+                              {t('assessment.flowersUnit', 'hoa')}
+                            </span>
                           </div>
                         </td>
 
@@ -1461,25 +1714,41 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                               />
                             </div>
                           ) : (
-                            <span className="text-[13px] text-muted-foreground/30 font-medium">—</span>
+                            <span className="text-[13px] text-muted-foreground/30 font-medium">
+                              —
+                            </span>
                           )}
                         </td>
 
                         {/* Nhận xét cả tháng của giáo viên (2 dòng giống lý do chuyển) */}
                         <td className="px-3 align-middle">
-                          <textarea
-                            rows={2}
-                            readOnly={isReadOnly}
-                            disabled={isReadOnly}
-                            value={st.teacherNotes || ''}
-                            onChange={(e) => handleNotesChange(st.id, e.target.value)}
-                            placeholder={isReadOnly ? '' : t('assessment.monthlyNotePlaceholder', 'Nhập nhận xét tổng kết cả tháng của bé...')}
-                            title={st.teacherNotes || ''}
-                            className={cn(
-                              "w-full max-w-[360px] h-[46px] py-1 px-2 text-[13px] leading-[19px] text-foreground font-normal bg-transparent border border-transparent hover:border-border focus:border-[#1447e6] focus:bg-background rounded-none transition-colors resize-none focus:outline-none placeholder:text-muted-foreground/40 overflow-hidden focus:overflow-y-auto block select-text",
-                              isReadOnly && "cursor-default opacity-85 hover:border-transparent focus:border-transparent"
-                            )}
-                          />
+                          {isReadOnly && !st.teacherNotes?.trim() ? (
+                            <span className="text-[13px] text-muted-foreground/30 font-medium select-none px-2">
+                              —
+                            </span>
+                          ) : (
+                            <textarea
+                              rows={2}
+                              readOnly={isReadOnly}
+                              disabled={isReadOnly}
+                              value={st.teacherNotes || ''}
+                              onChange={(e) => handleNotesChange(st.id, e.target.value)}
+                              placeholder={
+                                isReadOnly
+                                  ? ''
+                                  : t(
+                                      'assessment.monthlyNotePlaceholder',
+                                      'Nhập nhận xét tổng kết cả tháng của bé...',
+                                    )
+                              }
+                              title={st.teacherNotes || ''}
+                              className={cn(
+                                'w-full max-w-[360px] h-[46px] py-1 px-2 text-[13px] leading-[19px] text-foreground font-normal bg-transparent border border-transparent hover:border-border focus:border-[#1447e6] focus:bg-background rounded-none transition-colors resize-none focus:outline-none placeholder:text-muted-foreground/40 overflow-hidden focus:overflow-y-auto block select-text',
+                                isReadOnly &&
+                                  'cursor-default opacity-85 hover:border-transparent focus:border-transparent',
+                              )}
+                            />
+                          )}
                         </td>
 
                         {/* Ý kiến phụ huynh: Bấm vào icon tin nhắn để mở popup xem nhanh và chuyển qua lại */}
@@ -1497,7 +1766,9 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                               <HugeiconsIcon icon={Message01Icon} size={16} />
                             </button>
                           ) : (
-                            <span className="text-[13px] text-muted-foreground/30 font-medium select-none">—</span>
+                            <span className="text-[13px] text-muted-foreground/30 font-medium select-none">
+                              —
+                            </span>
                           )}
                         </td>
                       </tr>
@@ -1511,12 +1782,24 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="h-10 border-b border-border bg-muted/30 text-[13px] font-medium text-foreground">
-                  <th className="px-3 min-w-[200px] w-52 font-medium">{t('students.student', 'Học sinh')}</th>
-                  <th className="px-3 text-center font-medium min-w-[110px] w-28">{t('assessment.weeklyAttendance', 'Chuyên cần tuần')}</th>
-                  <th className="px-3 text-center font-medium min-w-[125px] w-32">{t('assessment.lessonGoals', 'Mục tiêu bài học')}</th>
-                  <th className="px-2 text-center font-medium min-w-[165px] w-44">{t('health.heightColumn', 'Chiều cao')}</th>
-                  <th className="px-2 text-center font-medium min-w-[165px] w-44">{t('health.weightColumn', 'Cân nặng')}</th>
-                  <th className="px-3 text-center font-medium min-w-[85px] w-24">{t('assessment.roseFlower', 'Hoa hồng')}</th>
+                  <th className="px-3 min-w-[200px] w-52 font-medium">
+                    {t('students.student', 'Học sinh')}
+                  </th>
+                  <th className="px-3 text-center font-medium min-w-[110px] w-28">
+                    {t('assessment.weeklyAttendance', 'Chuyên cần tuần')}
+                  </th>
+                  <th className="px-3 text-center font-medium min-w-[125px] w-32">
+                    {t('assessment.lessonGoals', 'Mục tiêu bài học')}
+                  </th>
+                  <th className="px-2 text-center font-medium min-w-[165px] w-44">
+                    {t('health.heightColumn', 'Chiều cao')}
+                  </th>
+                  <th className="px-2 text-center font-medium min-w-[165px] w-44">
+                    {t('health.weightColumn', 'Cân nặng')}
+                  </th>
+                  <th className="px-3 text-center font-medium min-w-[85px] w-24">
+                    {t('assessment.roseFlower', 'Hoa hồng')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
@@ -1536,7 +1819,9 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                   </tr>
                 ) : (
                   filteredStudents.map((st) => {
-                    const isDoanGiaHung = (st.code === 'HS26028' || st.name?.includes('Đoàn Gia Hưng')) && currentWeekNumber === 1;
+                    const isDoanGiaHung =
+                      (st.code === 'HS26028' || st.name?.includes('Đoàn Gia Hưng')) &&
+                      currentWeekNumber === 1;
                     const wkStats = isDoanGiaHung
                       ? {
                           ...(st.weeklyStats?.[`week${currentWeekNumber}`] || {}),
@@ -1549,7 +1834,7 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                           healthStatus: 'Theo dõi suy dinh dưỡng',
                           healthExamDate: '2026-10-02',
                         }
-                      : (st.weeklyStats?.[`week${currentWeekNumber}`] || {});
+                      : st.weeklyStats?.[`week${currentWeekNumber}`] || {};
                     const isAwarded = Boolean(st[`week${currentWeekNumber}Rose`]);
 
                     return (
@@ -1571,9 +1856,17 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                               <span className="text-[14px] font-medium text-foreground truncate">
                                 {st.name}
                               </span>
-                              <span className="text-[12px] text-muted-foreground truncate font-mono">
-                                {st.code}
-                              </span>
+                              <div className="flex items-center gap-1 text-[12px] text-muted-foreground truncate">
+                                <span className="font-mono shrink-0">{st.code}</span>
+                                {st.weekSources?.[`week${currentWeekNumber}`]?.isOldClass && (
+                                  <span
+                                    className="truncate text-muted-foreground/80"
+                                    title={`Đánh giá tại ${st.weekSources[`week${currentWeekNumber}`].className}${st.weekSources[`week${currentWeekNumber}`].teacherName ? ` • ${st.weekSources[`week${currentWeekNumber}`].teacherName}` : ''}`}
+                                  >
+                                    · {st.weekSources[`week${currentWeekNumber}`].className}
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </td>
@@ -1584,15 +1877,23 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                             <span
                               className={cn(
                                 'text-[13px] font-semibold',
-                                (wkStats.attendanceRate ?? 0) >= 80 ? 'text-foreground' : 'text-amber-600 dark:text-amber-400'
+                                (wkStats.attendanceRate ?? 0) >= 80
+                                  ? 'text-foreground'
+                                  : 'text-amber-600 dark:text-amber-400',
                               )}
                             >
                               {wkStats.attendanceRate !== undefined
                                 ? wkStats.attendanceRate
-                                : Math.round(((wkStats.attendancePresent || 0) / (wkStats.attendanceTotal || 5)) * 100)}%
+                                : Math.round(
+                                    ((wkStats.attendancePresent || 0) /
+                                      (wkStats.attendanceTotal || 5)) *
+                                      100,
+                                  )}
+                              %
                             </span>
                             <span className="text-[11px] text-muted-foreground">
-                              {wkStats.attendancePresent ?? 0}/{wkStats.attendanceTotal ?? 5} {t('assessment.sessionsUnit', 'buổi')}
+                              {wkStats.attendancePresent ?? 0}/{wkStats.attendanceTotal ?? 5}{' '}
+                              {t('assessment.sessionsUnit', 'buổi')}
                             </span>
                           </div>
                         </td>
@@ -1603,31 +1904,44 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                             <span
                               className={cn(
                                 'text-[13px] font-semibold',
-                                (wkStats.goalsRate ?? 0) >= 75 ? 'text-foreground' : 'text-muted-foreground'
+                                (wkStats.goalsRate ?? 0) >= 75
+                                  ? 'text-foreground'
+                                  : 'text-muted-foreground',
                               )}
                             >
                               {wkStats.goalsRate !== undefined
                                 ? wkStats.goalsRate
-                                : Math.round(((wkStats.goalsAchieved || 0) / (wkStats.goalsTotal || 4)) * 100)}%
+                                : Math.round(
+                                    ((wkStats.goalsAchieved || 0) / (wkStats.goalsTotal || 4)) *
+                                      100,
+                                  )}
+                              %
                             </span>
                             <span className="text-[11px] text-muted-foreground">
-                              {wkStats.goalsAchieved ?? 0}/{wkStats.goalsTotal ?? 4} {t('assessment.goalsUnit', 'mục tiêu')}
+                              {wkStats.goalsAchieved ?? 0}/{wkStats.goalsTotal ?? 4}{' '}
+                              {t('assessment.goalsUnit', 'mục tiêu')}
                             </span>
                           </div>
                         </td>
 
                         {/* Chiều cao & Cân nặng (Tách 2 cột theo dõi sức khỏe như báo cáo học sinh) */}
                         {(() => {
-                          const { heightEvaluation, weightEvaluation } = resolveStudentHealthEvaluations(wkStats);
-                          const dateDesc = formatExamDateDescription(wkStats.healthExamDate || wkStats.examDate, selectedYear);
+                          const { heightEvaluation, weightEvaluation } =
+                            resolveStudentHealthEvaluations(wkStats);
+                          const dateDesc = formatExamDateDescription(
+                            wkStats.healthExamDate || wkStats.examDate,
+                            selectedYear,
+                          );
                           const heightFormatted = formatMeasurement(wkStats.height, 'cm');
                           const weightFormatted = formatMeasurement(wkStats.weight, 'kg');
+                          const heightLabel = getHealthStatusLabel(heightEvaluation.label);
+                          const weightLabel = getHealthStatusLabel(weightEvaluation.label);
                           const heightTooltip = heightFormatted
-                            ? `Chiều cao: ${heightFormatted} · ${heightEvaluation.label}`
-                            : wkStats.healthSourceLabel || heightEvaluation.label;
+                            ? `${t('health.heightColumn', 'Chiều cao')}: ${heightFormatted} · ${heightLabel}`
+                            : wkStats.healthSourceLabel || heightLabel;
                           const weightTooltip = weightFormatted
-                            ? `Cân nặng: ${weightFormatted} · ${weightEvaluation.label}`
-                            : wkStats.healthSourceLabel || weightEvaluation.label;
+                            ? `${t('health.weightColumn', 'Cân nặng')}: ${weightFormatted} · ${weightLabel}`
+                            : wkStats.healthSourceLabel || weightLabel;
 
                           return (
                             <>
@@ -1639,14 +1953,21 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                                       {heightFormatted}
                                     </span>
                                   ) : (
-                                    <span className="text-[13px] text-muted-foreground/40 font-medium select-none">—</span>
+                                    <span className="text-[13px] text-muted-foreground/40 font-medium select-none">
+                                      —
+                                    </span>
                                   )}
                                   <div
                                     className="flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 text-[11px] leading-tight cursor-help mt-0.5"
                                     title={heightTooltip}
                                   >
-                                    <span className={cn('font-medium whitespace-nowrap shrink-0', heightEvaluation.textColor)}>
-                                      {heightEvaluation.label}
+                                    <span
+                                      className={cn(
+                                        'font-medium whitespace-nowrap shrink-0',
+                                        heightEvaluation.textColor,
+                                      )}
+                                    >
+                                      {heightLabel}
                                     </span>
                                     {dateDesc !== '—' && (
                                       <span className="text-muted-foreground/75 text-[10.5px] whitespace-nowrap shrink-0">
@@ -1665,14 +1986,21 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                                       {weightFormatted}
                                     </span>
                                   ) : (
-                                    <span className="text-[13px] text-muted-foreground/40 font-medium select-none">—</span>
+                                    <span className="text-[13px] text-muted-foreground/40 font-medium select-none">
+                                      —
+                                    </span>
                                   )}
                                   <div
                                     className="flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 text-[11px] leading-tight cursor-help mt-0.5"
                                     title={weightTooltip}
                                   >
-                                    <span className={cn('font-medium whitespace-nowrap shrink-0', weightEvaluation.textColor)}>
-                                      {weightEvaluation.label}
+                                    <span
+                                      className={cn(
+                                        'font-medium whitespace-nowrap shrink-0',
+                                        weightEvaluation.textColor,
+                                      )}
+                                    >
+                                      {weightLabel}
                                     </span>
                                     {dateDesc !== '—' && (
                                       <span className="text-muted-foreground/75 text-[10.5px] whitespace-nowrap shrink-0">
@@ -1693,10 +2021,18 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                             disabled={isReadOnly || !selectedMonthObj?.isEnded}
                             onClick={() => handleToggleWeekRose(st.id, currentWeekNumber)}
                             className={cn(
-                              "size-9 mx-auto flex items-center justify-center rounded-none transition-all group/rose",
-                              isReadOnly ? "cursor-default opacity-85" : "cursor-pointer hover:bg-muted/70"
+                              'size-9 mx-auto flex items-center justify-center rounded-none transition-all group/rose',
+                              isReadOnly
+                                ? 'cursor-default opacity-85'
+                                : 'cursor-pointer hover:bg-muted/70',
                             )}
-                            title={isReadOnly ? '' : isAwarded ? t('assessment.removeRose', 'Bấm để hủy hoa') : t('assessment.awardRose', 'Bấm để trao hoa hồng')}
+                            title={
+                              isReadOnly
+                                ? ''
+                                : isAwarded
+                                  ? t('assessment.removeRose', 'Bấm để hủy hoa')
+                                  : t('assessment.awardRose', 'Bấm để trao hoa hồng')
+                            }
                           >
                             {isAwarded ? (
                               <img
@@ -1739,7 +2075,10 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                   {t('assessment.configDrawerTitle', 'Cấu hình gợi ý tặng hoa')}
                 </h2>
                 <p className="text-[12px] text-muted-foreground font-normal">
-                  {t('assessment.configDrawerDesc', 'Thiết lập tiêu chuẩn tự động đề xuất hoa bé ngoan hằng tuần')}
+                  {t(
+                    'assessment.configDrawerDesc',
+                    'Thiết lập tiêu chuẩn tự động đề xuất hoa bé ngoan hằng tuần',
+                  )}
                 </p>
               </div>
               <button
@@ -1778,7 +2117,9 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                     }
                     className="h-9 w-20 text-center font-semibold bg-background border border-border rounded-none text-[13.5px] focus:outline-none focus:border-primary shadow-2xs font-mono"
                   />
-                  <span className="text-[12.5px] text-muted-foreground">{t('assessment.attendanceRateUnit', '% chuyên cần')}</span>
+                  <span className="text-[12.5px] text-muted-foreground">
+                    {t('assessment.attendanceRateUnit', '% chuyên cần')}
+                  </span>
                 </div>
                 {/* Quick presets */}
                 <div className="flex items-center gap-1.5 pt-0.5">
@@ -1786,12 +2127,14 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                     <button
                       key={val}
                       type="button"
-                      onClick={() => setSuggestionCriteria((prev) => ({ ...prev, minAttendanceRate: val }))}
+                      onClick={() =>
+                        setSuggestionCriteria((prev) => ({ ...prev, minAttendanceRate: val }))
+                      }
                       className={cn(
                         'px-2.5 py-1 text-[11.5px] border rounded-none cursor-pointer transition-colors',
                         suggestionCriteria.minAttendanceRate === val
-                          ? 'bg-foreground text-background border-foreground font-semibold'
-                          : 'bg-muted/40 hover:bg-muted text-muted-foreground border-border'
+                          ? 'bg-[#1447e6] text-white border-[#1447e6] font-semibold'
+                          : 'bg-muted/40 hover:bg-muted text-muted-foreground border-border',
                       )}
                     >
                       {val}%
@@ -1808,7 +2151,10 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                   </label>
                 </div>
                 <p className="text-[12px] text-muted-foreground">
-                  {t('assessment.minGoalsDesc', 'Tỷ lệ mục tiêu hoạt động giáo dục trong tuần đạt yêu cầu')}
+                  {t(
+                    'assessment.minGoalsDesc',
+                    'Tỷ lệ mục tiêu hoạt động giáo dục trong tuần đạt yêu cầu',
+                  )}
                 </p>
                 <div className="flex items-center gap-2 pt-0.5">
                   <input
@@ -1824,7 +2170,9 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                     }
                     className="h-9 w-20 text-center font-semibold bg-background border border-border rounded-none text-[13.5px] focus:outline-none focus:border-primary shadow-2xs font-mono"
                   />
-                  <span className="text-[12.5px] text-muted-foreground">{t('assessment.goalsRateUnit', '% bài học đạt')}</span>
+                  <span className="text-[12.5px] text-muted-foreground">
+                    {t('assessment.goalsRateUnit', '% bài học đạt')}
+                  </span>
                 </div>
                 {/* Quick presets */}
                 <div className="flex items-center gap-1.5 pt-0.5">
@@ -1832,12 +2180,14 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                     <button
                       key={val}
                       type="button"
-                      onClick={() => setSuggestionCriteria((prev) => ({ ...prev, minGoalsRate: val }))}
+                      onClick={() =>
+                        setSuggestionCriteria((prev) => ({ ...prev, minGoalsRate: val }))
+                      }
                       className={cn(
                         'px-2.5 py-1 text-[11.5px] border rounded-none cursor-pointer transition-colors',
                         suggestionCriteria.minGoalsRate === val
-                          ? 'bg-foreground text-background border-foreground font-semibold'
-                          : 'bg-muted/40 hover:bg-muted text-muted-foreground border-border'
+                          ? 'bg-[#1447e6] text-white border-[#1447e6] font-semibold'
+                          : 'bg-muted/40 hover:bg-muted text-muted-foreground border-border',
                       )}
                     >
                       {val}%
@@ -1850,25 +2200,55 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
               <div className="flex flex-col gap-2.5 pt-4 border-t border-border/60">
                 <div className="flex items-center justify-between">
                   <label className="font-semibold text-foreground">
-                    {t('assessment.healthStandardLabel', '3. Tiêu chuẩn sức khỏe (lần khám gần nhất)')}
+                    {t(
+                      'assessment.healthStandardLabel',
+                      '3. Tiêu chuẩn sức khỏe (lần khám gần nhất)',
+                    )}
                   </label>
                   <span className="text-[12px] text-muted-foreground">
                     {suggestionCriteria.allowedHealthStatuses.length === 0
                       ? t('assessment.unlimited', 'Không giới hạn')
-                      : t('assessment.statusCount', '{{count}} trạng thái', { count: suggestionCriteria.allowedHealthStatuses.length })}
+                      : t('assessment.statusCount', '{{count}} trạng thái', {
+                          count: suggestionCriteria.allowedHealthStatuses.length,
+                        })}
                   </span>
                 </div>
                 <p className="text-[12px] text-muted-foreground">
-                  {t('assessment.healthStandardDesc', 'Chọn các trạng thái sức khỏe đủ điều kiện nhận hoa:')}
+                  {t(
+                    'assessment.healthStandardDesc',
+                    'Chọn các trạng thái sức khỏe đủ điều kiện nhận hoa:',
+                  )}
                 </p>
 
                 {/* Health Status Options */}
                 <div className="grid grid-cols-1 gap-2 pt-1">
                   {[
-                    { label: 'Bình thường', displayLabel: t('health.statusNormal', 'Bình thường'), desc: t('assessment.healthNormalDesc', 'Thể trạng phát triển bình thường theo chuẩn') },
-                    { label: 'Theo dõi nhẹ cân', displayLabel: t('health.statusUnderweight', 'Theo dõi nhẹ cân'), desc: t('assessment.healthUnderweightDesc', 'Trẻ nhẹ cân nhưng sinh hoạt tốt') },
-                    { label: 'Theo dõi thừa cân/béo phì', displayLabel: t('health.statusOverweight', 'Theo dõi thừa cân/béo phì'), desc: t('assessment.healthOverweightDesc', 'Trẻ cần kiểm soát khẩu phần') },
-                    { label: 'Theo dõi thấp còi', displayLabel: t('health.statusStunted', 'Theo dõi thấp còi'), desc: t('assessment.healthStuntedDesc', 'Trẻ chậm phát triển chiều cao') },
+                    {
+                      label: 'Bình thường',
+                      displayLabel: t('health.statusNormal', 'Bình thường'),
+                      desc: t(
+                        'assessment.healthNormalDesc',
+                        'Thể trạng phát triển bình thường theo chuẩn',
+                      ),
+                    },
+                    {
+                      label: 'Theo dõi nhẹ cân',
+                      displayLabel: t('health.statusUnderweight', 'Theo dõi nhẹ cân'),
+                      desc: t(
+                        'assessment.healthUnderweightDesc',
+                        'Trẻ nhẹ cân nhưng sinh hoạt tốt',
+                      ),
+                    },
+                    {
+                      label: 'Theo dõi thừa cân/béo phì',
+                      displayLabel: t('health.statusOverweight', 'Theo dõi thừa cân/béo phì'),
+                      desc: t('assessment.healthOverweightDesc', 'Trẻ cần kiểm soát khẩu phần'),
+                    },
+                    {
+                      label: 'Theo dõi thấp còi',
+                      displayLabel: t('health.statusStunted', 'Theo dõi thấp còi'),
+                      desc: t('assessment.healthStuntedDesc', 'Trẻ chậm phát triển chiều cao'),
+                    },
                   ].map((item) => {
                     const isChecked = suggestionCriteria.allowedHealthStatuses.includes(item.label);
                     return (
@@ -1892,7 +2272,14 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                           className="mt-0.5 size-4 accent-[#1447e6] rounded-none pointer-events-none"
                         />
                         <div className="flex flex-col leading-tight pointer-events-none">
-                          <span className={cn('text-[13px]', isChecked ? 'text-foreground font-semibold' : 'text-foreground font-medium')}>
+                          <span
+                            className={cn(
+                              'text-[13px]',
+                              isChecked
+                                ? 'text-foreground font-semibold'
+                                : 'text-foreground font-medium',
+                            )}
+                          >
                             {item.displayLabel}
                           </span>
                           <span className="text-[11.5px] text-muted-foreground mt-0.5">
@@ -1965,18 +2352,16 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                 type="button"
                 onClick={() => {
                   setIsConfigDrawerOpen(false);
-                  handleAutoSuggestRoses(monthWeeks, suggestionCriteria);
+                  toast.success(t('assessment.configSaved', 'Đã lưu cấu hình gợi ý tặng hoa'));
                 }}
                 className="h-8 px-5 bg-[#1447e6] hover:bg-[#1447e6]/90 text-white text-[13px] font-medium rounded-none shadow-none cursor-pointer"
               >
-                {t('assessment.saveAndApply', 'Lưu & Áp dụng')}
+                {t('assessment.saveConfig', 'Lưu cài đặt')}
               </Button>
             </div>
           </div>
         </div>
       )}
-
-
 
       {/* 7. Parent Feedback Popup Modal with fast Next/Prev & keyboard navigation */}
       {feedbackModalIndex !== null && (
@@ -2003,12 +2388,12 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                 ? t(
                     'assessment.confirmUnpublishMonthDesc',
                     'Bạn có chắc chắn muốn gỡ công bố Sổ Bé Ngoan tháng {{month}}/{{year}}? Phụ huynh sẽ tạm thời không xem được sổ tháng này trên ứng dụng cho đến khi được công bố lại.',
-                    { month: selectedMonth, year: selectedYear }
+                    { month: selectedMonth, year: selectedYear },
                   )
                 : t(
                     'assessment.confirmPublishMonthDesc',
                     'Công bố Sổ Bé Ngoan tháng {{month}}/{{year}} cho cả lớp ({{count}} học sinh)? Sau khi công bố, phụ huynh sẽ nhận được thông báo và xem được hoa bé ngoan cùng nhận xét trên ứng dụng.',
-                    { month: selectedMonth, year: selectedYear, count: students.length }
+                    { month: selectedMonth, year: selectedYear, count: students.length },
                   )}
             </DialogDescription>
           </DialogHeader>
@@ -2033,14 +2418,14 @@ export function MonthlyAssessmentTab({ targetClassId, currentClass }) {
                 'h-8 px-3 text-[12.5px] font-semibold rounded-none shadow-none',
                 isPublished
                   ? 'bg-destructive hover:bg-destructive/90 text-white'
-                  : 'bg-foreground text-background hover:bg-foreground/90'
+                  : 'bg-foreground text-background hover:bg-foreground/90',
               )}
             >
               {isPublishing
                 ? t('assessment.processing', 'Đang xử lý...')
                 : isPublished
-                ? t('assessment.unpublishBtn', 'Gỡ công bố')
-                : t('assessment.confirmPublishMonthBtn', 'Xác nhận công bố')}
+                  ? t('assessment.unpublishBtn', 'Gỡ công bố')
+                  : t('assessment.confirmPublishMonthBtn', 'Xác nhận công bố')}
             </Button>
           </DialogFooter>
         </DialogContent>

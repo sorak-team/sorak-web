@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useEnterToSave } from '@/shared/hooks/useEnterToSave';
 import { Smile, Meh, Star, AlertCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -62,7 +63,7 @@ export function WeeklyAssessmentPanel({
     user?.role === 'PRINCIPAL' ||
     user?.role === 'VICE_PRINCIPAL' ||
     user?.role?.toLowerCase()?.includes('principal') ||
-    user?.role?.toLowerCase()?.includes('bgh')
+    user?.role?.toLowerCase()?.includes('bgh'),
   );
   const effectiveReadOnly = Boolean(readOnly || isPrincipal);
 
@@ -73,6 +74,8 @@ export function WeeklyAssessmentPanel({
   const [searchQuery, setSearchQuery] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isCleaning, setIsCleaning] = useState(false);
+  const saveBtnRef = useRef(null);
+  useEnterToSave(saveBtnRef, tab === 'assessment' && isAttendanceRecorded && !effectiveReadOnly);
 
   const isAssessed = Boolean(isEvaluated || slot?.status === 'COMPLETED' || slot?.isEvaluated);
 
@@ -82,7 +85,7 @@ export function WeeklyAssessmentPanel({
     return students.filter(
       (s) =>
         (s.name && s.name.toLowerCase().includes(q)) ||
-        (s.code && s.code.toLowerCase().includes(q))
+        (s.code && s.code.toLowerCase().includes(q)),
     );
   }, [students, searchQuery]);
 
@@ -116,13 +119,18 @@ export function WeeklyAssessmentPanel({
 
       if (initialStudents && initialStudents.length > 0) {
         const mapped = initialStudents.map((s) => {
-          const saved = savedRecordsMap.get(String(s.id)) ||
-                        savedRecordsMap.get(String(s.publicId)) ||
-                        savedRecordsMap.get(String(s.code));
+          const saved =
+            savedRecordsMap.get(String(s.id)) ||
+            savedRecordsMap.get(String(s.publicId)) ||
+            savedRecordsMap.get(String(s.code));
           const attendanceStatus = s.attendanceStatus || s.rawStatus || s.status;
           const isExcusedAbsence = attendanceStatus === 'EXCUSED_ABSENCE';
           const isUnexcusedAbsence = attendanceStatus === 'UNEXCUSED_ABSENCE';
-          const isAbsent = isExcusedAbsence || isUnexcusedAbsence || attendanceStatus === 'ABSENT' || Boolean(s.isAbsent);
+          const isAbsent =
+            isExcusedAbsence ||
+            isUnexcusedAbsence ||
+            attendanceStatus === 'ABSENT' ||
+            Boolean(s.isAbsent);
 
           let studentStatus = saved?.status;
           if (isAbsent) {
@@ -134,12 +142,18 @@ export function WeeklyAssessmentPanel({
             studentStatus = studentStatus || 'ACHIEVED';
           }
 
+          const defaultAbsentNote = isExcusedAbsence
+            ? t('attendance.excusedBadge', 'Nghỉ có phép')
+            : isUnexcusedAbsence
+              ? t('attendance.unexcusedBadge', 'Nghỉ không phép')
+              : t('attendance.absentFromSchool', 'Nghỉ học');
+
           return {
             ...s,
             attendanceStatus,
             isAbsent,
             status: studentStatus,
-            note: saved?.note || (isAbsent ? t('attendance.absentFromSchool', 'Nghỉ học') : ''),
+            note: saved?.note || (isAbsent ? defaultAbsentNote : ''),
           };
         });
         setStudents(mapped);
@@ -149,8 +163,8 @@ export function WeeklyAssessmentPanel({
               id: s.id,
               status: s.status,
               note: s.note || '',
-            }))
-          )
+            })),
+          ),
         );
       }
     };
@@ -159,7 +173,15 @@ export function WeeklyAssessmentPanel({
     return () => {
       isMounted = false;
     };
-  }, [initialStudents, slot?.id, slot?.fullDate, slot?.date, slot?.activityId, slot?.activity_id, targetClassId]);
+  }, [
+    initialStudents,
+    slot?.id,
+    slot?.fullDate,
+    slot?.date,
+    slot?.activityId,
+    slot?.activity_id,
+    targetClassId,
+  ]);
 
   // Kiểm tra xem giáo viên có thay đổi đánh giá học sinh so với ban đầu hay không
   const isDirty = useMemo(() => {
@@ -169,10 +191,19 @@ export function WeeklyAssessmentPanel({
         id: s.id,
         status: s.status,
         note: s.note || '',
-      }))
+      })),
     );
     return current !== initialSnapshot;
   }, [students, initialSnapshot]);
+
+  const AUTO_ASSESSMENT_NOTES = new Set([
+    'Con đạt yêu cầu',
+    'Con xuất sắc',
+    'Cần cô hỗ trợ thêm',
+    'Nghỉ học',
+    'Nghỉ có phép',
+    'Nghỉ không phép',
+  ]);
 
   const handleToggleStatus = (id, newStatus) => {
     if (effectiveReadOnly) return;
@@ -180,18 +211,24 @@ export function WeeklyAssessmentPanel({
       prev.map((s) => {
         if (s.id !== id) return s;
         const attendanceStatus = s.attendanceStatus || s.rawStatus || s.status;
-        const isAbsent = attendanceStatus === 'EXCUSED_ABSENCE' || attendanceStatus === 'UNEXCUSED_ABSENCE' || attendanceStatus === 'ABSENT' || Boolean(s.isAbsent);
+        const isAbsent =
+          attendanceStatus === 'EXCUSED_ABSENCE' ||
+          attendanceStatus === 'UNEXCUSED_ABSENCE' ||
+          attendanceStatus === 'ABSENT' ||
+          Boolean(s.isAbsent);
         if (isAbsent && (newStatus === 'ACHIEVED' || newStatus === 'OUTSTANDING')) {
           toast.warning(
             t(
               'assessment.absentCannotEvaluateAchieved',
-              'Học sinh nghỉ học không thể đánh giá Đạt hoặc Vượt trội.'
-            )
+              'Học sinh nghỉ học không thể đánh giá Đạt hoặc Vượt trội.',
+            ),
           );
           return s;
         }
-        return { ...s, status: newStatus };
-      })
+        const trimmedNote = (s.note || '').trim();
+        const nextNote = AUTO_ASSESSMENT_NOTES.has(trimmedNote) ? '' : s.note;
+        return { ...s, status: newStatus, note: nextNote };
+      }),
     );
   };
 
@@ -200,25 +237,27 @@ export function WeeklyAssessmentPanel({
     setStudents((prev) =>
       prev.map((s) => {
         const attendanceStatus = s.attendanceStatus || s.rawStatus || s.status;
-        const isAbsent = attendanceStatus === 'EXCUSED_ABSENCE' || attendanceStatus === 'UNEXCUSED_ABSENCE' || attendanceStatus === 'ABSENT' || Boolean(s.isAbsent);
+        const isAbsent =
+          attendanceStatus === 'EXCUSED_ABSENCE' ||
+          attendanceStatus === 'UNEXCUSED_ABSENCE' ||
+          attendanceStatus === 'ABSENT' ||
+          Boolean(s.isAbsent);
         if (isAbsent && (newStatus === 'ACHIEVED' || newStatus === 'OUTSTANDING')) {
           return s;
         }
         return { ...s, status: newStatus };
-      })
+      }),
     );
   };
 
   const handleNoteChange = (id, note) => {
     if (effectiveReadOnly) return;
-    setStudents((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, note } : s))
-    );
+    setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, note } : s)));
   };
 
   const presentStudents = useMemo(() => {
     return students.filter(
-      (s) => s.attendanceStatus !== 'EXCUSED_ABSENCE' && s.attendanceStatus !== 'UNEXCUSED_ABSENCE'
+      (s) => s.attendanceStatus !== 'EXCUSED_ABSENCE' && s.attendanceStatus !== 'UNEXCUSED_ABSENCE',
     );
   }, [students]);
 
@@ -250,7 +289,11 @@ export function WeeklyAssessmentPanel({
         activityId: slot?.activityId || slot?.activity_id,
         date: targetDate,
         records: students
-          .filter((s) => s.attendanceStatus !== 'EXCUSED_ABSENCE' && s.attendanceStatus !== 'UNEXCUSED_ABSENCE')
+          .filter(
+            (s) =>
+              s.attendanceStatus !== 'EXCUSED_ABSENCE' &&
+              s.attendanceStatus !== 'UNEXCUSED_ABSENCE',
+          )
           .map((s) => ({
             studentId: s.id,
             status: s.status,
@@ -264,8 +307,8 @@ export function WeeklyAssessmentPanel({
             id: s.id,
             status: s.status,
             note: s.note || '',
-          }))
-        )
+          })),
+        ),
       );
       if (onSaveSuccess) onSaveSuccess(students);
     } catch {
@@ -277,7 +320,9 @@ export function WeeklyAssessmentPanel({
 
   const handleClean = async () => {
     if (!isAssessed) {
-      toast.warning(isVi ? 'Tiết này chưa có kết quả đánh giá để xóa.' : 'No assessment records to clean.');
+      toast.warning(
+        isVi ? 'Tiết này chưa có kết quả đánh giá để xóa.' : 'No assessment records to clean.',
+      );
       return;
     }
     const isConfirmed = await confirmDialog({
@@ -325,10 +370,12 @@ export function WeeklyAssessmentPanel({
             id: s.id,
             status: s.status,
             note: '',
-          }))
-        )
+          })),
+        ),
       );
-      toast.success(isVi ? 'Đã xóa tất cả đánh giá của tiết này' : 'Assessment cleaned successfully');
+      toast.success(
+        isVi ? 'Đã xóa tất cả đánh giá của tiết này' : 'Assessment cleaned successfully',
+      );
       if (onCleanSuccess) {
         onCleanSuccess(resetStudents);
       } else if (onSaveSuccess) {
@@ -351,7 +398,7 @@ export function WeeklyAssessmentPanel({
   const isSlotToday = Boolean(
     slot?.isToday ||
     (slot?.fullDate && slot.fullDate === todayIso) ||
-    (slot?.date && slot.date === `${padTwo(now.getDate())}/${padTwo(now.getMonth() + 1)}`)
+    (slot?.date && slot.date === `${padTwo(now.getDate())}/${padTwo(now.getMonth() + 1)}`),
   );
 
   const slotDateText = useMemo(() => {
@@ -374,56 +421,91 @@ export function WeeklyAssessmentPanel({
 
     let typeName = slot?.activityType || slot?.activity_type || activityDetails?.activityType;
     if (!typeName) {
-      if (title.startsWith('Tạo hình') || title.includes('Tô màu') || title.includes('Nặn') || title.includes('Vẽ')) {
-        typeName = 'Hoạt động học · Tạo hình';
-      } else if (title.startsWith('Thơ') || title.startsWith('Kể chuyện') || title.includes('Đồng dao')) {
-        typeName = 'Hoạt động học · Văn học';
-      } else if (title.startsWith('Âm nhạc') || title.includes('Hát') || title.includes('Vận động theo nhạc')) {
-        typeName = 'Hoạt động học · Âm nhạc';
+      if (
+        title.startsWith('Tạo hình') ||
+        title.includes('Tô màu') ||
+        title.includes('Nặn') ||
+        title.includes('Vẽ')
+      ) {
+        typeName = isVi ? 'Hoạt động học · Tạo hình' : 'Directed Study · Visual Arts';
+      } else if (
+        title.startsWith('Thơ') ||
+        title.startsWith('Kể chuyện') ||
+        title.includes('Đồng dao')
+      ) {
+        typeName = isVi ? 'Hoạt động học · Văn học' : 'Directed Study · Literature';
+      } else if (
+        title.startsWith('Âm nhạc') ||
+        title.includes('Hát') ||
+        title.includes('Vận động theo nhạc')
+      ) {
+        typeName = isVi ? 'Hoạt động học · Âm nhạc' : 'Directed Study · Music';
       } else if (title.startsWith('Vận động') || title.includes('Thể dục')) {
-        typeName = routineKey === 'MORNING_EXERCISE' ? 'Thể dục sáng' : 'Hoạt động học · Thể chất';
+        typeName =
+          routineKey === 'MORNING_EXERCISE'
+            ? isVi
+              ? 'Thể dục sáng'
+              : 'Morning Exercise'
+            : isVi
+              ? 'Hoạt động học · Thể chất'
+              : 'Directed Study · Physical';
       } else if (title.includes('Góc') || routineKey === 'CORNER_PLAY') {
-        typeName = 'Chơi, hoạt động ở các góc';
+        typeName = isVi ? 'Chơi, hoạt động ở các góc' : 'Corner Play & Learning Centers';
       } else if (title.includes('Ngoài trời') || routineKey === 'OUTDOOR_PLAY') {
-        typeName = 'Chơi ngoài trời';
+        typeName = isVi ? 'Chơi ngoài trời' : 'Outdoor Play';
       } else if (title.includes('Đón trẻ') || routineKey === 'ARRIVAL_PLAY') {
-        typeName = 'Đón trẻ, chơi tự chọn';
+        typeName = isVi ? 'Đón trẻ, chơi tự chọn' : 'Arrival & Free Play';
       } else if (title.includes('Hoạt động chiều') || routineKey === 'AFTERNOON_ACTIVITY') {
-        typeName = 'Hoạt động chiều (Chơi theo ý thích)';
+        typeName = isVi ? 'Hoạt động chiều (Chơi theo ý thích)' : 'Afternoon Free Play & Practice';
       } else if (title.includes('Trả trẻ') || routineKey === 'RETURN_CHILD') {
-        typeName = 'Vệ sinh, trả trẻ';
+        typeName = isVi ? 'Vệ sinh, trả trẻ' : 'Hygiene & Dismissal';
       } else if (routineKey === 'DIRECTED_STUDY') {
-        typeName = 'Hoạt động học có chủ đích';
+        typeName = isVi ? 'Hoạt động học có chủ đích' : 'Directed Study';
       } else {
-        typeName = 'Hoạt động giáo dục';
+        typeName = t('planning.educationalActivity', 'Hoạt động giáo dục');
       }
     }
 
     const rawCriteria =
-      activityDetails?.criteria ||
-      activityDetails ||
-      slot?.criteria ||
-      slot ||
-      {};
+      activityDetails?.criteria || activityDetails || slot?.criteria || slot || {};
 
-    const DOMAIN_NAMES = {
-      PHYSICAL: 'Phát triển thể chất',
-      COGNITIVE: 'Phát triển nhận thức',
-      LANGUAGE: 'Phát triển ngôn ngữ',
-      SOCIO_EMOTIONAL: 'Phát triển tình cảm và kỹ năng xã hội',
-      AESTHETIC: 'Phát triển thẩm mỹ',
-      Physical: 'Phát triển thể chất',
-      Cognitive: 'Phát triển nhận thức',
-      Language: 'Phát triển ngôn ngữ',
-      'Socio-emotional': 'Phát triển tình cảm và kỹ năng xã hội',
-      'Socio Emotional': 'Phát triển tình cảm và kỹ năng xã hội',
-      Aesthetic: 'Phát triển thẩm mỹ',
-      'Thể chất': 'Phát triển thể chất',
-      'Nhận thức': 'Phát triển nhận thức',
-      'Ngôn ngữ': 'Phát triển ngôn ngữ',
-      'Tình cảm - Kỹ năng xã hội': 'Phát triển tình cảm và kỹ năng xã hội',
-      'Thẩm mỹ': 'Phát triển thẩm mỹ',
-    };
+    const DOMAIN_NAMES = isVi
+      ? {
+          PHYSICAL: 'Phát triển thể chất',
+          COGNITIVE: 'Phát triển nhận thức',
+          LANGUAGE: 'Phát triển ngôn ngữ',
+          SOCIO_EMOTIONAL: 'Phát triển tình cảm và kỹ năng xã hội',
+          AESTHETIC: 'Phát triển thẩm mỹ',
+          Physical: 'Phát triển thể chất',
+          Cognitive: 'Phát triển nhận thức',
+          Language: 'Phát triển ngôn ngữ',
+          'Socio-emotional': 'Phát triển tình cảm và kỹ năng xã hội',
+          'Socio Emotional': 'Phát triển tình cảm và kỹ năng xã hội',
+          Aesthetic: 'Phát triển thẩm mỹ',
+          'Thể chất': 'Phát triển thể chất',
+          'Nhận thức': 'Phát triển nhận thức',
+          'Ngôn ngữ': 'Phát triển ngôn ngữ',
+          'Tình cảm - Kỹ năng xã hội': 'Phát triển tình cảm và kỹ năng xã hội',
+          'Thẩm mỹ': 'Phát triển thẩm mỹ',
+        }
+      : {
+          PHYSICAL: 'Physical Development',
+          COGNITIVE: 'Cognitive Development',
+          LANGUAGE: 'Language Development',
+          SOCIO_EMOTIONAL: 'Socio-Emotional Development',
+          AESTHETIC: 'Aesthetic Development',
+          Physical: 'Physical Development',
+          Cognitive: 'Cognitive Development',
+          Language: 'Language Development',
+          'Socio-emotional': 'Socio-Emotional Development',
+          'Socio Emotional': 'Socio-Emotional Development',
+          Aesthetic: 'Aesthetic Development',
+          'Thể chất': 'Physical Development',
+          'Nhận thức': 'Cognitive Development',
+          'Ngôn ngữ': 'Language Development',
+          'Tình cảm - Kỹ năng xã hội': 'Socio-Emotional Development',
+          'Thẩm mỹ': 'Aesthetic Development',
+        };
 
     const rawDomain =
       rawCriteria.domainLabel ||
@@ -434,7 +516,7 @@ export function WeeklyAssessmentPanel({
       activityDetails?.domain ||
       slot?.goal?.domain ||
       '';
-    const domainKey = (rawDomain && typeof rawDomain === 'string') ? rawDomain.trim() : '';
+    const domainKey = rawDomain && typeof rawDomain === 'string' ? rawDomain.trim() : '';
     const domainUpper = domainKey.toUpperCase();
     const domainText =
       DOMAIN_NAMES[domainUpper] ||
@@ -447,7 +529,9 @@ export function WeeklyAssessmentPanel({
       goal:
         rawCriteria.goal ||
         (slot?.goalCode ? `${slot.goalCode} - ${slot.goalTitle || ''}` : '') ||
-        (activityDetails?.goalCode ? `${activityDetails.goalCode} - ${activityDetails.goalTitle || ''}` : '') ||
+        (activityDetails?.goalCode
+          ? `${activityDetails.goalCode} - ${activityDetails.goalTitle || ''}`
+          : '') ||
         activityDetails?.goal ||
         slot?.goal ||
         '',
@@ -461,7 +545,7 @@ export function WeeklyAssessmentPanel({
         activityDetails?.indicator ||
         activityDetails?.indicatorCode ||
         activityDetails?.indicator_code ||
-        (typeof slot?.goal === 'object' ? (slot.goal?.indicatorCode || slot.goal?.indicator) : '') ||
+        (typeof slot?.goal === 'object' ? slot.goal?.indicatorCode || slot.goal?.indicator : '') ||
         '',
       content:
         rawCriteria.content ||
@@ -479,15 +563,8 @@ export function WeeklyAssessmentPanel({
         activityDetails?.planObjective ||
         '',
       preparation:
-        rawCriteria.preparation ||
-        slot?.preparation ||
-        activityDetails?.preparation ||
-        '',
-      procedure:
-        rawCriteria.procedure ||
-        slot?.procedure ||
-        activityDetails?.procedure ||
-        '',
+        rawCriteria.preparation || slot?.preparation || activityDetails?.preparation || '',
+      procedure: rawCriteria.procedure || slot?.procedure || activityDetails?.procedure || '',
       expectedAssessment:
         rawCriteria.expectedAssessment ||
         rawCriteria.evaluation_criteria ||
@@ -522,7 +599,7 @@ export function WeeklyAssessmentPanel({
         hideHeader
           ? 'flex-1 flex flex-col justify-between min-h-0'
           : 'w-[480px] border-l border-border bg-card flex flex-col justify-between shrink-0 select-none z-10',
-        className
+        className,
       )}
       data-node-id="4979:16720"
       data-name="WeeklyAssessmentPanel"
@@ -546,9 +623,7 @@ export function WeeklyAssessmentPanel({
                 </span>
               )}
             </div>
-            <p className="text-[12.5px] text-muted-foreground mt-0.5">
-              {slotTime}
-            </p>
+            <p className="text-[12.5px] text-muted-foreground mt-0.5">{slotTime}</p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             {!effectiveReadOnly && (
@@ -597,57 +672,108 @@ export function WeeklyAssessmentPanel({
                 {t('assessment.curriculumCriteria', 'Tiêu chí từ kế hoạch giáo dục')}
               </span>
 
-              <div className="grid grid-cols-1 gap-2 text-[13px] bg-muted/20 border border-border/80 p-3.5 rounded-none">
-                {(slotDateText || isSlotToday || slotTime) && (
-                  <div>
-                    <span className="text-muted-foreground font-normal">{t('assessment.executionTime', 'Thời gian thực hiện:')}{' '}</span>
-                    <span className="text-foreground font-medium">
-                      {isSlotToday && (
-                        <span className="text-[#1447e6] dark:text-blue-400 font-semibold">
-                          {t('daily.badgeToday', 'Hôm nay')}{slotDateText ? ', ' : ''}
-                        </span>
-                      )}
-                      {slotDateText || ''}
-                      {slotTime ? ` (${slotTime})` : ''}
-                    </span>
+              <div className="border border-border/80 bg-card rounded-none divide-y divide-border/60">
+                {/* Hàng 1: Thời gian & Loại hoạt động */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
+                  {(slotDateText || isSlotToday || slotTime) && (
+                    <div className="px-3.5 py-2.5">
+                      <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                        {t('assessment.executionTime', 'Thời gian thực hiện').replace(/:$/, '')}
+                      </div>
+                      <div className="text-[13px] text-foreground font-medium leading-snug">
+                        {isSlotToday && (
+                          <span className="text-[#1447e6] dark:text-blue-400 font-semibold">
+                            {t('daily.badgeToday', 'Hôm nay')}
+                            {slotDateText ? ', ' : ''}
+                          </span>
+                        )}
+                        {slotDateText || ''}
+                        {slotTime ? ` (${slotTime})` : ''}
+                      </div>
+                    </div>
+                  )}
+                  <div className="px-3.5 py-2.5">
+                    <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                      {t('assessment.activityType', 'Loại hoạt động').replace(/:$/, '')}
+                    </div>
+                    <div className="text-[13px] text-foreground font-semibold leading-snug">
+                      {activityType}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Hàng 2: Lĩnh vực & Chỉ số Bộ Giáo dục */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
+                  <div className="px-3.5 py-2.5">
+                    <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                      {t('assessment.domain', 'Lĩnh vực').replace(/:$/, '')}
+                    </div>
+                    <div className="text-[13px] text-foreground font-medium leading-snug">
+                      {criteria.domain || (isVi ? 'Giáo dục phát triển toàn diện' : '—')}
+                    </div>
+                  </div>
+                  <div className="px-3.5 py-2.5">
+                    <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                      {t('assessment.moetIndicator', 'Chỉ số Bộ Giáo dục').replace(/:$/, '')}
+                    </div>
+                    <div className="text-[13px] text-foreground font-medium leading-snug">
+                      {criteria.indicator
+                        ? criteria.indicator
+                        : isVi
+                          ? 'Không áp dụng (Khối Nhà trẻ)'
+                          : '—'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Hàng 3: Chủ đề & Chủ đề nhánh (nếu có) */}
+                {(slot?.themeName ||
+                  slot?.theme?.name ||
+                  slot?.subThemeName ||
+                  slot?.subTheme?.name) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
+                    {(slot?.themeName || slot?.theme?.name) && (
+                      <div className="px-3.5 py-2.5">
+                        <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                          {t('assessment.theme', 'Chủ đề').replace(/:$/, '')}
+                        </div>
+                        <div className="text-[13px] text-foreground font-medium leading-snug">
+                          {slot.themeName || slot.theme?.name}
+                        </div>
+                      </div>
+                    )}
+                    {(slot?.subThemeName || slot?.subTheme?.name) && (
+                      <div className="px-3.5 py-2.5">
+                        <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                          {t('assessment.subTheme', 'Chủ đề nhánh').replace(/:$/, '')}
+                        </div>
+                        <div className="text-[13px] text-[#1447e6] dark:text-blue-400 font-medium leading-snug">
+                          {slot.subThemeName || slot.subTheme?.name}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
-                <div>
-                  <span className="text-muted-foreground font-normal">{t('assessment.activityType', 'Loại hoạt động:')}{' '}</span>
-                  <span className="text-foreground font-semibold text-[#1447e6] dark:text-blue-400">
-                    {activityType}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground font-normal">{t('assessment.domain', 'Lĩnh vực:')}{' '}</span>
-                  <span className="text-foreground font-medium">{criteria.domain || (isVi ? 'Giáo dục phát triển toàn diện' : '—')}</span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground font-normal">{t('assessment.goal', 'Mục tiêu:')}{' '}</span>
-                  <span className="text-foreground font-medium">{criteria.goal || (isVi ? 'Rèn luyện kỹ năng và thói quen tích cực' : '—')}</span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground font-normal">{t('assessment.moetIndicator', 'Chỉ số Bộ Giáo dục:')}{' '}</span>
-                  <span className="text-foreground font-medium">
-                    {criteria.indicator ? criteria.indicator : (isVi ? 'Không áp dụng (Khối Nhà trẻ)' : '—')}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground font-normal">{t('assessment.content', 'Nội dung:')}{' '}</span>
-                  <span className="text-foreground font-medium">{criteria.content || slotTitle || (isVi ? 'Nội dung theo chủ đề tuần' : '—')}</span>
-                </div>
-                {(slot?.themeName || slot?.theme?.name) && (
-                  <div>
-                    <span className="text-muted-foreground font-normal">{t('assessment.theme', 'Chủ đề:')}{' '}</span>
-                    <span className="text-foreground font-medium">{slot.themeName || slot.theme?.name}</span>
+
+                {/* Hàng 4: Mục tiêu */}
+                <div className="px-3.5 py-2.5">
+                  <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                    {t('assessment.goal', 'Mục tiêu').replace(/:$/, '')}
                   </div>
-                )}
-                {(slot?.subThemeName || slot?.subTheme?.name) && (
-                  <div>
-                    <span className="text-muted-foreground font-normal">{t('assessment.subTheme', 'Chủ đề nhánh:')}{' '}</span>
-                    <span className="text-foreground font-semibold text-primary">{slot.subThemeName || slot.subTheme?.name}</span>
+                  <div className="text-[13px] text-foreground font-medium leading-relaxed">
+                    {criteria.goal || (isVi ? 'Rèn luyện kỹ năng và thói quen tích cực' : '—')}
                   </div>
-                )}
+                </div>
+
+                {/* Hàng 5: Nội dung giáo dục */}
+                <div className="px-3.5 py-2.5">
+                  <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                    {t('assessment.educationalContent', 'Nội dung giáo dục').replace(/:$/, '')}
+                  </div>
+                  <div className="text-[13px] text-foreground font-medium leading-relaxed">
+                    {criteria.content || slotTitle || (isVi ? 'Nội dung theo chủ đề tuần' : '—')}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -695,37 +821,59 @@ export function WeeklyAssessmentPanel({
           </div>
         )}
 
-        {tab === 'assessment' && (
+        {tab === 'assessment' && !isAttendanceRecorded && (
+          <div className="flex flex-col items-center justify-center text-center px-6 py-16 select-none">
+            <div className="w-11 h-11 rounded-none border border-border/80 bg-muted/50 flex items-center justify-center mb-3.5 text-muted-foreground">
+              <AlertCircle className="size-5" strokeWidth={1.75} />
+            </div>
+            <div className="text-[14px] font-semibold text-foreground mb-1">
+              {t('assessment.attendanceRequiredTitle', 'Chưa điểm danh hôm nay')}
+            </div>
+            <p className="text-[13px] text-muted-foreground max-w-[340px] leading-relaxed">
+              {t(
+                'assessment.attendanceRequiredWarning',
+                'Vui lòng hoàn tất điểm danh trước khi đánh giá trẻ.',
+              )}
+            </p>
+          </div>
+        )}
+
+        {tab === 'assessment' && isAttendanceRecorded && (
           <div className="flex flex-col">
-            {!isAttendanceRecorded && (
-              <div className="mb-3.5 p-3 bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[12.5px] flex items-center gap-2 select-none">
-                <AlertCircle className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                <span>{t('assessment.attendanceRequiredWarning', 'Vui lòng hoàn tất điểm danh trước khi đánh giá trẻ.')}</span>
-              </div>
-            )}
             {/* Chú thích biểu tượng đánh giá & Tìm kiếm mini ở phía trên */}
             <div className="flex items-center justify-between gap-3 text-[12px] text-muted-foreground select-none pb-2.5 mb-2.5 border-b border-border/60">
-              <div className="flex items-center gap-2 flex-wrap min-w-0">
-                <span className="font-medium text-foreground">{t('assessment.noteLegend', 'Chú thích:')}</span>
+              <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+                <span className="font-medium text-foreground">
+                  {t('assessment.noteLegend', 'Chú thích:')}
+                </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-flex items-center justify-center size-5 bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50">
-                    <Meh className="size-3.5" />
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-none border bg-rose-100/90 text-rose-700 border-rose-400/60">
+                    <Meh size={14} strokeWidth={1.75} aria-hidden="true" />
                   </span>
-                  <span className="text-foreground/80">{t('assessment.notAchieved', 'Chưa đạt')}</span>
+                  <span className="text-foreground/80">
+                    {t('assessment.notAchieved', 'Chưa đạt')}
+                  </span>
                 </span>
                 <span className="text-border">·</span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-flex items-center justify-center size-5 bg-blue-100 dark:bg-blue-950/60 text-[#1447e6] border border-blue-200 dark:border-blue-800/50">
-                    <Smile className="size-3.5" />
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-none border bg-blue-100/90 text-[#1447e6] border-blue-400/60">
+                    <Smile size={14} strokeWidth={1.75} aria-hidden="true" />
                   </span>
                   <span className="text-foreground/80">{t('assessment.achieved', 'Đạt')}</span>
                 </span>
                 <span className="text-border">·</span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-flex items-center justify-center size-5 bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-800/50">
-                    <Star className="size-3.5 fill-current" />
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-none border bg-purple-100/90 text-purple-700 border-purple-400/60">
+                    <Star
+                      size={14}
+                      strokeWidth={1.75}
+                      className="fill-current"
+                      aria-hidden="true"
+                    />
                   </span>
-                  <span className="text-foreground/80">{t('assessment.outstanding', 'Vượt trội')}</span>
+                  <span className="text-foreground/80">
+                    {t('assessment.outstanding', 'Vượt trội')}
+                  </span>
                 </span>
               </div>
 
@@ -760,9 +908,15 @@ export function WeeklyAssessmentPanel({
             <table className="w-full text-[12.5px] border-collapse">
               <thead>
                 <tr className="border-b border-border/60 text-muted-foreground text-[11.5px] whitespace-nowrap">
-                  <th className="text-left font-medium pb-2 whitespace-nowrap min-w-[140px]">{t('attendance.studentCol', 'Học sinh')}</th>
-                  <th className="w-[110px] text-center font-medium pb-2 whitespace-nowrap">{t('assessment.evaluation', 'Đánh giá')}</th>
-                  <th className="text-left font-medium pb-2 pl-3 whitespace-nowrap">{t('assessment.notesCol', 'Ghi chú')}</th>
+                  <th className="text-left font-medium pb-2 whitespace-nowrap w-[180px] min-w-[180px]">
+                    {t('attendance.studentCol', 'Học sinh')}
+                  </th>
+                  <th className="w-[120px] min-w-[120px] text-center font-medium pb-2 whitespace-nowrap">
+                    {t('assessment.evaluation', 'Đánh giá')}
+                  </th>
+                  <th className="text-left font-medium pb-2 pl-3 whitespace-nowrap min-w-[140px]">
+                    {t('assessment.notesCol', 'Ghi chú')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40">
@@ -784,7 +938,15 @@ export function WeeklyAssessmentPanel({
                     const isRowDisabled = effectiveReadOnly;
 
                     return (
-                      <tr key={st.id} className={cn('h-12 transition-colors', isAbsent ? 'bg-amber-50/20 dark:bg-amber-950/10 hover:bg-muted/30' : 'hover:bg-muted/30')}>
+                      <tr
+                        key={st.id}
+                        className={cn(
+                          'h-12 transition-colors',
+                          isAbsent
+                            ? 'bg-amber-50/20 dark:bg-amber-950/10 hover:bg-muted/30'
+                            : 'hover:bg-muted/30',
+                        )}
+                      >
                         {/* Student Info */}
                         <td className="py-1.5 pr-2">
                           <div className="flex items-center gap-2">
@@ -794,21 +956,9 @@ export function WeeklyAssessmentPanel({
                               className="size-7 rounded-none border border-border/80 object-cover shrink-0"
                             />
                             <div className="flex flex-col min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-medium text-foreground text-[12px] truncate max-w-[130px]">
-                                  {st.name}
-                                </span>
-                                {isAbsent && (
-                                  <span className={cn(
-                                    'inline-flex items-center px-1.5 py-0.2 text-[10px] font-semibold border rounded-none whitespace-nowrap select-none',
-                                    isExcusedAbsence
-                                      ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30'
-                                      : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30'
-                                  )}>
-                                    {isExcusedAbsence ? t('attendance.excusedBadge', 'Nghỉ có phép') : t('attendance.unexcusedBadge', 'Nghỉ không phép')}
-                                  </span>
-                                )}
-                              </div>
+                              <span className="font-medium text-foreground text-[12px] truncate max-w-[130px]">
+                                {st.name}
+                              </span>
                               <span className="text-[10.5px] text-muted-foreground font-mono">
                                 {st.code}
                               </span>
@@ -816,24 +966,27 @@ export function WeeklyAssessmentPanel({
                           </div>
                         </td>
 
-                        {/* 3-way Icon Segment Toggle */}
-                        <td className="py-1 px-1 text-center">
-                          <div className="inline-flex items-center border border-border bg-background rounded-none p-0.5 shadow-2xs">
+                        {/* 3-way Icon Segment Toggle (đồng bộ với Điểm danh) */}
+                        <td className="w-[120px] min-w-[120px] py-1.5 px-2 text-center align-middle whitespace-nowrap">
+                          <div className="inline-flex items-center border border-border bg-muted/30 p-0.5 rounded-none shrink-0">
                             {/* 1. Chưa đạt */}
                             <button
                               type="button"
                               disabled={isRowDisabled}
                               onClick={() => handleToggleStatus(st.id, 'NOT_ACHIEVED')}
                               className={cn(
-                                'size-7 flex items-center justify-center transition-colors rounded-none',
+                                'w-8 h-7 shrink-0 flex items-center justify-center transition-colors rounded-none border',
                                 isRowDisabled ? 'cursor-default opacity-85' : 'cursor-pointer',
                                 isNotAchieved
-                                  ? 'bg-rose-600 text-white shadow-2xs'
-                                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                                  ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
+                                  : cn(
+                                      'border-transparent text-muted-foreground/60 hover:bg-background/80',
+                                      !isRowDisabled && 'hover:text-rose-600',
+                                    ),
                               )}
                               title={t('assessment.notAchieved', 'Chưa đạt')}
                             >
-                              <Meh className="size-4" />
+                              <Meh size={15} strokeWidth={isNotAchieved ? 2 : 1.65} />
                             </button>
 
                             {/* 2. Đạt (Mặc định) - Bé nghỉ không cho phép đánh giá đạt */}
@@ -842,15 +995,24 @@ export function WeeklyAssessmentPanel({
                               disabled={isRowDisabled || isAbsent}
                               onClick={() => handleToggleStatus(st.id, 'ACHIEVED')}
                               className={cn(
-                                'size-7 flex items-center justify-center transition-colors rounded-none border-x border-border/60',
-                                (isRowDisabled || isAbsent) ? 'cursor-not-allowed opacity-35' : 'cursor-pointer',
+                                'w-8 h-7 shrink-0 flex items-center justify-center transition-colors rounded-none border',
+                                isRowDisabled || isAbsent
+                                  ? 'cursor-not-allowed opacity-35'
+                                  : 'cursor-pointer',
                                 isAchieved && !isAbsent
-                                  ? 'bg-[#1447e6] text-white shadow-2xs'
-                                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                                  ? 'bg-[#1447e6] text-white border-[#1447e6] shadow-2xs'
+                                  : cn(
+                                      'border-transparent text-muted-foreground/60 hover:bg-background/80',
+                                      !(isRowDisabled || isAbsent) && 'hover:text-[#1447e6]',
+                                    ),
                               )}
-                              title={isAbsent ? 'Học sinh nghỉ học không thể đánh giá Đạt' : t('assessment.achieved', 'Đạt')}
+                              title={
+                                isAbsent
+                                  ? 'Học sinh nghỉ học không thể đánh giá Đạt'
+                                  : t('assessment.achieved', 'Đạt')
+                              }
                             >
-                              <Smile className="size-4" />
+                              <Smile size={15} strokeWidth={isAchieved && !isAbsent ? 2 : 1.65} />
                             </button>
 
                             {/* 3. Vượt trội - Bé nghỉ không cho phép đánh giá vượt trội */}
@@ -859,15 +1021,28 @@ export function WeeklyAssessmentPanel({
                               disabled={isRowDisabled || isAbsent}
                               onClick={() => handleToggleStatus(st.id, 'OUTSTANDING')}
                               className={cn(
-                                'size-7 flex items-center justify-center transition-colors rounded-none',
-                                (isRowDisabled || isAbsent) ? 'cursor-not-allowed opacity-35' : 'cursor-pointer',
+                                'w-8 h-7 shrink-0 flex items-center justify-center transition-colors rounded-none border',
+                                isRowDisabled || isAbsent
+                                  ? 'cursor-not-allowed opacity-35'
+                                  : 'cursor-pointer',
                                 isOutstanding && !isAbsent
-                                  ? 'bg-purple-600 text-white shadow-2xs'
-                                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                                  ? 'bg-purple-600 text-white border-purple-600 shadow-2xs'
+                                  : cn(
+                                      'border-transparent text-muted-foreground/60 hover:bg-background/80',
+                                      !(isRowDisabled || isAbsent) && 'hover:text-purple-600',
+                                    ),
                               )}
-                              title={isAbsent ? 'Học sinh nghỉ học không thể đánh giá Vượt trội' : t('assessment.outstanding', 'Vượt trội')}
+                              title={
+                                isAbsent
+                                  ? 'Học sinh nghỉ học không thể đánh giá Vượt trội'
+                                  : t('assessment.outstanding', 'Vượt trội')
+                              }
                             >
-                              <Star className={cn('size-4', isOutstanding && !isAbsent && 'fill-current')} />
+                              <Star
+                                size={15}
+                                strokeWidth={isOutstanding && !isAbsent ? 2 : 1.65}
+                                className={cn(isOutstanding && !isAbsent && 'fill-current')}
+                              />
                             </button>
                           </div>
                         </td>
@@ -880,16 +1055,22 @@ export function WeeklyAssessmentPanel({
                             readOnly={isRowDisabled}
                             value={st.note || ''}
                             onChange={(e) => handleNoteChange(st.id, e.target.value)}
-                            placeholder={effectiveReadOnly ? '' : t('assessment.notePlaceholder', 'Ghi chú đánh giá...')}
+                            placeholder={
+                              effectiveReadOnly
+                                ? ''
+                                : t('assessment.notePlaceholder', 'Ghi chú đánh giá...')
+                            }
                             className={cn(
-                              "w-full h-7 px-2.5 text-[11.5px] border border-border bg-background text-foreground rounded-none focus:outline-hidden focus:border-[#1447e6]",
-                              isRowDisabled && "bg-muted/40 cursor-default opacity-90 border-transparent"
+                              'w-full h-7 px-2.5 text-[11.5px] border border-border bg-background text-foreground rounded-none focus:outline-hidden focus:border-[#1447e6]',
+                              isRowDisabled &&
+                                'bg-muted/40 cursor-default opacity-90 border-transparent',
                             )}
                           />
                         </td>
                       </tr>
                     );
-                  }))}
+                  })
+                )}
               </tbody>
             </table>
           </div>
@@ -934,12 +1115,12 @@ export function WeeklyAssessmentPanel({
               {isAssessed ? (
                 <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-emerald-600 dark:text-emerald-400 select-none">
                   <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
-                  <span>{t('assessment.evaluated', 'Đã đánh giá')}</span>
+                  <span>{`${t('assessment.evaluated', 'Đã đánh giá')} (${achievedCount + notAchievedCount + outstandingCount}/${presentStudents.length || students.length})`}</span>
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground select-none">
                   <span className="size-1.5 rounded-full bg-muted-foreground/60 shrink-0" />
-                  <span>{t('assessment.notEvaluated', 'Chưa đánh giá')}</span>
+                  <span>{`${t('assessment.notEvaluated', 'Chưa đánh giá')} (0/${presentStudents.length || students.length})`}</span>
                 </span>
               )}
             </div>
@@ -966,7 +1147,9 @@ export function WeeklyAssessmentPanel({
                 className="rounded-none h-9 text-[13px] px-5 bg-[#1447e6] hover:bg-[#123ec4] text-white font-medium cursor-pointer"
               >
                 {effectiveReadOnly
-                  ? (isVi ? 'Xem kết quả đánh giá →' : 'View assessment →')
+                  ? isVi
+                    ? 'Xem kết quả đánh giá →'
+                    : 'View assessment →'
                   : t('assessment.switchToAssessment', 'Chuyển sang chấm điểm →')}
               </Button>
             </>
@@ -990,6 +1173,7 @@ export function WeeklyAssessmentPanel({
                 {t('common.cancel', 'Huỷ')}
               </Button>
               <Button
+                ref={saveBtnRef}
                 type="button"
                 onClick={handleSave}
                 disabled={!canSave || isSaving || isCleaning}
@@ -997,11 +1181,22 @@ export function WeeklyAssessmentPanel({
                   'rounded-none h-9 text-[13px] px-5 font-medium transition-colors shadow-none',
                   canSave && !isSaving && !isCleaning
                     ? 'bg-[#1447e6] hover:bg-[#123ec4] text-white cursor-pointer'
-                    : 'bg-muted/80 text-muted-foreground border border-border/80 cursor-not-allowed opacity-60'
+                    : 'bg-muted/80 text-muted-foreground border border-border/80 cursor-not-allowed opacity-60',
                 )}
-                title={!isAttendanceRecorded ? t('assessment.attendanceRequiredWarning', 'Vui lòng hoàn tất điểm danh trước khi đánh giá trẻ.') : (!canSave ? t('assessment.noChangesToSave', 'Chưa có thay đổi nào để lưu') : undefined)}
+                title={
+                  !isAttendanceRecorded
+                    ? t(
+                        'assessment.attendanceRequiredWarning',
+                        'Vui lòng hoàn tất điểm danh trước khi đánh giá trẻ.',
+                      )
+                    : !canSave
+                      ? t('assessment.noChangesToSave', 'Chưa có thay đổi nào để lưu')
+                      : undefined
+                }
               >
-                {isSaving ? t('common.saving', 'Đang lưu...') : t('assessment.saveAssessment', 'Lưu đánh giá')}
+                {isSaving
+                  ? t('common.saving', 'Đang lưu...')
+                  : t('assessment.saveAssessment', 'Lưu đánh giá')}
               </Button>
             </>
           )}

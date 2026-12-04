@@ -29,7 +29,10 @@ export const assessmentApi = {
    * Clear / delete student developmental assessments for a slot
    */
   async clearAssessmentRecords(classId = '1', payload = {}) {
-    const response = await apiClient.delete(`/assessment/classes/${classId}/records`, { data: payload, params: payload });
+    const response = await apiClient.delete(`/assessment/classes/${classId}/records`, {
+      data: payload,
+      params: payload,
+    });
     return response.data?.data || response.data;
   },
 
@@ -53,7 +56,10 @@ export const assessmentApi = {
    * Publish / Unpublish Monthly Assessments
    */
   async publishMonthlyAssessments(classId = '1', payload = {}) {
-    const response = await apiClient.post(`/assessment/classes/${classId}/monthly/publish`, payload);
+    const response = await apiClient.post(
+      `/assessment/classes/${classId}/monthly/publish`,
+      payload,
+    );
     return response.data?.data || response.data;
   },
 
@@ -77,7 +83,10 @@ export const assessmentApi = {
    * Publish / Unpublish Semester Assessments
    */
   async publishSemesterAssessments(classId = '1', payload = {}) {
-    const response = await apiClient.post(`/assessment/classes/${classId}/semester/publish`, payload);
+    const response = await apiClient.post(
+      `/assessment/classes/${classId}/semester/publish`,
+      payload,
+    );
     return response.data?.data || response.data;
   },
 };

@@ -8,12 +8,17 @@ import { goodBehaviorApi } from '../good-behavior.api';
 export function GoodBehaviorDetailDrawer({
   student,
   classId = '1',
-  week = 'Tuần 40 · 05/10–09/10/2026',
+  week = '',
   className = 'Nhà trẻ 1',
   onClose,
   onSaveSuccess,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
+  const displayWeek = week || (isVi ? 'Tuần 40 · 05/10–09/10/2026' : 'Week 40 · 05/10–09/10/2026');
+  const defaultComment = isVi
+    ? 'Con tham gia tích cực, biết chờ lượt và phối hợp tốt với các bạn trong hoạt động tuần này.'
+    : 'Participated actively, took turns well, and cooperated nicely with classmates this week.';
 
   const starLevels = [
     { stars: 1, label: t('goodBehavior.stars1') },
@@ -25,27 +30,20 @@ export function GoodBehaviorDetailDrawer({
 
   const [selectedStars, setSelectedStars] = useState(student?.starRating || 4);
   const [status, setStatus] = useState(student?.status || 'Hoàn thành');
-  const [comment, setComment] = useState(
-    student?.comment ||
-      'Con tham gia tích cực, biết chờ lượt và phối hợp tốt với các bạn trong hoạt động tuần này.'
-  );
+  const [comment, setComment] = useState(student?.comment || defaultComment);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (student) {
       setSelectedStars(student.starRating || 4);
       setStatus(student.status || 'Hoàn thành');
-      setComment(
-        student.comment ||
-          'Con tham gia tích cực, biết chờ lượt và phối hợp tốt với các bạn trong hoạt động tuần này.'
-      );
+      setComment(student.comment || defaultComment);
     }
-  }, [student]);
+  }, [student, defaultComment]);
 
   if (!student) return null;
 
-  const currentLevel =
-    starLevels.find((l) => l.stars === selectedStars) || starLevels[3];
+  const currentLevel = starLevels.find((l) => l.stars === selectedStars) || starLevels[3];
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -85,7 +83,7 @@ export function GoodBehaviorDetailDrawer({
           {t('goodBehavior.drawerTitle')}
         </h2>
         <p className="text-[12.5px] text-muted-foreground mt-0.5">
-          {week} · {className}
+          {displayWeek} · {className}
         </p>
 
         {/* Student preview card */}
@@ -97,12 +95,8 @@ export function GoodBehaviorDetailDrawer({
               className="size-10 rounded-none border border-border/80 object-cover shrink-0"
             />
             <div className="flex flex-col">
-              <span className="font-semibold text-foreground text-[14px]">
-                {student.name}
-              </span>
-              <span className="text-[12px] text-muted-foreground font-mono">
-                {student.code}
-              </span>
+              <span className="font-semibold text-foreground text-[14px]">{student.name}</span>
+              <span className="text-[12px] text-muted-foreground font-mono">{student.code}</span>
             </div>
           </div>
 
@@ -111,14 +105,14 @@ export function GoodBehaviorDetailDrawer({
               'px-2.5 py-1 text-[11.5px] font-medium rounded-none border',
               status === 'Hoàn thành'
                 ? 'bg-muted/60 text-foreground border-border'
-                : 'bg-muted/30 text-muted-foreground border-border'
+                : 'bg-muted/30 text-muted-foreground border-border',
             )}
           >
             {status === 'Hoàn thành'
               ? t('goodBehavior.statusCompleted')
               : status === 'Đang đánh giá'
-              ? t('goodBehavior.statusEvaluating')
-              : t('goodBehavior.statusNotEvaluated')}
+                ? t('goodBehavior.statusEvaluating')
+                : t('goodBehavior.statusNotEvaluated')}
           </span>
         </div>
       </div>
@@ -143,7 +137,7 @@ export function GoodBehaviorDetailDrawer({
                     'flex items-center gap-3 p-2 border cursor-pointer rounded-none transition-colors group',
                     isSelected
                       ? 'border-[#1447e6] bg-blue-50/20 dark:bg-blue-950/20'
-                      : 'border-border bg-card hover:bg-muted/40'
+                      : 'border-border bg-card hover:bg-muted/40',
                   )}
                 >
                   <button
@@ -152,14 +146,12 @@ export function GoodBehaviorDetailDrawer({
                       'px-2.5 py-1 text-[12px] font-semibold border rounded-none shrink-0 transition-colors',
                       isSelected
                         ? 'bg-[#1447e6] text-white border-[#1447e6]'
-                        : 'bg-background text-foreground border-border group-hover:border-foreground/30'
+                        : 'bg-background text-foreground border-border group-hover:border-foreground/30',
                     )}
                   >
                     {lvl.stars} ★
                   </button>
-                  <span className="text-[13px] text-foreground font-normal">
-                    {lvl.label}
-                  </span>
+                  <span className="text-[13px] text-foreground font-normal">{lvl.label}</span>
                 </div>
               );
             })}
@@ -201,9 +193,7 @@ export function GoodBehaviorDetailDrawer({
           <span className="font-medium text-foreground">
             {currentLevel.stars} ★ · {currentLevel.label}
           </span>
-          <span className="text-muted-foreground">
-            {t('goodBehavior.criteriaList')}
-          </span>
+          <span className="text-muted-foreground">{t('goodBehavior.criteriaList')}</span>
         </div>
       </div>
 
