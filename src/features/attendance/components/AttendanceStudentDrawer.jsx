@@ -11,14 +11,9 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { toast } from 'sonner';
 
-export function AttendanceStudentDrawer({
-  isOpen,
-  onClose,
-  slot,
-  initialStudents = [],
-  onSave,
-}) {
-  const { t } = useTranslation();
+export function AttendanceStudentDrawer({ isOpen, onClose, slot, initialStudents = [], onSave }) {
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const [students, setStudents] = useState([]);
 
   useEffect(() => {
@@ -42,15 +37,11 @@ export function AttendanceStudentDrawer({
   };
 
   const handleStatusChange = (studentId, nextStatus) => {
-    setStudents((prev) =>
-      prev.map((s) => (s.id === studentId ? { ...s, status: nextStatus } : s)),
-    );
+    setStudents((prev) => prev.map((s) => (s.id === studentId ? { ...s, status: nextStatus } : s)));
   };
 
   const handleReasonChange = (studentId, reason) => {
-    setStudents((prev) =>
-      prev.map((s) => (s.id === studentId ? { ...s, reason } : s)),
-    );
+    setStudents((prev) => prev.map((s) => (s.id === studentId ? { ...s, reason } : s)));
   };
 
   const presentCount = students.filter((s) => s.status === 'PRESENT').length;
@@ -63,7 +54,7 @@ export function AttendanceStudentDrawer({
       t('attendance.savedAttendanceCount', 'Đã lưu điểm danh: {{present}}/{{total}} có mặt', {
         present: presentCount,
         total: students.length,
-      })
+      }),
     );
     onClose();
   };
@@ -85,7 +76,8 @@ export function AttendanceStudentDrawer({
               {t('attendance.studentAttendanceDrawerTitle', 'Điểm danh học sinh')}
             </h2>
             <p className="text-[12px] text-muted-foreground">
-              {slot?.title || 'Đón trẻ & thể dục sáng'} · {slot?.dayLabel || 'Thứ 2, 05/10/2026'}
+              {slot?.title || t('routineSlots.ARRIVAL_PLAY.name', 'Đón trẻ & thể dục sáng')} ·{' '}
+              {slot?.dayLabel || (isVi ? 'Thứ 2, 05/10/2026' : 'Mon, 05/10/2026')}
             </p>
           </div>
           <button
@@ -129,7 +121,8 @@ export function AttendanceStudentDrawer({
           {students.map((st, idx) => {
             const isPresent = st.status === 'PRESENT';
             const isExcused = st.status === 'EXCUSED_ABSENCE' || st.status === 'ABSENT_EXCUSED';
-            const isUnexcused = st.status === 'UNEXCUSED_ABSENCE' || st.status === 'ABSENT_UNEXCUSED';
+            const isUnexcused =
+              st.status === 'UNEXCUSED_ABSENCE' || st.status === 'ABSENT_UNEXCUSED';
 
             return (
               <div
@@ -207,7 +200,7 @@ export function AttendanceStudentDrawer({
                       onChange={(e) => handleReasonChange(st.id, e.target.value)}
                       placeholder={t(
                         'attendance.absenceReasonPlaceholder',
-                        'Nhập lý do vắng (sốt nhẹ, việc gia đình...)'
+                        'Nhập lý do vắng (sốt nhẹ, việc gia đình...)',
                       )}
                       className="w-full h-7 px-2.5 bg-background border border-border text-[12px] text-foreground rounded-none outline-none focus:border-primary"
                     />

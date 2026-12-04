@@ -1,15 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  ArrowLeft02Icon,
-  ArrowRight02Icon,
-  SidebarRightIcon,
-} from '@hugeicons/core-free-icons';
+import { ArrowLeft02Icon, ArrowRight02Icon, SidebarRightIcon } from '@hugeicons/core-free-icons';
 import { healthApi } from './health.api';
 import { TeacherTimetableGrid } from '@/shared/components/calendar/TeacherTimetableGrid';
-import { WeekPickerCalendar } from '@/shared/components/calendar/WeekPickerCalendar';
+import {
+  WeekPickerCalendar,
+  generateAcademicYearWeeks,
+} from '@/shared/components/calendar/WeekPickerCalendar';
+import { useAcademicYearStore } from '@/features/academic-years';
 import { HealthMeasurementPanel } from './components/HealthMeasurementPanel';
 import { useClassesStore, ClassHeaderNav } from '@/features/classes';
 import { NotFoundPage } from '@/features/error';
@@ -18,12 +18,30 @@ import { downloadBlob } from '@/shared/utils/download';
 import { toast } from 'sonner';
 
 export function HealthPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const { id } = useParams();
   const classes = useClassesStore((state) => state.classes) || [];
   const attachedClassId = useClassesStore((state) => state.attachedClassId);
   const currentClass = classes.find((c) => c.id === id || c.publicId === id);
   const targetClassId = id || attachedClassId || '1';
+
+  const academicYears = useAcademicYearStore((state) => state.academicYears);
+  const selectedYearId = useAcademicYearStore((state) => state.selectedYearId);
+  const currentAcademicYear = useMemo(() => {
+    const classYearId = currentClass?.schoolYearId || currentClass?.school_year_id;
+    return (
+      (classYearId && academicYears.find((y) => String(y.id) === String(classYearId))) ||
+      academicYears.find((y) => String(y.id) === String(selectedYearId)) ||
+      academicYears.find((y) => y.active) ||
+      academicYears[0] ||
+      null
+    );
+  }, [academicYears, selectedYearId, currentClass]);
+
+  const calendarWeeks = useMemo(() => {
+    return generateAcademicYearWeeks(currentAcademicYear);
+  }, [currentAcademicYear]);
 
   const [data, setData] = useState(null);
   const [slots, setSlots] = useState([]);
@@ -40,10 +58,12 @@ export function HealthPage() {
       const className = currentClass?.name || `Lop_${targetClassId}`;
       const safeName = className.replace(/\s+/g, '_');
       downloadBlob(blob, `So_Theo_Doi_Suc_Khoe_${safeName}.xlsx`);
-      toast.success('Đã xuất sổ theo dõi sức khỏe thành công');
+      toast.success(
+        isVi ? 'Đã xuất sổ theo dõi sức khỏe thành công' : 'Health logbook exported successfully',
+      );
     } catch (err) {
-      toast.error('Lỗi khi xuất sổ theo dõi sức khỏe', {
-        description: err.message || 'Vui lòng thử lại sau.',
+      toast.error(isVi ? 'Lỗi khi xuất sổ theo dõi sức khỏe' : 'Failed to export health logbook', {
+        description: err.message || (isVi ? 'Vui lòng thử lại sau.' : 'Please try again later.'),
       });
     } finally {
       setIsExporting(false);
@@ -100,7 +120,10 @@ export function HealthPage() {
             {t('health.title', 'Sức khỏe')}
           </h1>
           <p className="text-[12px] text-muted-foreground font-normal">
-            {t('health.subtitle', 'Theo dõi sự phát triển thể chất, chiều cao, cân nặng và chỉ số BMI của học sinh')}
+            {t(
+              'health.subtitle',
+              'Theo dõi sự phát triển thể chất, chiều cao, cân nặng và chỉ số BMI của học sinh',
+            )}
           </p>
         </div>
 
@@ -186,10 +209,10 @@ export function HealthPage() {
           />
         ) : isCalendarOpen ? (
           <WeekPickerCalendar
-            selectedWeek="w-1"
-            onSelectWeek={(week) => {
-              console.log('Selected week:', week);
-            }}
+            selectedWeek={calendarWeeks[0]?.id || 'w-1'}
+            academicYear={currentAcademicYear}
+            weeks={calendarWeeks}
+            onSelectWeek={() => {}}
           />
         ) : null}
       </div>

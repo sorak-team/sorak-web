@@ -150,7 +150,10 @@ export function PickupAuthorizationsModal({
 
   // Quota & disabled dates state for selected student
   const [quotaInfo, setQuotaInfo] = useState(null);
-  const [calendarValidation, setCalendarValidation] = useState({ hasConflict: false, errorMessage: null });
+  const [calendarValidation, setCalendarValidation] = useState({
+    hasConflict: false,
+    errorMessage: null,
+  });
 
   // Lấy dữ liệu năm học thực tế từ useAcademicYearStore
   const academicYears = useAcademicYearStore((state) => state.academicYears);
@@ -223,13 +226,22 @@ export function PickupAuthorizationsModal({
 
   // Tự động nhận diện preset ngày đang được chọn (nếu khớp)
   const activeDatePreset = useMemo(() => {
-    if (createForm.startDate === datePresets.hk1.start && createForm.endDate === datePresets.hk1.end) {
+    if (
+      createForm.startDate === datePresets.hk1.start &&
+      createForm.endDate === datePresets.hk1.end
+    ) {
       return 'HK1';
     }
-    if (createForm.startDate === datePresets.hk2.start && createForm.endDate === datePresets.hk2.end) {
+    if (
+      createForm.startDate === datePresets.hk2.start &&
+      createForm.endDate === datePresets.hk2.end
+    ) {
       return 'HK2';
     }
-    if (createForm.startDate === datePresets.fullYear.start && createForm.endDate === datePresets.fullYear.end) {
+    if (
+      createForm.startDate === datePresets.fullYear.start &&
+      createForm.endDate === datePresets.fullYear.end
+    ) {
       return 'FULL_YEAR';
     }
     return null;
@@ -274,7 +286,7 @@ export function PickupAuthorizationsModal({
         s.status !== 'TRANSFERRED_CLASS' &&
         s.status !== 'TRANSFERRED_SCHOOL' &&
         s.status !== 'DROPPED_OUT' &&
-        (!s.enrollmentStatus || s.enrollmentStatus === 'ENROLLED')
+        (!s.enrollmentStatus || s.enrollmentStatus === 'ENROLLED'),
     );
   }, [students]);
 
@@ -284,7 +296,7 @@ export function PickupAuthorizationsModal({
     return activeStudents.filter(
       (s) =>
         (s.name && s.name.toLowerCase().includes(q)) ||
-        (s.code && s.code.toLowerCase().includes(q))
+        (s.code && s.code.toLowerCase().includes(q)),
     );
   }, [activeStudents, studentSearchQuery]);
 
@@ -333,7 +345,7 @@ export function PickupAuthorizationsModal({
       toast.error(
         isVi
           ? 'Định dạng tệp không được hỗ trợ. Vui lòng chọn ảnh JPG, PNG hoặc WebP.'
-          : 'Please select a JPG, PNG or WebP image.'
+          : 'Please select a JPG, PNG or WebP image.',
       );
       return;
     }
@@ -349,7 +361,9 @@ export function PickupAuthorizationsModal({
       const photoUrl = res?.url || res?.relativeUrl;
       if (photoUrl) {
         setCreateForm((prev) => ({ ...prev, photoUrl }));
-        toast.success(isVi ? 'Đã tải ảnh người ủy quyền lên thành công!' : 'Photo uploaded successfully!');
+        toast.success(
+          isVi ? 'Đã tải ảnh người ủy quyền lên thành công!' : 'Photo uploaded successfully!',
+        );
       }
     } catch (err) {
       console.error('Failed to upload delegate photo:', err);
@@ -367,26 +381,43 @@ export function PickupAuthorizationsModal({
       return;
     }
     if (!createForm.pickupPersonName.trim()) {
-      toast.warning(isVi ? 'Vui lòng nhập họ và tên người được ủy quyền' : 'Please enter delegate name');
+      toast.warning(
+        isVi ? 'Vui lòng nhập họ và tên người được ủy quyền' : 'Please enter delegate name',
+      );
       return;
     }
     if (!createForm.pickupPersonPhone.trim()) {
-      toast.warning(isVi ? 'Vui lòng nhập số điện thoại người được ủy quyền' : 'Please enter delegate phone');
+      toast.warning(
+        isVi ? 'Vui lòng nhập số điện thoại người được ủy quyền' : 'Please enter delegate phone',
+      );
       return;
     }
-    if (createForm.pickupCitizenId.trim() && !/^[0-9]{12}$/.test(createForm.pickupCitizenId.trim())) {
-      toast.warning(isVi ? 'Số CCCD/Định danh cá nhân phải gồm 12 chữ số.' : 'Citizen ID must be 12 digits.');
+    if (
+      createForm.pickupCitizenId.trim() &&
+      !/^[0-9]{12}$/.test(createForm.pickupCitizenId.trim())
+    ) {
+      toast.warning(
+        isVi ? 'Số CCCD/Định danh cá nhân phải gồm 12 chữ số.' : 'Citizen ID must be 12 digits.',
+      );
       return;
     }
     const startIso = toIsoDateString(createForm.startDate);
     const endIso = toIsoDateString(createForm.endDate);
 
     if (!createForm.startDate || !createForm.endDate || !startIso || !endIso) {
-      toast.warning(isVi ? 'Vui lòng chọn ngày hiệu lực ủy quyền trên lịch' : 'Please select authorization date on the calendar');
+      toast.warning(
+        isVi
+          ? 'Vui lòng chọn ngày hiệu lực ủy quyền trên lịch'
+          : 'Please select authorization date on the calendar',
+      );
       return;
     }
     if (startIso > endIso) {
-      toast.warning(isVi ? 'Ngày bắt đầu không được lớn hơn ngày kết thúc' : 'Start date cannot be after end date');
+      toast.warning(
+        isVi
+          ? 'Ngày bắt đầu không được lớn hơn ngày kết thúc'
+          : 'Start date cannot be after end date',
+      );
       return;
     }
 
@@ -395,7 +426,7 @@ export function PickupAuthorizationsModal({
         calendarValidation.errorMessage ||
           (isVi
             ? 'Khoảng ngày đã chọn chứa ngày đã đạt tối đa số người ủy quyền đón. Vui lòng chọn ngày khác.'
-            : 'Selected range contains days that have reached maximum authorization limit.')
+            : 'Selected range contains days that have reached maximum authorization limit.'),
       );
       return;
     }
@@ -417,7 +448,7 @@ export function PickupAuthorizationsModal({
       toast.success(
         isVi
           ? 'Đã tạo yêu cầu ủy quyền đưa đón thành công!'
-          : 'Pickup authorization created successfully!'
+          : 'Pickup authorization created successfully!',
       );
       // Xóa cài đặt người đón cũ trong localStorage để người được ủy quyền mới lập tức có hiệu lực
       try {
@@ -441,7 +472,7 @@ export function PickupAuthorizationsModal({
       console.error('Failed to create pickup authorization:', err);
       toast.error(
         err?.response?.data?.message ||
-        (isVi ? 'Tạo ủy quyền thất bại. Vui lòng thử lại.' : 'Failed to create authorization.')
+          (isVi ? 'Tạo ủy quyền thất bại. Vui lòng thử lại.' : 'Failed to create authorization.'),
       );
     } finally {
       setIsSubmittingCreate(false);
@@ -463,7 +494,9 @@ export function PickupAuthorizationsModal({
       }
     } catch (err) {
       console.error('Failed to load pickup authorizations:', err);
-      toast.error(isVi ? 'Không thể tải danh sách ủy quyền đưa đón.' : 'Failed to load authorizations.');
+      toast.error(
+        isVi ? 'Không thể tải danh sách ủy quyền đưa đón.' : 'Failed to load authorizations.',
+      );
     } finally {
       setLoading(false);
     }
@@ -481,7 +514,7 @@ export function PickupAuthorizationsModal({
       toast.error(
         isVi
           ? 'Tài khoản phụ huynh đã bị khóa, không thể phê duyệt yêu cầu ủy quyền đưa đón.'
-          : 'Parent account is locked, cannot approve pickup authorization.'
+          : 'Parent account is locked, cannot approve pickup authorization.',
       );
       return;
     }
@@ -504,7 +537,7 @@ export function PickupAuthorizationsModal({
       toast.success(
         isVi
           ? `Đã duyệt ủy quyền đón cho bé ${auth.student.name}!`
-          : `Approved authorization for ${auth.student.name}!`
+          : `Approved authorization for ${auth.student.name}!`,
       );
       if (onAuthorizationChanged) {
         onAuthorizationChanged();
@@ -514,7 +547,9 @@ export function PickupAuthorizationsModal({
       console.error('Failed to approve authorization:', err);
       toast.error(
         err?.response?.data?.message ||
-        (isVi ? 'Duyệt ủy quyền thất bại. Vui lòng thử lại.' : 'Failed to approve authorization.')
+          (isVi
+            ? 'Duyệt ủy quyền thất bại. Vui lòng thử lại.'
+            : 'Failed to approve authorization.'),
       );
     } finally {
       setProcessingId(null);
@@ -524,7 +559,9 @@ export function PickupAuthorizationsModal({
   // Open Reject Dialog
   const handleOpenRejectDialog = (auth) => {
     setAuthToReject(auth);
-    setRejectReason(isVi ? 'Không liên lạc được phụ huynh để xác thực thông tin' : 'Cannot verify with parent');
+    setRejectReason(
+      isVi ? 'Không liên lạc được phụ huynh để xác thực thông tin' : 'Cannot verify with parent',
+    );
   };
 
   // Confirm Reject Authorization
@@ -540,7 +577,7 @@ export function PickupAuthorizationsModal({
       toast.success(
         isVi
           ? `Đã từ chối yêu cầu ủy quyền đón cho bé ${studentName}`
-          : `Rejected authorization for ${studentName}`
+          : `Rejected authorization for ${studentName}`,
       );
       setAuthToReject(null);
       setRejectReason('');
@@ -552,7 +589,7 @@ export function PickupAuthorizationsModal({
       console.error('Failed to reject authorization:', err);
       toast.error(
         err?.response?.data?.message ||
-        (isVi ? 'Từ chối ủy quyền thất bại.' : 'Failed to reject authorization.')
+          (isVi ? 'Từ chối ủy quyền thất bại.' : 'Failed to reject authorization.'),
       );
     } finally {
       setProcessingId(null);
@@ -571,7 +608,7 @@ export function PickupAuthorizationsModal({
           a.pickupPersonName.toLowerCase().includes(q) ||
           (a.pickupPersonPhone && a.pickupPersonPhone.includes(q)) ||
           (a.relationship && a.relationship.toLowerCase().includes(q)) ||
-          (a.note && a.note.toLowerCase().includes(q))
+          (a.note && a.note.toLowerCase().includes(q)),
       );
     }
 
@@ -612,9 +649,9 @@ export function PickupAuthorizationsModal({
         className="relative w-full max-w-[1140px] max-h-[92vh] bg-card border border-border shadow-2xl rounded-none z-10 animate-in zoom-in-95 duration-150 overflow-hidden flex flex-col select-none"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-card shrink-0">
-          <div className="flex flex-col gap-0.5">
+        {/* Header + Toolbar */}
+        <div className="px-6 py-3.5 border-b border-border flex flex-wrap items-center justify-between gap-3 bg-card shrink-0">
+          <div className="flex flex-col gap-0.5 min-w-0">
             <h2 className="text-[16.5px] font-semibold text-foreground tracking-tight">
               {isVi ? 'Yêu cầu ủy quyền đưa đón' : 'Pickup Authorizations'}
             </h2>
@@ -624,37 +661,10 @@ export function PickupAuthorizationsModal({
                 : 'Review authorization requests submitted by parents'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="size-8 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors rounded-none cursor-pointer"
-            title={t('common.close', 'Đóng (Esc)')}
-          >
-            <HugeiconsIcon icon={Cancel01Icon} size={16} />
-          </button>
-        </div>
 
-        {/* Sub-toolbar: Current Status & Search & Status Filter Dropdown */}
-        <div className="px-6 py-3 border-b border-border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
-            <span>{isVi ? 'Trạng thái lọc:' : 'Filter status:'}</span>
-            <span className="font-semibold text-foreground">
-              {activeTab === 'ALL' && (isVi ? 'Tất cả' : 'All')}
-              {activeTab === 'PENDING' && (isVi ? 'Chờ duyệt' : 'Pending')}
-              {activeTab === 'APPROVED' && (isVi ? 'Đã duyệt' : 'Approved')}
-              {activeTab === 'REJECTED' && (isVi ? 'Từ chối' : 'Rejected')}
-            </span>
-            {searchQuery && (
-              <>
-                <span className="text-muted-foreground/40">·</span>
-                <span>{isVi ? `Tìm thấy ${filteredAuthorizations.length} kết quả` : `Found ${filteredAuthorizations.length}`}</span>
-              </>
-            )}
-          </div>
-
-          {/* Search bar & Filter dropdown */}
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <div className="relative w-full sm:w-[260px] h-8 shrink-0">
+          {/* Search bar, Filter dropdown, Create button & Close */}
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
+            <div className="relative flex-1 sm:flex-initial sm:w-[240px] h-8 shrink-0">
               <HugeiconsIcon
                 icon={Search01Icon}
                 size={14}
@@ -662,7 +672,9 @@ export function PickupAuthorizationsModal({
               />
               <Input
                 type="text"
-                placeholder={isVi ? 'Tìm kiếm học sinh, người đón...' : 'Search student, delegate...'}
+                placeholder={
+                  isVi ? 'Tìm kiếm học sinh, người đón...' : 'Search student, delegate...'
+                }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="h-8 pl-8 pr-2.5 text-[12.5px] bg-background border-border rounded-none shadow-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -676,7 +688,7 @@ export function PickupAuthorizationsModal({
                   type="button"
                   className={cn(
                     'size-8 bg-background border border-border text-foreground hover:bg-muted/50 rounded-none flex items-center justify-center transition-colors cursor-pointer select-none shrink-0',
-                    activeTab !== 'ALL' && 'border-[#1447e6] text-[#1447e6] bg-blue-50/40'
+                    activeTab !== 'ALL' && 'border-[#1447e6] text-[#1447e6] bg-blue-50/40',
                   )}
                   title={isVi ? 'Lọc trạng thái' : 'Filter by status'}
                 >
@@ -703,7 +715,11 @@ export function PickupAuthorizationsModal({
                   >
                     <span>{item.label}</span>
                     {activeTab === item.key && (
-                      <HugeiconsIcon icon={CheckmarkSquare02Icon} size={14} className="text-[#1447e6] shrink-0" />
+                      <HugeiconsIcon
+                        icon={CheckmarkSquare02Icon}
+                        size={14}
+                        className="text-[#1447e6] shrink-0"
+                      />
                     )}
                   </DropdownMenuItem>
                 ))}
@@ -719,6 +735,17 @@ export function PickupAuthorizationsModal({
               <HugeiconsIcon icon={PlusSignIcon} size={14} />
               <span>{isVi ? 'Tạo ủy quyền' : 'New Authorization'}</span>
             </Button>
+
+            <div className="hidden sm:block h-5 w-px bg-border mx-0.5" />
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="size-8 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors rounded-none cursor-pointer shrink-0"
+              title={t('common.close', 'Đóng (Esc)')}
+            >
+              <HugeiconsIcon icon={Cancel01Icon} size={16} />
+            </button>
           </div>
         </div>
 
@@ -728,25 +755,22 @@ export function PickupAuthorizationsModal({
             <table className="w-full text-left border-collapse table-fixed">
               <thead>
                 <tr className="h-9 border-b border-border bg-muted/30 text-[12px] font-medium text-foreground sticky top-0 z-10 bg-muted/40">
-                  <th className="px-3 py-2 w-[18%] font-medium truncate">
+                  <th className="px-3 py-2 w-[19%] font-medium truncate">
                     {isVi ? 'Học sinh' : 'Student'}
                   </th>
-                  <th className="px-3 py-2 w-[18%] font-medium truncate">
+                  <th className="px-3 py-2 w-[23%] font-medium truncate">
                     {isVi ? 'Người được ủy quyền' : 'Authorized Delegate'}
                   </th>
-                  <th className="px-2 py-2 w-[11%] font-medium whitespace-nowrap">
-                    {isVi ? 'Số điện thoại' : 'Phone'}
-                  </th>
-                  <th className="px-2.5 py-2 w-[17%] font-medium whitespace-nowrap">
+                  <th className="px-3 py-2 w-[18%] font-medium whitespace-nowrap">
                     {isVi ? 'Thời gian hiệu lực' : 'Validity'}
                   </th>
-                  <th className="px-2.5 py-2 w-[18%] font-medium truncate">
+                  <th className="px-3 py-2 w-[21%] font-medium truncate">
                     {isVi ? 'Dặn dò phụ huynh' : 'Parent Note'}
                   </th>
-                  <th className="px-2 py-2 w-[10%] font-medium whitespace-nowrap">
+                  <th className="px-3 py-2 w-[12%] font-medium whitespace-nowrap">
                     {isVi ? 'Trạng thái' : 'Status'}
                   </th>
-                  <th className="px-3 py-2 w-[8%] text-right font-medium whitespace-nowrap">
+                  <th className="px-3 py-2 w-[7%] text-right font-medium whitespace-nowrap">
                     {isVi ? 'Thao tác' : 'Actions'}
                   </th>
                 </tr>
@@ -764,28 +788,37 @@ export function PickupAuthorizationsModal({
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-2"><div className="h-3 w-24 bg-muted/50" /></td>
-                      <td className="px-2 py-2"><div className="h-3 w-20 bg-muted/50" /></td>
-                      <td className="px-2.5 py-2"><div className="h-3 w-24 bg-muted/50" /></td>
-                      <td className="px-2.5 py-2"><div className="h-3 w-28 bg-muted/50" /></td>
-                      <td className="px-2 py-2"><div className="h-4 w-14 bg-muted/50" /></td>
-                      <td className="px-2 py-2 text-right"><div className="size-6 bg-muted/40 ml-auto" /></td>
+                      <td className="px-3 py-2">
+                        <div className="h-3 w-28 bg-muted/50" />
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="h-3 w-24 bg-muted/50" />
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="h-3 w-28 bg-muted/50" />
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="h-4 w-14 bg-muted/50" />
+                      </td>
+                      <td className="px-3 py-2 text-right">
+                        <div className="size-6 bg-muted/40 ml-auto" />
+                      </td>
                     </tr>
                   ))
                 ) : filteredAuthorizations.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-14 text-center text-muted-foreground text-[13px]">
+                    <td colSpan={6} className="py-14 text-center text-muted-foreground text-[13px]">
                       {searchQuery.trim()
                         ? isVi
                           ? 'Không tìm thấy yêu cầu ủy quyền nào phù hợp.'
                           : 'No matching authorizations found.'
                         : activeTab === 'PENDING'
-                        ? isVi
-                          ? 'Hiện không có yêu cầu ủy quyền nào đang chờ duyệt.'
-                          : 'No pending authorization requests.'
-                        : isVi
-                        ? 'Không có yêu cầu ủy quyền nào trong mục này.'
-                        : 'No authorizations found.'}
+                          ? isVi
+                            ? 'Hiện không có yêu cầu ủy quyền nào đang chờ duyệt.'
+                            : 'No pending authorization requests.'
+                          : isVi
+                            ? 'Không có yêu cầu ủy quyền nào trong mục này.'
+                            : 'No authorizations found.'}
                     </td>
                   </tr>
                 ) : (
@@ -793,6 +826,8 @@ export function PickupAuthorizationsModal({
                     const isPending = auth.status === 'PENDING';
                     const isApproved = auth.status === 'APPROVED';
                     const isRejected = auth.status === 'REJECTED';
+                    const todayStr = new Date().toLocaleDateString('en-CA');
+                    const isExpired = isApproved && Boolean(auth.endDate && auth.endDate < todayStr);
                     const isProcessing = processingId === auth.id;
 
                     const startDateFormatted = auth.startDate.split('-').reverse().join('/');
@@ -828,7 +863,8 @@ export function PickupAuthorizationsModal({
                       const [d2, m2, y2] = endDateFormatted.split('/').map(Number);
                       const startObj = new Date(y1, m1 - 1, d1);
                       const endObj = new Date(y2, m2 - 1, d2);
-                      const diffDays = Math.round((endObj.getTime() - startObj.getTime()) / 86400000) + 1;
+                      const diffDays =
+                        Math.round((endObj.getTime() - startObj.getTime()) / 86400000) + 1;
                       if (diffDays > 1) {
                         return isVi ? `${diffDays} ngày` : `${diffDays} days`;
                       }
@@ -838,11 +874,11 @@ export function PickupAuthorizationsModal({
 
                     const studentAvatarUrl = getStudentAvatarUrl(
                       auth.student.avatarUrl,
-                      auth.student.code || auth.student.name
+                      auth.student.code || auth.student.name,
                     );
                     const delegateAvatarUrl = getDelegateAvatarUrl(
                       auth.photoUrl,
-                      auth.pickupPersonName
+                      auth.pickupPersonName,
                     );
 
                     return (
@@ -850,7 +886,7 @@ export function PickupAuthorizationsModal({
                         key={auth.id}
                         className={cn(
                           'hover:bg-muted/30 transition-colors group cursor-default text-[12px]',
-                          isPending && 'bg-blue-50/15 dark:bg-blue-950/10'
+                          isPending && 'bg-blue-50/15 dark:bg-blue-950/10',
                         )}
                       >
                         {/* 1. Học sinh (Đồng nhất Avatar theo Student Store) */}
@@ -883,7 +919,7 @@ export function PickupAuthorizationsModal({
                           </div>
                         </td>
 
-                        {/* 2. Người được ủy quyền (Tên ở trên, Quan hệ ở dưới) */}
+                        {/* 2. Người được ủy quyền (Tên ở trên, Quan hệ & SĐT ở dưới) */}
                         <td className="px-3 py-1.5">
                           <div className="flex items-center gap-2 min-w-0">
                             {/* Photo preview with zoom (Đồng nhất với xem chi tiết) */}
@@ -912,29 +948,28 @@ export function PickupAuthorizationsModal({
                               <span className="font-semibold text-foreground text-[12.5px] truncate">
                                 {auth.pickupPersonName}
                               </span>
-                              <span className="text-[11px] text-muted-foreground mt-0.5 truncate">
-                                {auth.relationship || (isVi ? 'Người đón' : 'Delegate')}
-                              </span>
+                              <div className="flex items-center gap-1 mt-0.5 text-[11px] text-muted-foreground truncate">
+                                <span className="truncate">
+                                  {auth.relationship || (isVi ? 'Người đón' : 'Delegate')}
+                                </span>
+                                {auth.pickupPersonPhone && (
+                                  <>
+                                    <span className="text-muted-foreground/50 shrink-0">·</span>
+                                    <a
+                                      href={`tel:${auth.pickupPersonPhone}`}
+                                      className="font-mono text-foreground/80 hover:underline hover:text-[#1447e6] shrink-0"
+                                    >
+                                      {auth.pickupPersonPhone}
+                                    </a>
+                                  </>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </td>
 
-                        {/* 3. Cột Số điện thoại người được ủy quyền */}
-                        <td className="px-2 py-1.5 font-mono text-[12px] whitespace-nowrap">
-                          {auth.pickupPersonPhone ? (
-                            <a
-                              href={`tel:${auth.pickupPersonPhone}`}
-                              className="text-foreground/90 hover:underline hover:text-[#1447e6] font-medium"
-                            >
-                              {auth.pickupPersonPhone}
-                            </a>
-                          ) : (
-                            <span className="text-muted-foreground/60">—</span>
-                          )}
-                        </td>
-
-                        {/* 4. Thời gian hiệu lực: Gọn gàng, ngắn gọn, clean */}
-                        <td className="px-2.5 py-1.5 whitespace-nowrap">
+                        {/* 3. Thời gian hiệu lực: Gọn gàng, ngắn gọn, clean */}
+                        <td className="px-3 py-1.5 whitespace-nowrap">
                           {auth.startDate === auth.endDate ? (
                             <div className="font-mono text-[12px] font-medium text-foreground">
                               {startDateFormatted}
@@ -953,8 +988,8 @@ export function PickupAuthorizationsModal({
                           )}
                         </td>
 
-                        {/* 5. Dặn dò phụ huynh (Gọn gàng 1 dòng để tránh đội chiều cao hàng) */}
-                        <td className="px-2.5 py-1.5">
+                        {/* 4. Dặn dò phụ huynh (Gọn gàng 1 dòng để tránh đội chiều cao hàng) */}
+                        <td className="px-3 py-1.5">
                           <span
                             className="text-[12px] text-foreground italic truncate block"
                             title={auth.note || undefined}
@@ -963,22 +998,59 @@ export function PickupAuthorizationsModal({
                           </span>
                         </td>
 
-                        {/* 6. Trạng thái (Chuẩn ClassTransferRequests) */}
-                        <td className="px-2 py-1.5 whitespace-nowrap">
+                        {/* 5. Trạng thái (Chuẩn ClassTransferRequests) */}
+                        <td className="px-3 py-1.5 whitespace-nowrap">
                           {isPending && (
                             <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[10.5px] font-medium bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 rounded-none">
                               {isVi ? 'Chờ duyệt' : 'Pending'}
                             </span>
                           )}
                           {isApproved && (
-                            <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[10.5px] font-medium bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40 rounded-none">
-                              {isVi ? 'Đã duyệt' : 'Approved'}
-                            </span>
+                            <div className="flex flex-col gap-0.5">
+                              <span
+                                className={cn(
+                                  'inline-flex w-fit items-center justify-center px-1.5 py-0.5 text-[10.5px] font-medium border rounded-none',
+                                  isExpired
+                                    ? 'bg-muted text-muted-foreground border-border'
+                                    : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/40',
+                                )}
+                              >
+                                {isExpired
+                                  ? isVi
+                                    ? 'Hết hiệu lực'
+                                    : 'Expired'
+                                  : isVi
+                                    ? 'Đã duyệt'
+                                    : 'Approved'}
+                              </span>
+                              {auth.isInheritedFromOldClass && (
+                                <span
+                                  className="text-[11px] text-muted-foreground leading-tight"
+                                  title={
+                                    isVi
+                                      ? `Duyệt bởi ${auth.approver?.fullName || auth.approver?.username || 'GV'}${auth.approvedByClassName ? ` • ${auth.approvedByClassName}` : ''}`
+                                      : `Approved by ${auth.approver?.fullName || auth.approver?.username || 'Teacher'}${auth.approvedByClassName ? ` • ${auth.approvedByClassName}` : ''}`
+                                  }
+                                >
+                                  {isVi
+                                    ? auth.approvedByClassName
+                                      ? `Duyệt ở ${auth.approvedByClassName}`
+                                      : 'Duyệt ở lớp cũ'
+                                    : auth.approvedByClassName
+                                      ? `Approved in ${auth.approvedByClassName}`
+                                      : 'Approved in previous class'}
+                                </span>
+                              )}
+                            </div>
                           )}
                           {isRejected && (
                             <span
                               className="inline-flex items-center justify-center px-1.5 py-0.5 text-[10.5px] font-medium bg-muted text-muted-foreground rounded-none"
-                              title={auth.rejectedReason ? `${isVi ? 'Lý do: ' : 'Reason: '}${auth.rejectedReason}` : undefined}
+                              title={
+                                auth.rejectedReason
+                                  ? `${isVi ? 'Lý do: ' : 'Reason: '}${auth.rejectedReason}`
+                                  : undefined
+                              }
                             >
                               {isVi ? 'Đã từ chối' : 'Rejected'}
                             </span>
@@ -1007,14 +1079,22 @@ export function PickupAuthorizationsModal({
                                   onClick={() => handleApprove(auth)}
                                   className="flex items-center gap-2 px-2.5 py-1.5 text-[12.5px] cursor-pointer rounded-none hover:bg-muted text-foreground focus:bg-muted focus:text-foreground"
                                 >
-                                  <HugeiconsIcon icon={Tick02Icon} size={14} className="shrink-0 text-muted-foreground" />
+                                  <HugeiconsIcon
+                                    icon={Tick02Icon}
+                                    size={14}
+                                    className="shrink-0 text-muted-foreground"
+                                  />
                                   <span>{isVi ? 'Duyệt ủy quyền' : 'Approve'}</span>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   onClick={() => handleOpenRejectDialog(auth)}
                                   className="flex items-center gap-2 px-2.5 py-1.5 text-[12.5px] cursor-pointer rounded-none hover:bg-muted text-foreground focus:bg-muted focus:text-foreground"
                                 >
-                                  <HugeiconsIcon icon={Cancel01Icon} size={14} className="shrink-0 text-muted-foreground" />
+                                  <HugeiconsIcon
+                                    icon={Cancel01Icon}
+                                    size={14}
+                                    className="shrink-0 text-muted-foreground"
+                                  />
                                   <span>{isVi ? 'Từ chối yêu cầu' : 'Reject'}</span>
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
@@ -1067,7 +1147,11 @@ export function PickupAuthorizationsModal({
                 rows={3}
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
-                placeholder={isVi ? 'Nhập lý do từ chối để phụ huynh nắm thông tin...' : 'Enter rejection reason...'}
+                placeholder={
+                  isVi
+                    ? 'Nhập lý do từ chối để phụ huynh nắm thông tin...'
+                    : 'Enter rejection reason...'
+                }
                 className="w-full p-2.5 text-[13px] bg-background border border-border rounded-none shadow-none focus:outline-none focus:border-primary placeholder:text-muted-foreground/60 resize-none text-foreground"
               />
             </div>
@@ -1116,7 +1200,7 @@ export function PickupAuthorizationsModal({
                 type="button"
                 onClick={() => setPreviewPhoto(null)}
                 className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
-                title="Đóng (Esc)"
+                title={isVi ? 'Đóng (Esc)' : 'Close (Esc)'}
               >
                 <HugeiconsIcon icon={Cancel01Icon} size={16} />
               </button>
@@ -1124,7 +1208,7 @@ export function PickupAuthorizationsModal({
             <div className="w-full max-h-[70vh] flex items-center justify-center bg-muted/20 overflow-hidden border border-border/50">
               <img
                 src={normalizeMediaUrl(previewPhoto.url)}
-                alt={previewPhoto.title || 'Ảnh'}
+                alt={previewPhoto.title || (isVi ? 'Ảnh' : 'Photo')}
                 className="max-h-[70vh] max-w-full object-contain select-none"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
@@ -1142,7 +1226,7 @@ export function PickupAuthorizationsModal({
           onClick={() => !isSubmittingCreate && setIsCreateOpen(false)}
         >
           <div
-            className="relative w-full max-w-lg bg-card border border-border rounded-none shadow-2xl z-20 flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
+            className="relative w-full max-w-[880px] max-h-[90vh] bg-card border border-border rounded-none shadow-2xl z-20 flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -1167,11 +1251,18 @@ export function PickupAuthorizationsModal({
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSubmitCreate} className="p-5 flex flex-col gap-3.5 overflow-y-auto max-h-[75vh]">
-              {/* 1. Chọn học sinh dạng Combobox có tìm kiếm nhanh chuẩn Sorak */}
+            <form
+              onSubmit={handleSubmitCreate}
+              className="flex flex-col flex-1 min-h-0 overflow-hidden"
+            >
+              <div className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+                {/* Cột trái: Thông tin học sinh, người đón, ghi chú & ảnh */}
+                <div className="flex flex-col gap-3.5">
+                  {/* 1. Chọn học sinh dạng Combobox có tìm kiếm nhanh chuẩn Sorak */}
               <div className="flex flex-col gap-1 relative" ref={studentSelectRef}>
                 <label className="text-[12px] font-medium text-foreground">
-                  {isVi ? 'Học sinh được ủy quyền' : 'Student'} <span className="text-rose-500">*</span>
+                  {isVi ? 'Học sinh được ủy quyền' : 'Student'}{' '}
+                  <span className="text-rose-500">*</span>
                 </label>
 
                 {/* Hidden input hỗ trợ form submit validation */}
@@ -1192,7 +1283,7 @@ export function PickupAuthorizationsModal({
                     'w-full min-h-[46px] px-3 py-1.5 flex items-center justify-between gap-2.5 bg-background border rounded-none transition-colors cursor-pointer text-left',
                     isStudentDropdownOpen
                       ? 'border-primary ring-1 ring-primary'
-                      : 'border-border hover:bg-muted/30'
+                      : 'border-border hover:bg-muted/30',
                   )}
                 >
                   {selectedStudent ? (
@@ -1209,13 +1300,15 @@ export function PickupAuthorizationsModal({
                           {selectedStudent.name}
                         </span>
                         <span className="text-[11px] text-muted-foreground truncate font-mono">
-                          Mã HS: {selectedStudent.code}
+                          {isVi ? 'Mã HS:' : 'ID:'} {selectedStudent.code}
                         </span>
                       </div>
                     </div>
                   ) : (
                     <span className="text-[12.5px] text-muted-foreground">
-                      {isVi ? '-- Tìm và chọn học sinh trong lớp --' : '-- Search and select student --'}
+                      {isVi
+                        ? '-- Tìm và chọn học sinh trong lớp --'
+                        : '-- Search and select student --'}
                     </span>
                   )}
                   <HugeiconsIcon
@@ -1223,7 +1316,7 @@ export function PickupAuthorizationsModal({
                     size={16}
                     className={cn(
                       'text-muted-foreground shrink-0 transition-transform duration-150',
-                      isStudentDropdownOpen && 'rotate-180 text-foreground'
+                      isStudentDropdownOpen && 'rotate-180 text-foreground',
                     )}
                   />
                 </button>
@@ -1246,13 +1339,20 @@ export function PickupAuthorizationsModal({
                           if (e.key === 'Enter') {
                             e.preventDefault();
                             if (filteredStudentsList.length > 0) {
-                              setCreateForm((prev) => ({ ...prev, studentId: String(filteredStudentsList[0].id) }));
+                              setCreateForm((prev) => ({
+                                ...prev,
+                                studentId: String(filteredStudentsList[0].id),
+                              }));
                               setIsStudentDropdownOpen(false);
                               setStudentSearchQuery('');
                             }
                           }
                         }}
-                        placeholder={isVi ? 'Tìm học sinh theo tên, mã HS...' : 'Search student by name, code...'}
+                        placeholder={
+                          isVi
+                            ? 'Tìm học sinh theo tên, mã HS...'
+                            : 'Search student by name, code...'
+                        }
                         autoFocus
                         className="flex-1 bg-transparent text-[12.5px] text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:border-0 focus:ring-0 shadow-none"
                       />
@@ -1293,7 +1393,7 @@ export function PickupAuthorizationsModal({
                                 'w-full flex items-center justify-between gap-2.5 px-3 py-2 text-left rounded-none transition-colors cursor-pointer text-[12.5px]',
                                 isSelected
                                   ? 'bg-muted text-foreground font-medium'
-                                  : 'hover:bg-muted/60 text-foreground'
+                                  : 'hover:bg-muted/60 text-foreground',
                               )}
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
@@ -1307,7 +1407,7 @@ export function PickupAuthorizationsModal({
                                 <div className="flex flex-col min-w-0">
                                   <span className="truncate font-medium">{st.name}</span>
                                   <span className="text-[11px] text-muted-foreground truncate font-mono">
-                                    Mã HS: {st.code}
+                                    {isVi ? 'Mã HS:' : 'ID:'} {st.code}
                                   </span>
                                 </div>
                               </div>
@@ -1331,28 +1431,34 @@ export function PickupAuthorizationsModal({
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
                   <label className="text-[12px] font-medium text-foreground">
-                    {isVi ? 'Họ tên người được ủy quyền' : 'Delegate name'} <span className="text-rose-500">*</span>
+                    {isVi ? 'Họ tên người được ủy quyền' : 'Delegate name'}{' '}
+                    <span className="text-rose-500">*</span>
                   </label>
                   <Input
                     required
                     type="text"
-                    placeholder="Ví dụ: Đỗ Ngọc Lan"
+                    placeholder={isVi ? 'Ví dụ: Đỗ Ngọc Lan' : 'e.g., Jane Doe'}
                     value={createForm.pickupPersonName}
-                    onChange={(e) => setCreateForm((prev) => ({ ...prev, pickupPersonName: e.target.value }))}
+                    onChange={(e) =>
+                      setCreateForm((prev) => ({ ...prev, pickupPersonName: e.target.value }))
+                    }
                     className="h-8 text-[12.5px] rounded-none border-border"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
                   <label className="text-[12px] font-medium text-foreground">
-                    {isVi ? 'Mối quan hệ với bé' : 'Relationship'} <span className="text-rose-500">*</span>
+                    {isVi ? 'Mối quan hệ với bé' : 'Relationship'}{' '}
+                    <span className="text-rose-500">*</span>
                   </label>
                   <Input
                     required
                     type="text"
-                    placeholder="Ví dụ: Dì, Bác, Chú, Bà..."
+                    placeholder={isVi ? 'Ví dụ: Dì, Bác, Chú, Bà...' : 'e.g., Aunt, Uncle, Grandmother...'}
                     value={createForm.relationship}
-                    onChange={(e) => setCreateForm((prev) => ({ ...prev, relationship: e.target.value }))}
+                    onChange={(e) =>
+                      setCreateForm((prev) => ({ ...prev, relationship: e.target.value }))
+                    }
                     className="h-8 text-[12.5px] rounded-none border-border"
                   />
                 </div>
@@ -1369,7 +1475,9 @@ export function PickupAuthorizationsModal({
                     type="tel"
                     placeholder="0933 112 233"
                     value={createForm.pickupPersonPhone}
-                    onChange={(e) => setCreateForm((prev) => ({ ...prev, pickupPersonPhone: e.target.value }))}
+                    onChange={(e) =>
+                      setCreateForm((prev) => ({ ...prev, pickupPersonPhone: e.target.value }))
+                    }
                     className="h-8 text-[12.5px] rounded-none border-border font-mono"
                   />
                 </div>
@@ -1381,74 +1489,14 @@ export function PickupAuthorizationsModal({
                   <Input
                     type="text"
                     maxLength={12}
-                    placeholder="12 chữ số CCCD"
+                    placeholder={isVi ? '12 chữ số CCCD' : '12-digit Citizen ID'}
                     value={createForm.pickupCitizenId}
-                    onChange={(e) => setCreateForm((prev) => ({ ...prev, pickupCitizenId: e.target.value }))}
+                    onChange={(e) =>
+                      setCreateForm((prev) => ({ ...prev, pickupCitizenId: e.target.value }))
+                    }
                     className="h-8 text-[12.5px] rounded-none border-border font-mono"
                   />
                 </div>
-              </div>
-
-              {/* 4. Thời gian hiệu lực: Nút chọn nhanh (HK1, HK2, Cả năm) & Lịch trực quan kèm hạn mức */}
-              <div className="flex flex-col gap-2 pt-1 border-t border-border">
-                <div className="flex items-center justify-between">
-                  <label className="text-[12px] font-medium text-foreground flex items-center gap-1.5">
-                    <HugeiconsIcon icon={Calendar03Icon} size={13} className="text-muted-foreground" />
-                    <span>{isVi ? 'Thời gian hiệu lực' : 'Validity period'}</span>{' '}
-                    <span className="text-rose-500">*</span>
-                  </label>
-
-                  {/* Nút thời gian chọn nhanh: Học kỳ 1, Học kỳ 2, Cả năm (Dữ liệu thật của năm học) */}
-                  <div className="flex items-center gap-1.5">
-                    {[datePresets.hk1, datePresets.hk2, datePresets.fullYear].map((preset) => {
-                      const isActive = activeDatePreset === preset.id;
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() => {
-                            const todayIso = new Date().toISOString().split('T')[0];
-                            const presetStartIso = toIsoDateString(preset.start);
-                            const effectiveStart = presetStartIso < todayIso ? toDmyString(todayIso) : preset.start;
-                            setCreateForm((prev) => ({
-                              ...prev,
-                              startDate: effectiveStart,
-                              endDate: preset.end,
-                            }));
-                          }}
-                          className={cn(
-                            'h-6 px-2.5 text-[11px] font-medium rounded-none border transition-colors cursor-pointer select-none',
-                            isActive
-                              ? 'bg-[#1447e6] text-white border-[#1447e6] shadow-2xs font-semibold'
-                              : 'bg-muted/30 hover:bg-muted text-muted-foreground hover:text-foreground border-border'
-                          )}
-                          title={`${preset.label}: ${preset.displayRange}`}
-                        >
-                          {preset.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <PickupCalendarPicker
-                  startDate={createForm.startDate}
-                  endDate={createForm.endDate}
-                  quotaInfo={quotaInfo}
-                  studentName={selectedStudent?.name || (isVi ? 'bé' : 'student')}
-                  isVi={isVi}
-                  onChangeRange={(rangeData) => {
-                    setCreateForm((prev) => ({
-                      ...prev,
-                      startDate: rangeData.startDate,
-                      endDate: rangeData.endDate,
-                    }));
-                    setCalendarValidation({
-                      hasConflict: rangeData.hasConflict,
-                      errorMessage: rangeData.errorMessage,
-                    });
-                  }}
-                />
               </div>
 
               {/* 5. Ghi chú / Dặn dò */}
@@ -1458,7 +1506,9 @@ export function PickupAuthorizationsModal({
                 </label>
                 <textarea
                   rows={2}
-                  placeholder={isVi ? 'Ví dụ: Đón bé về nhà bà ngoại, dặn cô cho bé uống thuốc...' : 'Notes...'}
+                  placeholder={
+                    isVi ? 'Ví dụ: Đón bé về nhà bà ngoại, dặn cô cho bé uống thuốc...' : 'Notes...'
+                  }
                   value={createForm.note}
                   onChange={(e) => setCreateForm((prev) => ({ ...prev, note: e.target.value }))}
                   className="w-full p-2 text-[12.5px] bg-background border border-border text-foreground rounded-none focus:outline-none focus:ring-1 focus:ring-primary resize-none"
@@ -1525,14 +1575,112 @@ export function PickupAuthorizationsModal({
                       className="h-7 px-2.5 text-[11.5px] font-medium border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1 cursor-pointer transition-colors shrink-0"
                     >
                       <HugeiconsIcon icon={Upload01Icon} size={12} />
-                      <span>{isUploadingPhoto ? (isVi ? 'Đang tải...' : 'Uploading...') : (isVi ? 'Tải ảnh' : 'Upload')}</span>
+                      <span>
+                        {isUploadingPhoto
+                          ? isVi
+                            ? 'Đang tải...'
+                            : 'Uploading...'
+                          : isVi
+                            ? 'Tải ảnh'
+                            : 'Upload'}
+                      </span>
                     </button>
                   </div>
                 )}
               </div>
+                </div>
 
-              {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+                {/* Cột phải: Thời gian hiệu lực & Lịch */}
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <label className="text-[12px] font-medium text-foreground whitespace-nowrap">
+                      {isVi ? 'Thời gian hiệu lực' : 'Validity period'}{' '}
+                      <span className="text-rose-500">*</span>
+                    </label>
+
+                    {/* Segmented control chọn nhanh: Hôm nay, Học kỳ 1, Học kỳ 2, Cả năm */}
+                    <div className="inline-flex items-center border border-border bg-muted/30 p-0.5 rounded-none">
+                      {(() => {
+                        const todayDmy = toDmyString(new Date().toISOString().split('T')[0]);
+                        const isTodayActive =
+                          createForm.startDate === todayDmy && createForm.endDate === todayDmy;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCreateForm((prev) => ({
+                                ...prev,
+                                startDate: todayDmy,
+                                endDate: todayDmy,
+                              }));
+                            }}
+                            className={cn(
+                              'h-6 px-2 text-[11px] font-medium rounded-none transition-colors cursor-pointer select-none whitespace-nowrap',
+                              isTodayActive
+                                ? 'bg-[#1447e6] text-white font-semibold'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-background/60',
+                            )}
+                          >
+                            {isVi ? 'Hôm nay' : 'Today'}
+                          </button>
+                        );
+                      })()}
+                      {[datePresets.hk1, datePresets.hk2, datePresets.fullYear].map((preset) => {
+                        const isActive = activeDatePreset === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => {
+                              const todayIso = new Date().toISOString().split('T')[0];
+                              const presetStartIso = toIsoDateString(preset.start);
+                              const effectiveStart =
+                                presetStartIso < todayIso ? toDmyString(todayIso) : preset.start;
+                              setCreateForm((prev) => ({
+                                ...prev,
+                                startDate: effectiveStart,
+                                endDate: preset.end,
+                              }));
+                            }}
+                            className={cn(
+                              'h-6 px-2 text-[11px] font-medium rounded-none transition-colors cursor-pointer select-none whitespace-nowrap',
+                              isActive
+                                ? 'bg-[#1447e6] text-white font-semibold'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-background/60',
+                            )}
+                            title={`${preset.label}: ${preset.displayRange}`}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <PickupCalendarPicker
+                    startDate={createForm.startDate}
+                    endDate={createForm.endDate}
+                    quotaInfo={quotaInfo}
+                    studentName={selectedStudent?.name || (isVi ? 'bé' : 'student')}
+                    isVi={isVi}
+                    showTodayButton={false}
+                    onChangeRange={(rangeData) => {
+                      setCreateForm((prev) => ({
+                        ...prev,
+                        startDate: rangeData.startDate,
+                        endDate: rangeData.endDate,
+                      }));
+                      setCalendarValidation({
+                        hasConflict: rangeData.hasConflict,
+                        errorMessage: rangeData.errorMessage,
+                      });
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Action Buttons (Sticky Footer) */}
+              <div className="px-5 py-3 border-t border-border bg-card flex items-center justify-end gap-2 shrink-0">
                 <Button
                   type="button"
                   variant="outline"
@@ -1543,10 +1691,18 @@ export function PickupAuthorizationsModal({
                 </Button>
                 <Button
                   type="submit"
-                  disabled={isSubmittingCreate || isUploadingPhoto || calendarValidation.hasConflict}
+                  disabled={
+                    isSubmittingCreate || isUploadingPhoto || calendarValidation.hasConflict
+                  }
                   className="h-8 px-4 text-[12.5px] font-medium bg-[#1447e6] hover:bg-[#123ec4] text-white rounded-none cursor-pointer shadow-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isSubmittingCreate ? (isVi ? 'Đang tạo...' : 'Creating...') : (isVi ? 'Tạo ủy quyền' : 'Create')}
+                  {isSubmittingCreate
+                    ? isVi
+                      ? 'Đang tạo...'
+                      : 'Creating...'
+                    : isVi
+                      ? 'Tạo ủy quyền'
+                      : 'Create'}
                 </Button>
               </div>
             </form>

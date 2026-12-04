@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useEnterToSave } from '@/shared/hooks/useEnterToSave';
 import { Input } from '@/components/ui/input';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Search01Icon, Cancel01Icon, MoreHorizontalIcon } from '@hugeicons/core-free-icons';
+import { UserCheck, House, CalendarX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -14,6 +16,30 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/shared/lib/utils';
 import { attendanceApi } from '../attendance.api';
+
+function normalizeAttendanceStudent(s) {
+  let st =
+    s.rawStatus && s.rawStatus !== 'ABSENT' ? s.rawStatus : s.status || s.rawStatus || 'PRESENT';
+  if (st === 'ABSENT' || st === 'ABSENT_EXCUSED' || st === 'EXCUSED_ABSENCE') {
+    st = 'EXCUSED_ABSENCE';
+  } else if (st === 'ABSENT_UNEXCUSED' || st === 'UNEXCUSED_ABSENCE') {
+    st = 'UNEXCUSED_ABSENCE';
+  } else {
+    st = 'PRESENT';
+  }
+  const isAbsent = st === 'EXCUSED_ABSENCE' || st === 'UNEXCUSED_ABSENCE';
+  const attNote =
+    s.attendanceNote !== undefined ? s.attendanceNote : s.note || s.notes || s.reason || '';
+  return {
+    ...s,
+    status: st,
+    rawStatus: st,
+    isAbsent,
+    note: attNote,
+    attendanceNote: attNote,
+    healthNote: s.healthNote !== undefined ? s.healthNote : '',
+  };
+}
 
 export function AttendanceCheckInPanel({
   classId,
@@ -52,6 +78,8 @@ export function AttendanceCheckInPanel({
   const [isSaving, setIsSaving] = useState(false);
   const [isCleaning, setIsCleaning] = useState(false);
   const [hasRecordedLocally, setHasRecordedLocally] = useState(false);
+  const saveBtnRef = useRef(null);
+  useEnterToSave(saveBtnRef, !readOnly);
 
   const isCurrentlyRecorded = isRecorded || hasRecordedLocally;
 
@@ -61,7 +89,7 @@ export function AttendanceCheckInPanel({
     return students.filter(
       (s) =>
         (s.name && s.name.toLowerCase().includes(q)) ||
-        (s.code && s.code.toLowerCase().includes(q))
+        (s.code && s.code.toLowerCase().includes(q)),
     );
   }, [students, searchQuery]);
 
@@ -93,29 +121,17 @@ export function AttendanceCheckInPanel({
       try {
         const res = await attendanceApi.getTimetableOverview(classId, { date: effectiveDate });
         if (!isCancelled && res?.students && res.students.length > 0) {
-          const mapped = res.students.map((s) => {
-            let st = s.status || s.rawStatus || 'PRESENT';
-            if (st === 'ABSENT' || st === 'ABSENT_EXCUSED' || st === 'EXCUSED_ABSENCE') {
-              st = 'EXCUSED_ABSENCE';
-            } else if (st === 'ABSENT_UNEXCUSED' || st === 'UNEXCUSED_ABSENCE') {
-              st = 'UNEXCUSED_ABSENCE';
-            } else {
-              st = 'PRESENT';
-            }
-            const isAbsent = st === 'EXCUSED_ABSENCE' || st === 'UNEXCUSED_ABSENCE';
-            const attNote = s.attendanceNote !== undefined ? s.attendanceNote : (s.note || s.notes || s.reason || '');
-            return {
-              ...s,
-              status: st,
-              rawStatus: st,
-              isAbsent,
-              note: attNote,
-              attendanceNote: attNote,
-              healthNote: s.healthNote !== undefined ? s.healthNote : '',
-            };
-          });
+          const mapped = res.students.map(normalizeAttendanceStudent);
           setStudents(mapped);
-          setInitialSnapshot(JSON.stringify(mapped.map((s) => ({ id: s.id, status: s.status, note: s.attendanceNote || s.note || '' }))));
+          setInitialSnapshot(
+            JSON.stringify(
+              mapped.map((s) => ({
+                id: s.id,
+                status: s.status,
+                note: s.attendanceNote || s.note || '',
+              })),
+            ),
+          );
           if (res.isRecorded !== undefined) {
             setHasRecordedLocally(Boolean(res.isRecorded));
           }
@@ -135,29 +151,17 @@ export function AttendanceCheckInPanel({
 
   useEffect(() => {
     if (initialStudents && initialStudents.length > 0) {
-      const mapped = initialStudents.map((s) => {
-        let st = s.status || s.rawStatus || 'PRESENT';
-        if (st === 'ABSENT' || st === 'ABSENT_EXCUSED' || st === 'EXCUSED_ABSENCE') {
-          st = 'EXCUSED_ABSENCE';
-        } else if (st === 'ABSENT_UNEXCUSED' || st === 'UNEXCUSED_ABSENCE') {
-          st = 'UNEXCUSED_ABSENCE';
-        } else {
-          st = 'PRESENT';
-        }
-        const isAbsent = st === 'EXCUSED_ABSENCE' || st === 'UNEXCUSED_ABSENCE';
-        const attNote = s.attendanceNote !== undefined ? s.attendanceNote : (s.note || s.notes || s.reason || '');
-        return {
-          ...s,
-          status: st,
-          rawStatus: st,
-          isAbsent,
-          note: attNote,
-          attendanceNote: attNote,
-          healthNote: s.healthNote !== undefined ? s.healthNote : '',
-        };
-      });
+      const mapped = initialStudents.map(normalizeAttendanceStudent);
       setStudents(mapped);
-      setInitialSnapshot(JSON.stringify(mapped.map((s) => ({ id: s.id, status: s.status, note: s.attendanceNote || s.note || '' }))));
+      setInitialSnapshot(
+        JSON.stringify(
+          mapped.map((s) => ({
+            id: s.id,
+            status: s.status,
+            note: s.attendanceNote || s.note || '',
+          })),
+        ),
+      );
     }
   }, [initialStudents]);
 
@@ -169,7 +173,9 @@ export function AttendanceCheckInPanel({
   // Kiểm tra xem giáo viên có thay đổi dữ liệu điểm danh so với ban đầu hay không
   const isDirty = useMemo(() => {
     if (!initialSnapshot || students.length === 0) return false;
-    const current = JSON.stringify(students.map((s) => ({ id: s.id, status: s.status, note: s.note || '' })));
+    const current = JSON.stringify(
+      students.map((s) => ({ id: s.id, status: s.status, note: s.note || '' })),
+    );
     return current !== initialSnapshot;
   }, [students, initialSnapshot]);
 
@@ -182,8 +188,13 @@ export function AttendanceCheckInPanel({
   const handleToggleStatus = (id, newStatus) => {
     if (effectiveReadOnly) return;
     setStudents((prev) => {
-      const isAbsent = newStatus === 'EXCUSED_ABSENCE' || newStatus === 'UNEXCUSED_ABSENCE' || newStatus === 'ABSENT';
-      const updated = prev.map((s) => (s.id === id ? { ...s, status: newStatus, rawStatus: newStatus, isAbsent } : s));
+      const isAbsent =
+        newStatus === 'EXCUSED_ABSENCE' ||
+        newStatus === 'UNEXCUSED_ABSENCE' ||
+        newStatus === 'ABSENT';
+      const updated = prev.map((s) =>
+        s.id === id ? { ...s, status: newStatus, rawStatus: newStatus, isAbsent } : s,
+      );
       if (onStudentsChange) onStudentsChange(updated);
       return updated;
     });
@@ -192,7 +203,9 @@ export function AttendanceCheckInPanel({
   const handleNoteChange = (id, newNote) => {
     if (effectiveReadOnly) return;
     setStudents((prev) => {
-      const updated = prev.map((s) => (s.id === id ? { ...s, note: newNote, attendanceNote: newNote } : s));
+      const updated = prev.map((s) =>
+        s.id === id ? { ...s, note: newNote, attendanceNote: newNote } : s,
+      );
       if (onStudentsChange) onStudentsChange(updated);
       return updated;
     });
@@ -226,7 +239,11 @@ export function AttendanceCheckInPanel({
         rawStatus: s.status,
       }));
       setStudents(updatedStudents);
-      setInitialSnapshot(JSON.stringify(updatedStudents.map((s) => ({ id: s.id, status: s.status, note: s.note || '' }))));
+      setInitialSnapshot(
+        JSON.stringify(
+          updatedStudents.map((s) => ({ id: s.id, status: s.status, note: s.note || '' })),
+        ),
+      );
       if (onSaveSuccess) onSaveSuccess(updatedStudents);
     } catch {
       toast.error(t('attendance.saveError', 'Không thể lưu điểm danh. Vui lòng thử lại.'));
@@ -238,7 +255,9 @@ export function AttendanceCheckInPanel({
   const handleClean = async () => {
     if (readOnly) return;
     if (!isCurrentlyRecorded) {
-      toast.warning(isVi ? 'Ngày này chưa có dữ liệu điểm danh để xóa.' : 'No attendance records to clean.');
+      toast.warning(
+        isVi ? 'Ngày này chưa có dữ liệu điểm danh để xóa.' : 'No attendance records to clean.',
+      );
       return;
     }
     const isConfirmed = await confirmDialog({
@@ -270,9 +289,13 @@ export function AttendanceCheckInPanel({
         note: '',
       }));
       setStudents(resetStudents);
-      setInitialSnapshot(JSON.stringify(resetStudents.map((s) => ({ id: s.id, status: s.status, note: '' }))));
+      setInitialSnapshot(
+        JSON.stringify(resetStudents.map((s) => ({ id: s.id, status: s.status, note: '' }))),
+      );
       setHasRecordedLocally(false);
-      toast.success(isVi ? 'Đã xóa tất cả điểm danh của ngày này' : 'Attendance cleaned successfully');
+      toast.success(
+        isVi ? 'Đã xóa tất cả điểm danh của ngày này' : 'Attendance cleaned successfully',
+      );
       if (onCleanSuccess) {
         onCleanSuccess(resetStudents);
       } else if (onSaveSuccess) {
@@ -286,7 +309,7 @@ export function AttendanceCheckInPanel({
     }
   };
 
-  const slotTitle = slot?.title || slot?.shortTitle || 'Nhận biết tập nói';
+  const slotTitle = slot?.title || slot?.shortTitle || (isVi ? 'Nhận biết tập nói' : 'Daily Activity');
   const slotTime = `${slot?.startTime || '08:30'} – ${slot?.endTime || '09:15'}`;
 
   return (
@@ -295,7 +318,7 @@ export function AttendanceCheckInPanel({
         hideHeader
           ? 'flex-1 flex flex-col justify-between min-h-0'
           : 'w-[520px] sm:w-[560px] border-l border-border bg-card flex flex-col justify-between shrink-0 select-none z-10',
-        className
+        className,
       )}
       data-node-id="4914:12004"
       data-name="AttendanceCheckInPanel"
@@ -340,7 +363,7 @@ export function AttendanceCheckInPanel({
                   <button
                     type="button"
                     className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-none transition-colors cursor-pointer shrink-0"
-                    title="Tùy chọn khác"
+                    title={t('common.moreOptions', 'Tùy chọn khác')}
                   >
                     <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
                   </button>
@@ -370,33 +393,47 @@ export function AttendanceCheckInPanel({
         </div>
       )}
 
-
       {/* 2. Students List Table */}
       <div className="flex-1 overflow-y-auto px-6 py-4">
-        {/* Chú thích viết tắt & Tìm kiếm mini ở phía trên */}
+        {/* Chú thích icon & Tìm kiếm mini ở phía trên */}
         <div className="flex items-center justify-between gap-3 text-[12px] text-muted-foreground select-none pb-2.5 mb-2.5 border-b border-border/60">
-          <div className="flex items-center gap-2 flex-wrap min-w-0">
-            <span className="font-medium text-foreground">{isVi ? 'Chú thích:' : 'Note:'}</span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-flex items-center justify-center h-5 px-1.5 font-bold text-[11px] bg-blue-100 dark:bg-blue-950/60 text-[#1447e6] border border-blue-200 dark:border-blue-800/50">
-                {labelPresent}
-              </span>
-              <span className="text-foreground/80">{titlePresent}</span>
-            </span>
-            <span className="text-border">·</span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-flex items-center justify-center h-5 px-1.5 font-bold text-[11px] bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
-                {labelExcused}
-              </span>
-              <span className="text-foreground/80">{titleExcused}</span>
-            </span>
-            <span className="text-border">·</span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-flex items-center justify-center h-5 px-1.5 font-bold text-[11px] bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50">
-                {labelUnexcused}
-              </span>
-              <span className="text-foreground/80">{titleUnexcused}</span>
-            </span>
+          <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+            <span className="font-medium text-foreground">{isVi ? 'Chú thích:' : 'Legend:'}</span>
+            {[
+              {
+                key: 'PRESENT',
+                title: titlePresent,
+                Icon: UserCheck,
+                badgeClass: 'bg-blue-100/90 text-[#1447e6] border-blue-400/60',
+              },
+              {
+                key: 'EXCUSED_ABSENCE',
+                title: titleExcused,
+                Icon: House,
+                badgeClass: 'bg-amber-100/90 text-amber-700 border-amber-400/60',
+              },
+              {
+                key: 'UNEXCUSED_ABSENCE',
+                title: titleUnexcused,
+                Icon: CalendarX,
+                badgeClass: 'bg-rose-100/90 text-rose-700 border-rose-400/60',
+              },
+            ].map(({ key, title, Icon, badgeClass }, idx) => (
+              <React.Fragment key={key}>
+                {idx > 0 && <span className="text-border">·</span>}
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className={cn(
+                      'inline-flex items-center justify-center w-6 h-6 rounded-none border',
+                      badgeClass,
+                    )}
+                  >
+                    <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <span className="text-foreground/80">{title}</span>
+                </span>
+              </React.Fragment>
+            ))}
           </div>
 
           {/* Ô tìm kiếm học sinh mini chuẩn Sorak */}
@@ -429,9 +466,15 @@ export function AttendanceCheckInPanel({
         <table className="w-full text-[12.5px] border-collapse">
           <thead>
             <tr className="border-b border-border/60 text-muted-foreground text-[11.5px] whitespace-nowrap">
-              <th className="text-left font-medium pb-2 whitespace-nowrap w-[170px] min-w-[160px]">{t('attendance.studentCol', 'Học sinh')}</th>
-              <th className="w-[140px] min-w-[140px] text-center font-medium pb-2 whitespace-nowrap">{t('attendance.statusCol', 'Trạng thái')}</th>
-              <th className="text-left font-medium pb-2 pl-3 whitespace-nowrap min-w-[140px]">{t('attendance.notes', 'Ghi chú')}</th>
+              <th className="text-left font-medium pb-2 whitespace-nowrap w-[180px] min-w-[180px]">
+                {t('attendance.studentCol', 'Học sinh')}
+              </th>
+              <th className="w-[120px] min-w-[120px] text-center font-medium pb-2 whitespace-nowrap">
+                {t('attendance.statusCol', 'Trạng thái')}
+              </th>
+              <th className="text-left font-medium pb-2 pl-3 whitespace-nowrap min-w-[140px]">
+                {t('attendance.notes', 'Ghi chú')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/40">
@@ -439,8 +482,12 @@ export function AttendanceCheckInPanel({
               <tr>
                 <td colSpan={3} className="py-8 text-center text-[12.5px] text-muted-foreground">
                   {searchQuery.trim()
-                    ? (isVi ? 'Không tìm thấy học sinh phù hợp' : 'No matching student found')
-                    : (isVi ? 'Lớp này chưa có học sinh nào' : 'No students enrolled in this class')}
+                    ? isVi
+                      ? 'Không tìm thấy học sinh phù hợp'
+                      : 'No matching student found'
+                    : isVi
+                      ? 'Lớp này chưa có học sinh nào'
+                      : 'No students enrolled in this class'}
                 </td>
               </tr>
             ) : (
@@ -463,71 +510,89 @@ export function AttendanceCheckInPanel({
                           <span className="font-medium text-foreground text-[12px] truncate max-w-[140px]">
                             {st.name}
                           </span>
-                          <span className="text-[10.5px] text-muted-foreground font-mono">
-                            {st.code}
-                          </span>
+                          <div className="flex items-center gap-1 text-[10.5px] text-muted-foreground truncate max-w-[165px]">
+                            <span className="font-mono shrink-0">{st.code}</span>
+                            {st.isFromOldClass && (
+                              <span
+                                className="truncate text-muted-foreground/80"
+                                title={
+                                  isVi
+                                    ? `Lớp cũ: ${st.sourceClassName || 'Lớp trước'}${st.checkInByName ? ` • ${st.checkInByName}` : ''}`
+                                    : `Previous class: ${st.sourceClassName || 'Previous class'}${st.checkInByName ? ` • ${st.checkInByName}` : ''}`
+                                }
+                              >
+                                · {st.sourceClassName || (isVi ? 'Lớp cũ' : 'Previous class')}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </td>
 
-                    {/* 3-segment Toggle: [ Có ] [ CP ] [ KP ] - Rộng rãi, không bị co ép */}
-                    <td className="w-[140px] min-w-[140px] text-center py-1.5 px-2 whitespace-nowrap">
+                    {/* Segmented Icon-only Attendance Status Controls (Sorak sharp editorial style) */}
+                    <td className="w-[120px] min-w-[120px] text-center align-middle py-1.5 px-2 whitespace-nowrap">
                       {st.isTransferred ? (
-                        <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium bg-muted text-muted-foreground border border-border">
-                          Đã chuyển lớp
+                        <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium bg-muted text-muted-foreground border border-border rounded-none">
+                          {isVi ? 'Đã chuyển lớp' : 'Transferred'}
                         </span>
                       ) : (
-                        <div className="inline-flex items-center border border-border bg-background rounded-none p-0.5 shadow-2xs shrink-0">
-                          {/* Có mặt / Present */}
-                          <button
-                            type="button"
-                            disabled={effectiveReadOnly || st.isTransferred}
-                            onClick={() => handleToggleStatus(st.id, 'PRESENT')}
-                            title={titlePresent}
-                            className={cn(
-                              'w-9 h-7 shrink-0 text-[11.5px] font-medium transition-colors rounded-none whitespace-nowrap flex items-center justify-center',
-                              effectiveReadOnly || st.isTransferred ? 'cursor-default' : 'cursor-pointer',
-                              isP
-                                ? 'bg-[#1447e6] text-white shadow-2xs font-semibold'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-                            )}
-                          >
-                            {labelPresent}
-                          </button>
-
-                          {/* Có phép / Excused */}
-                          <button
-                            type="button"
-                            disabled={effectiveReadOnly || st.isTransferred}
-                            onClick={() => handleToggleStatus(st.id, 'EXCUSED_ABSENCE')}
-                            title={titleExcused}
-                            className={cn(
-                              'w-9 h-7 shrink-0 text-[11.5px] font-medium transition-colors rounded-none border-x border-border/60 whitespace-nowrap flex items-center justify-center',
-                              effectiveReadOnly || st.isTransferred ? 'cursor-default' : 'cursor-pointer',
-                              isExcused
-                                ? 'bg-amber-500 text-white shadow-2xs font-semibold'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-                            )}
-                          >
-                            {labelExcused}
-                          </button>
-
-                          {/* Không phép / Unexcused */}
-                          <button
-                            type="button"
-                            disabled={effectiveReadOnly || st.isTransferred}
-                            onClick={() => handleToggleStatus(st.id, 'UNEXCUSED_ABSENCE')}
-                            title={titleUnexcused}
-                            className={cn(
-                              'w-9 h-7 shrink-0 text-[11.5px] font-medium transition-colors rounded-none whitespace-nowrap flex items-center justify-center',
-                              effectiveReadOnly || st.isTransferred ? 'cursor-default' : 'cursor-pointer',
-                              isUnexcused
-                                ? 'bg-rose-600 text-white shadow-2xs font-semibold'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-                            )}
-                          >
-                            {labelUnexcused}
-                          </button>
+                        <div className="inline-flex items-center border border-border bg-muted/30 p-0.5 rounded-none shrink-0">
+                          {[
+                            {
+                              key: 'PRESENT',
+                              active: isP,
+                              title: titlePresent,
+                              Icon: UserCheck,
+                              activeClass: 'bg-[#1447e6] border-[#1447e6] text-white shadow-2xs',
+                              hoverClass: 'hover:text-[#1447e6]',
+                            },
+                            {
+                              key: 'EXCUSED_ABSENCE',
+                              active: isExcused,
+                              title: titleExcused,
+                              Icon: House,
+                              activeClass: 'bg-amber-500 border-amber-500 text-white shadow-2xs',
+                              hoverClass: 'hover:text-amber-600',
+                            },
+                            {
+                              key: 'UNEXCUSED_ABSENCE',
+                              active: isUnexcused,
+                              title: titleUnexcused,
+                              Icon: CalendarX,
+                              activeClass: 'bg-rose-600 border-rose-600 text-white shadow-2xs',
+                              hoverClass: 'hover:text-rose-600',
+                            },
+                          ].map(({ key, active, title, Icon, activeClass, hoverClass }) => (
+                            <button
+                              key={key}
+                              type="button"
+                              disabled={effectiveReadOnly || st.isTransferred || st.readOnly}
+                              onClick={() => handleToggleStatus(st.id, key)}
+                              title={title}
+                              aria-label={title}
+                              aria-pressed={active}
+                              className={cn(
+                                'w-8 h-7 shrink-0 rounded-none border transition-colors inline-flex items-center justify-center',
+                                effectiveReadOnly || st.isTransferred || st.readOnly
+                                  ? 'cursor-default'
+                                  : 'cursor-pointer',
+                                active
+                                  ? activeClass
+                                  : cn(
+                                      'border-transparent text-muted-foreground/60 hover:bg-background/80',
+                                      !(effectiveReadOnly || st.isTransferred || st.readOnly) &&
+                                        hoverClass,
+                                    ),
+                              )}
+                            >
+                              <Icon
+                                size={15}
+                                strokeWidth={active ? 2 : 1.65}
+                                className="shrink-0"
+                                aria-hidden="true"
+                              />
+                            </button>
+                          ))}
                         </div>
                       )}
                     </td>
@@ -537,22 +602,36 @@ export function AttendanceCheckInPanel({
                       <input
                         type="text"
                         disabled={effectiveReadOnly || st.isTransferred}
-                        value={st.isTransferred ? 'Đã chuyển sang lớp khác (chỉ xem)' : (st.note || '')}
+                        value={
+                          st.isTransferred
+                            ? isVi
+                              ? 'Đã chuyển sang lớp khác (chỉ xem)'
+                              : 'Transferred to another class (read-only)'
+                            : st.note || ''
+                        }
                         onChange={(e) => handleNoteChange(st.id, e.target.value)}
                         placeholder={
-                          isExcused || isUnexcused
-                            ? (isVi ? 'Lý do vắng...' : 'Absence reason...')
-                            : (isVi ? 'Ghi chú điểm danh...' : 'Attendance note...')
+                          effectiveReadOnly || st.isTransferred
+                            ? ''
+                            : isExcused || isUnexcused
+                              ? isVi
+                                ? 'Lý do vắng...'
+                                : 'Absence reason...'
+                              : isVi
+                                ? 'Ghi chú điểm danh...'
+                                : 'Attendance note...'
                         }
                         className={cn(
-                          "w-full h-7 px-2.5 text-[11.5px] border border-border bg-background text-foreground rounded-none focus:outline-hidden focus:border-[#1447e6]",
-                          (effectiveReadOnly || st.isTransferred) && "opacity-70 cursor-default bg-muted/30 italic text-muted-foreground"
+                          'w-full h-7 px-2.5 text-[11.5px] border border-border bg-background text-foreground rounded-none focus:outline-hidden focus:border-[#1447e6]',
+                          (effectiveReadOnly || st.isTransferred) &&
+                            'opacity-70 cursor-default bg-muted/30 italic text-muted-foreground',
                         )}
                       />
                     </td>
                   </tr>
                 );
-              }))}
+              })
+            )}
           </tbody>
         </table>
       </div>
@@ -563,12 +642,20 @@ export function AttendanceCheckInPanel({
           {isCurrentlyRecorded ? (
             <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-emerald-600 dark:text-emerald-400 select-none">
               <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
-              <span>{isVi ? 'Đã điểm danh' : 'Recorded'}</span>
+              <span>
+                {isVi
+                  ? `Đã điểm danh (${presentCount}/${students.length})`
+                  : `Recorded (${presentCount}/${students.length})`}
+              </span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground select-none">
               <span className="size-1.5 rounded-full bg-muted-foreground/60 shrink-0" />
-              <span>{isVi ? 'Chưa điểm danh' : 'Not recorded'}</span>
+              <span>
+                {isVi
+                  ? `Chưa điểm danh (0/${students.length})`
+                  : `Not recorded (0/${students.length})`}
+              </span>
             </span>
           )}
         </div>
@@ -596,6 +683,7 @@ export function AttendanceCheckInPanel({
                 {t('common.cancel', 'Huỷ')}
               </Button>
               <Button
+                ref={saveBtnRef}
                 type="button"
                 onClick={handleSave}
                 disabled={!canSave}
@@ -603,15 +691,19 @@ export function AttendanceCheckInPanel({
                   'rounded-none h-9 text-[13px] px-5 font-medium transition-colors shadow-none',
                   canSave
                     ? 'bg-[#1447e6] hover:bg-[#123ec4] text-white cursor-pointer'
-                    : 'bg-muted/80 text-muted-foreground border border-border/80 cursor-not-allowed opacity-60'
+                    : 'bg-muted/80 text-muted-foreground border border-border/80 cursor-not-allowed opacity-60',
                 )}
                 title={
                   isCurrentlyRecorded && !isDirty
-                    ? (isVi ? 'Chưa có thay đổi nào để lưu' : 'No changes to save')
+                    ? isVi
+                      ? 'Chưa có thay đổi nào để lưu'
+                      : 'No changes to save'
                     : undefined
                 }
               >
-                {isSaving ? t('common.saving', 'Đang lưu...') : t('attendance.saveAttendance', 'Lưu điểm danh')}
+                {isSaving
+                  ? t('common.saving', 'Đang lưu...')
+                  : t('attendance.saveAttendance', 'Lưu điểm danh')}
               </Button>
             </>
           )}

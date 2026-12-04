@@ -1,10 +1,7 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  ArrowLeft02Icon,
-  ArrowRight02Icon,
-} from '@hugeicons/core-free-icons';
+import { ArrowLeft02Icon, ArrowRight02Icon } from '@hugeicons/core-free-icons';
 import { cn } from '@/shared/lib/utils';
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -92,28 +89,28 @@ export function AttendanceStatsSidebar({ stats = {}, selectedWeek = '05/10 - 11/
 
         <div className="space-y-2.5 text-[12.5px]">
           <div className="flex justify-between items-center">
-            <span className="text-muted-foreground">{t('attendance.mainTeachingHours', 'Tiết dạy chính')}</span>
-            <span className="font-semibold text-foreground">
-              {stats.mainTeachingHours || 18}
+            <span className="text-muted-foreground">
+              {t('attendance.mainTeachingHours', 'Tiết dạy chính')}
             </span>
+            <span className="font-semibold text-foreground">{stats.mainTeachingHours || 18}</span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-muted-foreground">{t('attendance.assistantHours', 'Tiết trợ giảng')}</span>
-            <span className="font-semibold text-foreground">
-              {stats.assistantHours || 4}
+            <span className="text-muted-foreground">
+              {t('attendance.assistantHours', 'Tiết trợ giảng')}
             </span>
+            <span className="font-semibold text-foreground">{stats.assistantHours || 4}</span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-muted-foreground">{t('attendance.avgStudentsCount', 'Sĩ số trung bình')}</span>
-            <span className="font-semibold text-foreground">
-              {stats.totalStudents || 24}
+            <span className="text-muted-foreground">
+              {t('attendance.avgStudentsCount', 'Sĩ số trung bình')}
             </span>
+            <span className="font-semibold text-foreground">{stats.totalStudents || 24}</span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-muted-foreground">{t('attendance.attendanceRate', 'Tỷ lệ chuyên cần')}</span>
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-              95.8%
+            <span className="text-muted-foreground">
+              {t('attendance.attendanceRate', 'Tỷ lệ chuyên cần')}
             </span>
+            <span className="font-semibold text-emerald-600 dark:text-emerald-400">95.8%</span>
           </div>
         </div>
       </div>
