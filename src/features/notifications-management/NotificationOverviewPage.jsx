@@ -30,7 +30,8 @@ import { cn } from '@/shared/lib/utils';
 export function NotificationOverviewPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
 
   const [detail, setDetail] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -60,11 +61,13 @@ export function NotificationOverviewPage() {
       const data = await notificationsManagementApi.getById(id);
       setDetail(data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Không tìm thấy thông báo');
+      setError(
+        err.response?.data?.message || (isVi ? 'Không tìm thấy thông báo' : 'Bulletin not found'),
+      );
     } finally {
       setIsLoading(false);
     }
-  }, [id]);
+  }, [id, isVi]);
 
   useEffect(() => {
     loadDetail();
@@ -93,7 +96,7 @@ export function NotificationOverviewPage() {
         return t('notifications.management.scopeParents', 'Tất cả Phụ huynh');
       case 'GRADE': {
         const gradeMap = {
-          NHA_TRE: t('classes.nursery', 'Nhà trẻ (18 - 36 tháng)'),
+          NHA_TRE: t('classes.nursery', 'Nhà trẻ (12 - 36 tháng)'),
           MAM: t('classes.kindergarten3', 'Khối Mầm (3 - 4 tuổi)'),
           CHOI: t('classes.kindergarten4', 'Khối Chồi (4 - 5 tuổi)'),
           LA: t('classes.kindergarten5', 'Khối Lá (5 - 6 tuổi)'),
@@ -102,7 +105,9 @@ export function NotificationOverviewPage() {
       }
       case 'CLASS':
         return classIds.length > 1
-          ? t('notifications.management.scopeClassesCount', '{{count}} lớp học', { count: classIds.length })
+          ? t('notifications.management.scopeClassesCount', '{{count}} lớp học', {
+              count: classIds.length,
+            })
           : t('notifications.management.scopeByClass', 'Theo lớp học');
       case 'INDIVIDUAL':
         return t('notifications.management.scopeIndividual', 'Cá nhân');
@@ -244,33 +249,50 @@ export function NotificationOverviewPage() {
               {t('notifications.management.publishInfoTitle', 'Thông tin phát hành')}
             </h2>
             <p className="text-[12px] text-muted-foreground font-normal">
-              {t('notifications.management.publishInfoSubtitle', 'Chi tiết cấu hình đối tượng và thống kê tiếp cận')}
+              {t(
+                'notifications.management.publishInfoSubtitle',
+                'Chi tiết cấu hình đối tượng và thống kê tiếp cận',
+              )}
             </p>
           </div>
 
           <div className="divide-y divide-border/60 text-[13px]">
             <div className="flex items-center justify-between p-4 h-[52px]">
-              <span className="text-muted-foreground">{t('notifications.management.targetAudience', 'Phạm vi đối tượng')}</span>
+              <span className="text-muted-foreground">
+                {t('notifications.management.targetAudience', 'Phạm vi đối tượng')}
+              </span>
               <span className="font-medium text-foreground">
                 {getScopeLabel(detail.targetScope, detail.targetGrade, detail.targetClassIds)}
               </span>
             </div>
             <div className="flex items-center justify-between p-4 h-[52px]">
-              <span className="text-muted-foreground">{t('notifications.management.dispatchTime', 'Thời gian phát hành')}</span>
+              <span className="text-muted-foreground">
+                {t('notifications.management.dispatchTime', 'Thời gian phát hành')}
+              </span>
               <span className="font-medium text-foreground">
                 {formatDateTime(detail.scheduledAt || detail.createdAt)}
               </span>
             </div>
             <div className="flex items-center justify-between p-4 h-[52px]">
-              <span className="text-muted-foreground">{t('notifications.management.totalRecipients', 'Tổng số người nhận')}</span>
+              <span className="text-muted-foreground">
+                {t('notifications.management.totalRecipients', 'Tổng số người nhận')}
+              </span>
               <span className="font-medium text-foreground">
-                {t('notifications.management.accountsUnit', '{{count}} tài khoản', { count: total })}
+                {t('notifications.management.accountsUnit', '{{count}} tài khoản', {
+                  count: total,
+                })}
               </span>
             </div>
             <div className="flex items-center justify-between p-4 h-[52px]">
-              <span className="text-muted-foreground">{t('notifications.management.readProgress', 'Tiến độ người đọc')}</span>
+              <span className="text-muted-foreground">
+                {t('notifications.management.readProgress', 'Tiến độ người đọc')}
+              </span>
               <span className="font-medium text-foreground">
-                {t('notifications.management.readProgressValue', '{{read}}/{{total}} đã xem ({{percentage}}%)', { read, total, percentage })}
+                {t(
+                  'notifications.management.readProgressValue',
+                  '{{read}}/{{total}} đã xem ({{percentage}}%)',
+                  { read, total, percentage },
+                )}
               </span>
             </div>
           </div>
@@ -283,7 +305,10 @@ export function NotificationOverviewPage() {
               {t('notifications.management.contentCardTitle', 'Nội dung bản tin')}
             </h2>
             <p className="text-[12px] text-muted-foreground font-normal">
-              {t('notifications.management.contentCardSubtitle', 'Văn bản bản tin phát đến ứng dụng giáo viên và phụ huynh')}
+              {t(
+                'notifications.management.contentCardSubtitle',
+                'Văn bản bản tin phát đến ứng dụng giáo viên và phụ huynh',
+              )}
             </p>
           </div>
 
@@ -295,7 +320,9 @@ export function NotificationOverviewPage() {
             {detail.attachments?.length > 0 && (
               <div className="space-y-2 pt-2 border-t border-border/70">
                 <span className="text-[12px] font-medium text-muted-foreground block">
-                  {t('notifications.management.attachedImages', 'Hình ảnh đính kèm ({{count}})', { count: detail.attachments.length })}
+                  {t('notifications.management.attachedImages', 'Hình ảnh đính kèm ({{count}})', {
+                    count: detail.attachments.length,
+                  })}
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {detail.attachments.map((url, i) => (
@@ -307,7 +334,7 @@ export function NotificationOverviewPage() {
                     >
                       <img
                         src={url}
-                        alt={`Ảnh đính kèm ${i + 1}`}
+                        alt={isVi ? `Ảnh đính kèm ${i + 1}` : `Attachment ${i + 1}`}
                         className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
                         onError={(e) => {
                           // Fallback display if not renderable as direct image
@@ -328,10 +355,17 @@ export function NotificationOverviewPage() {
         <div className="p-4 border-b border-border bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-[14px] font-semibold text-foreground">
-              {t('notifications.management.recipientsListTitle', 'Danh sách người nhận ({{count}})', { count: detail.recipients?.length || 0 })}
+              {t(
+                'notifications.management.recipientsListTitle',
+                'Danh sách người nhận ({{count}})',
+                { count: detail.recipients?.length || 0 },
+              )}
             </h2>
             <p className="text-[12px] text-muted-foreground font-normal">
-              {t('notifications.management.recipientsListSubtitle', 'Theo dõi chi tiết thời điểm xem bản tin của từng giáo viên và phụ huynh')}
+              {t(
+                'notifications.management.recipientsListSubtitle',
+                'Theo dõi chi tiết thời điểm xem bản tin của từng giáo viên và phụ huynh',
+              )}
             </p>
           </div>
 
@@ -347,7 +381,10 @@ export function NotificationOverviewPage() {
                 type="text"
                 value={recipientSearch}
                 onChange={(e) => setRecipientSearch(e.target.value)}
-                placeholder={t('notifications.management.searchRecipientPlaceholder', 'Tìm tên người nhận...')}
+                placeholder={t(
+                  'notifications.management.searchRecipientPlaceholder',
+                  'Tìm tên người nhận...',
+                )}
                 className="h-8 pl-8 pr-2.5 text-[13px] bg-background border-border rounded-none shadow-none focus-visible:ring-1 focus-visible:ring-ring"
               />
             </div>
@@ -360,7 +397,10 @@ export function NotificationOverviewPage() {
                     'size-8 bg-background border border-border text-foreground hover:bg-muted/50 rounded-none flex items-center justify-center transition-colors cursor-pointer select-none',
                     recipientStatusFilter !== 'ALL' && 'border-primary text-primary bg-primary/5',
                   )}
-                  title={t('notifications.management.filterRecipientStatusTooltip', 'Lọc trạng thái đọc tin')}
+                  title={t(
+                    'notifications.management.filterRecipientStatusTooltip',
+                    'Lọc trạng thái đọc tin',
+                  )}
                   data-name="Filter · Recipients"
                 >
                   <HugeiconsIcon icon={FilterHorizontalIcon} size={16} />
@@ -375,7 +415,10 @@ export function NotificationOverviewPage() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator className="my-1 border-t border-border" />
                 {[
-                  { key: 'ALL', label: t('notifications.management.allReadStatuses', 'Tất cả trạng thái') },
+                  {
+                    key: 'ALL',
+                    label: t('notifications.management.allReadStatuses', 'Tất cả trạng thái'),
+                  },
                   { key: 'READ', label: t('notifications.management.read', 'Đã xem') },
                   { key: 'UNREAD', label: t('notifications.management.unread', 'Chưa xem') },
                 ].map((st) => {
@@ -410,16 +453,25 @@ export function NotificationOverviewPage() {
           <table className="w-full text-left border-collapse min-w-[700px]">
             <thead>
               <tr className="h-10 border-b border-border bg-muted/30 text-[13px] font-medium text-foreground">
-                <th className="px-4 font-medium min-w-[240px]">{t('notifications.management.colRecipientName', 'Họ và tên người nhận')}</th>
-                <th className="px-4 font-medium min-w-[140px]">{t('notifications.management.colRole', 'Vai trò')}</th>
-                <th className="px-4 font-medium min-w-[160px] text-right">{t('notifications.management.colReadStatus', 'Trạng thái đọc tin')}</th>
+                <th className="px-4 font-medium min-w-[240px]">
+                  {t('notifications.management.colRecipientName', 'Họ và tên người nhận')}
+                </th>
+                <th className="px-4 font-medium min-w-[140px]">
+                  {t('notifications.management.colRole', 'Vai trò')}
+                </th>
+                <th className="px-4 font-medium min-w-[160px] text-right">
+                  {t('notifications.management.colReadStatus', 'Trạng thái đọc tin')}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60 text-[13px]">
               {filteredRecipients.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="py-10 text-center text-muted-foreground text-[13px]">
-                    {t('notifications.management.noRecipientsMatched', 'Không có người nhận nào phù hợp với bộ lọc')}
+                    {t(
+                      'notifications.management.noRecipientsMatched',
+                      'Không có người nhận nào phù hợp với bộ lọc',
+                    )}
                   </td>
                 </tr>
               ) : (
@@ -429,12 +481,16 @@ export function NotificationOverviewPage() {
                       {cleanRecipientName(r.name)}
                     </td>
                     <td className="px-4 text-foreground/80">
-                      {r.role === 'TEACHER_GV' || r.role === 'Giáo viên' ? t('notifications.management.teacherRole', 'Giáo viên') : t('notifications.management.parentRole', 'Phụ huynh')}
+                      {r.role === 'TEACHER_GV' || r.role === 'Giáo viên'
+                        ? t('notifications.management.teacherRole', 'Giáo viên')
+                        : t('notifications.management.parentRole', 'Phụ huynh')}
                     </td>
                     <td className="px-4 text-right">
                       {r.isRead ? (
                         <span className="text-foreground text-[13px] font-normal">
-                          {t('notifications.management.readAt', 'Đã đọc ({{time}})', { time: r.readAt ? `(${formatDateTime(r.readAt)})` : '' })}
+                          {t('notifications.management.readAt', 'Đã đọc ({{time}})', {
+                            time: r.readAt ? `(${formatDateTime(r.readAt)})` : '',
+                          })}
                         </span>
                       ) : (
                         <span className="text-muted-foreground text-[13px] font-normal">
@@ -481,7 +537,7 @@ export function NotificationOverviewPage() {
             <div className="w-full max-h-[75vh] flex items-center justify-center bg-background/50 overflow-hidden border border-border/50">
               <img
                 src={previewImageUrl}
-                alt="Hình ảnh đính kèm"
+                alt={isVi ? 'Hình ảnh đính kèm' : 'Attachment image'}
                 className="max-h-[75vh] max-w-full object-contain"
               />
             </div>
@@ -493,4 +549,3 @@ export function NotificationOverviewPage() {
 }
 
 export default NotificationOverviewPage;
-

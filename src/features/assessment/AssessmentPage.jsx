@@ -35,15 +35,9 @@ export function AssessmentPage({ defaultTab }) {
       data-name="Unified Assessment Hub Page"
     >
       {activeTab === 'monthly' ? (
-        <MonthlyAssessmentTab
-          targetClassId={targetClassId}
-          currentClass={currentClass}
-        />
+        <MonthlyAssessmentTab targetClassId={targetClassId} currentClass={currentClass} />
       ) : (
-        <SemesterAssessmentTab
-          targetClassId={targetClassId}
-          currentClass={currentClass}
-        />
+        <SemesterAssessmentTab targetClassId={targetClassId} currentClass={currentClass} />
       )}
     </div>
   );

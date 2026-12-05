@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useEnterToSave } from '@/shared/hooks/useEnterToSave';
 import { Input } from '@/components/ui/input';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Search01Icon, Cancel01Icon, MoreHorizontalIcon } from '@hugeicons/core-free-icons';
@@ -65,6 +66,8 @@ export function HealthMeasurementPanel({
   const [searchQuery, setSearchQuery] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isCleaning, setIsCleaning] = useState(false);
+  const saveBtnRef = useRef(null);
+  useEnterToSave(saveBtnRef, !readOnly);
 
   const filteredStudents = useMemo(() => {
     if (!searchQuery.trim()) return students;
@@ -72,7 +75,7 @@ export function HealthMeasurementPanel({
     return students.filter(
       (s) =>
         (s.name && s.name.toLowerCase().includes(q)) ||
-        (s.code && s.code.toLowerCase().includes(q))
+        (s.code && s.code.toLowerCase().includes(q)),
     );
   }, [students, searchQuery]);
 
@@ -92,11 +95,11 @@ export function HealthMeasurementPanel({
         return {
           ...s,
           isAbsent: absent,
-          height: absent ? '' : (s.height !== undefined && s.height !== null ? String(s.height) : ''),
-          weight: absent ? '' : (s.weight !== undefined && s.weight !== null ? String(s.weight) : ''),
-          bmi: absent ? '' : (s.bmi || calculateBmi(s.height, s.weight)),
-          healthNote: s.healthNote !== undefined ? s.healthNote : (s.health_note || s.note || ''),
-          note: s.healthNote !== undefined ? s.healthNote : (s.health_note || s.note || ''),
+          height: absent ? '' : s.height !== undefined && s.height !== null ? String(s.height) : '',
+          weight: absent ? '' : s.weight !== undefined && s.weight !== null ? String(s.weight) : '',
+          bmi: absent ? '' : s.bmi || calculateBmi(s.height, s.weight),
+          healthNote: s.healthNote !== undefined ? s.healthNote : s.health_note || s.note || '',
+          note: s.healthNote !== undefined ? s.healthNote : s.health_note || s.note || '',
         };
       });
       setStudents(mapped);
@@ -104,11 +107,11 @@ export function HealthMeasurementPanel({
         JSON.stringify(
           mapped.map((s) => ({
             id: s.id,
-            height: isStudentAbsent(s) ? '' : (s.height || ''),
-            weight: isStudentAbsent(s) ? '' : (s.weight || ''),
-            note: isStudentAbsent(s) ? '' : (s.healthNote || ''),
-          }))
-        )
+            height: isStudentAbsent(s) ? '' : s.height || '',
+            weight: isStudentAbsent(s) ? '' : s.weight || '',
+            note: isStudentAbsent(s) ? '' : s.healthNote || '',
+          })),
+        ),
       );
     }
   }, [initialStudents, classId, date]);
@@ -119,10 +122,10 @@ export function HealthMeasurementPanel({
     const current = JSON.stringify(
       students.map((s) => ({
         id: s.id,
-        height: isStudentAbsent(s) ? '' : (s.height || ''),
-        weight: isStudentAbsent(s) ? '' : (s.weight || ''),
-        note: isStudentAbsent(s) ? '' : (s.healthNote || ''),
-      }))
+        height: isStudentAbsent(s) ? '' : s.height || '',
+        weight: isStudentAbsent(s) ? '' : s.weight || '',
+        note: isStudentAbsent(s) ? '' : s.healthNote || '',
+      })),
     );
     return current !== initialSnapshot;
   }, [students, initialSnapshot]);
@@ -133,8 +136,14 @@ export function HealthMeasurementPanel({
       (s) =>
         !isStudentAbsent(s) &&
         !s.isTransferred &&
-        ((s.height !== '' && s.height !== null && s.height !== undefined && parseFloat(s.height) > 0) ||
-          (s.weight !== '' && s.weight !== null && s.weight !== undefined && parseFloat(s.weight) > 0))
+        ((s.height !== '' &&
+          s.height !== null &&
+          s.height !== undefined &&
+          parseFloat(s.height) > 0) ||
+          (s.weight !== '' &&
+            s.weight !== null &&
+            s.weight !== undefined &&
+            parseFloat(s.weight) > 0)),
     ).length;
   }, [students]);
 
@@ -151,7 +160,7 @@ export function HealthMeasurementPanel({
         if (field === 'height' || field === 'weight') {
           updated.bmi = calculateBmi(
             field === 'height' ? value : s.height,
-            field === 'weight' ? value : s.weight
+            field === 'weight' ? value : s.weight,
           );
         }
         return updated;
@@ -172,14 +181,22 @@ export function HealthMeasurementPanel({
       if (hStr) {
         const h = parseFloat(hStr);
         if (isNaN(h) || h <= 0 || h > 150) {
-          toast.error(`Chiều cao của bé ${s.name} phải lớn hơn 0 và không vượt quá 150 cm.`);
+          toast.error(
+            isVi
+              ? `Chiều cao của bé ${s.name} phải lớn hơn 0 và không vượt quá 150 cm.`
+              : `${s.name}'s height must be greater than 0 and up to 150 cm.`,
+          );
           return;
         }
       }
       if (wStr) {
         const w = parseFloat(wStr);
         if (isNaN(w) || w <= 0 || w > 50) {
-          toast.error(`Cân nặng của bé ${s.name} phải lớn hơn 0 và không vượt quá 50 kg.`);
+          toast.error(
+            isVi
+              ? `Cân nặng của bé ${s.name} phải lớn hơn 0 và không vượt quá 50 kg.`
+              : `${s.name}'s weight must be greater than 0 and up to 50 kg.`,
+          );
           return;
         }
       }
@@ -192,18 +209,28 @@ export function HealthMeasurementPanel({
         .filter((s) => !s.isTransferred)
         .map((s) => {
           const absent = isStudentAbsent(s);
-          const hasHeight = s.height !== '' && s.height !== null && s.height !== undefined && parseFloat(s.height) > 0;
-          const hasWeight = s.weight !== '' && s.weight !== null && s.weight !== undefined && parseFloat(s.weight) > 0;
+          const hasHeight =
+            s.height !== '' &&
+            s.height !== null &&
+            s.height !== undefined &&
+            parseFloat(s.height) > 0;
+          const hasWeight =
+            s.weight !== '' &&
+            s.weight !== null &&
+            s.weight !== undefined &&
+            parseFloat(s.weight) > 0;
           const isMeasured = !absent && hasHeight && hasWeight;
 
           return {
             studentId: s.id,
             height: isMeasured ? parseFloat(s.height) : null,
             weight: isMeasured ? parseFloat(s.weight) : null,
-            bmi: isMeasured ? (parseFloat(s.bmi) || calculateBmi(s.height, s.weight) || null) : null,
+            bmi: isMeasured ? parseFloat(s.bmi) || calculateBmi(s.height, s.weight) || null : null,
             note: absent
-              ? (s.note || s.healthNote || (isVi ? 'Vắng mặt' : 'Absent'))
-              : (s.healthNote !== undefined ? s.healthNote : (s.note || '')),
+              ? s.note || s.healthNote || (isVi ? 'Vắng mặt' : 'Absent')
+              : s.healthNote !== undefined
+                ? s.healthNote
+                : s.note || '',
             isAbsent: Boolean(absent),
             isMeasured: Boolean(isMeasured),
           };
@@ -220,11 +247,11 @@ export function HealthMeasurementPanel({
         JSON.stringify(
           students.map((s) => ({
             id: s.id,
-            height: isStudentAbsent(s) ? '' : (s.height || ''),
-            weight: isStudentAbsent(s) ? '' : (s.weight || ''),
-            note: isStudentAbsent(s) ? '' : (s.healthNote || ''),
-          }))
-        )
+            height: isStudentAbsent(s) ? '' : s.height || '',
+            weight: isStudentAbsent(s) ? '' : s.weight || '',
+            note: isStudentAbsent(s) ? '' : s.healthNote || '',
+          })),
+        ),
       );
       if (onSaveSuccess) {
         onSaveSuccess(
@@ -232,12 +259,14 @@ export function HealthMeasurementPanel({
             ...s,
             note: s.attendanceNote !== undefined ? s.attendanceNote : s.note,
             healthNote: s.healthNote,
-          }))
+          })),
         );
       }
     } catch (err) {
       console.error('Error saving health records:', err);
-      toast.error(err?.response?.data?.message || t('health.saveError', 'Không thể lưu số đo sức khoẻ.'));
+      toast.error(
+        err?.response?.data?.message || t('health.saveError', 'Không thể lưu số đo sức khoẻ.'),
+      );
     } finally {
       setIsSaving(false);
     }
@@ -246,7 +275,9 @@ export function HealthMeasurementPanel({
   const handleClean = async () => {
     if (readOnly) return;
     if (!isRecorded) {
-      toast.warning(isVi ? 'Ngày này chưa có dữ liệu sức khỏe để xóa.' : 'No health records to clean.');
+      toast.warning(
+        isVi ? 'Ngày này chưa có dữ liệu sức khỏe để xóa.' : 'No health records to clean.',
+      );
       return;
     }
     const isConfirmed = await confirmDialog({
@@ -281,10 +312,12 @@ export function HealthMeasurementPanel({
             height: '',
             weight: '',
             note: '',
-          }))
-        )
+          })),
+        ),
       );
-      toast.success(isVi ? 'Đã xóa tất cả dữ liệu sức khoẻ' : 'Health records cleaned successfully');
+      toast.success(
+        isVi ? 'Đã xóa tất cả dữ liệu sức khoẻ' : 'Health records cleaned successfully',
+      );
       if (onCleanSuccess) {
         onCleanSuccess(resetStudents);
       } else if (onSaveSuccess) {
@@ -298,7 +331,7 @@ export function HealthMeasurementPanel({
     }
   };
 
-  const slotTitle = slot?.title || slot?.shortTitle || 'Ngoài trời';
+  const slotTitle = slot?.title || slot?.shortTitle || (isVi ? 'Ngoài trời' : 'Outdoor Activity');
   const slotTime = `${slot?.startTime || '09:30'} – ${slot?.endTime || '10:15'}`;
 
   return (
@@ -307,7 +340,7 @@ export function HealthMeasurementPanel({
         hideHeader
           ? 'flex-1 flex flex-col justify-between min-h-0'
           : 'w-[480px] border-l border-border bg-card flex flex-col justify-between shrink-0 select-none z-10',
-        className
+        className,
       )}
       data-node-id="4937:12545"
       data-name="HealthMeasurementPanel"
@@ -321,7 +354,7 @@ export function HealthMeasurementPanel({
                 {t('health.measurementPanelTitle', 'Đo sức khoẻ học sinh')}
               </h2>
               <p className="text-[12.5px] text-muted-foreground mt-0.5">
-                {slotTitle} · {slotTime} · Nhà trẻ 1
+                {slotTitle} · {slotTime}
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -331,7 +364,7 @@ export function HealthMeasurementPanel({
                     <button
                       type="button"
                       className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-none transition-colors cursor-pointer shrink-0"
-                      title="Tùy chọn khác"
+                      title={t('common.moreOptions', 'Tùy chọn khác')}
                     >
                       <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
                     </button>
@@ -406,11 +439,19 @@ export function HealthMeasurementPanel({
         <table className="w-full text-[12.5px] border-collapse min-w-[500px]">
           <thead>
             <tr className="border-b border-border/60 text-muted-foreground text-[11.5px] whitespace-nowrap">
-              <th className="text-left font-medium pb-2 whitespace-nowrap min-w-[140px]">{t('attendance.studentCol', 'Học sinh')}</th>
-              <th className="w-[115px] text-center font-medium pb-2 whitespace-nowrap px-1">{t('health.height', 'Chiều cao (cm)')}</th>
-              <th className="w-[115px] text-center font-medium pb-2 whitespace-nowrap px-1">{t('health.weight', 'Cân nặng (kg)')}</th>
+              <th className="text-left font-medium pb-2 whitespace-nowrap w-[180px] min-w-[180px]">
+                {t('attendance.studentCol', 'Học sinh')}
+              </th>
+              <th className="w-[115px] text-center font-medium pb-2 whitespace-nowrap px-1">
+                {t('health.height', 'Chiều cao (cm)')}
+              </th>
+              <th className="w-[115px] text-center font-medium pb-2 whitespace-nowrap px-1">
+                {t('health.weight', 'Cân nặng (kg)')}
+              </th>
               <th className="w-[70px] text-center font-medium pb-2 whitespace-nowrap px-1">BMI</th>
-              <th className="min-w-[120px] text-left font-medium pb-2 pl-2 whitespace-nowrap">{t('health.notes', 'Ghi chú y tế')}</th>
+              <th className="min-w-[120px] text-left font-medium pb-2 pl-2 whitespace-nowrap">
+                {t('health.notes', 'Ghi chú y tế')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/40">
@@ -439,9 +480,22 @@ export function HealthMeasurementPanel({
                           <span className="font-medium text-foreground text-[12px] truncate max-w-[150px]">
                             {st.name}
                           </span>
-                          <span className="text-[10.5px] text-muted-foreground font-mono">
-                            {st.code}
-                          </span>
+                          <div className="flex items-center gap-1 text-[10.5px] text-muted-foreground truncate max-w-[165px]">
+                            <span className="font-mono shrink-0">{st.code}</span>
+                            {st.isFromOldClass &&
+                              (st.recordedInClassName || st.sourceClassName) && (
+                                <span
+                                  className="truncate text-muted-foreground/80"
+                                  title={
+                                    isVi
+                                      ? `Khám tại: ${st.recordedInClassName || st.sourceClassName}${st.recordedByName ? ` • ${st.recordedByName}` : ''}`
+                                      : `Recorded in: ${st.recordedInClassName || st.sourceClassName}${st.recordedByName ? ` • ${st.recordedByName}` : ''}`
+                                  }
+                                >
+                                  · {st.recordedInClassName || st.sourceClassName}
+                                </span>
+                              )}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -453,12 +507,16 @@ export function HealthMeasurementPanel({
                         disabled={isFieldDisabled}
                         value={isAbsent ? '' : st.height}
                         onChange={(e) => handleFieldChange(st.id, 'height', e.target.value)}
-                        placeholder={isAbsent ? (isVi ? 'Vắng' : 'Absent') : st.isTransferred ? "—" : "cm"}
+                        placeholder={
+                          isAbsent ? (isVi ? 'Vắng' : 'Absent') : st.isTransferred ? '—' : 'cm'
+                        }
                         className={cn(
-                          "w-16 h-7 px-1 text-center text-[12px] border border-border bg-background text-foreground rounded-none focus:outline-hidden focus:border-[#1447e6]",
-                          isFieldDisabled && "opacity-70 cursor-not-allowed bg-muted/40"
+                          'w-16 h-7 px-1 text-center text-[12px] border border-border bg-background text-foreground rounded-none focus:outline-hidden focus:border-[#1447e6]',
+                          isFieldDisabled && 'opacity-70 cursor-not-allowed bg-muted/40',
                         )}
-                        title={isAbsent ? (isVi ? 'Học sinh vắng mặt' : 'Student is absent') : undefined}
+                        title={
+                          isAbsent ? (isVi ? 'Học sinh vắng mặt' : 'Student is absent') : undefined
+                        }
                       />
                     </td>
 
@@ -470,18 +528,22 @@ export function HealthMeasurementPanel({
                         disabled={isFieldDisabled}
                         value={isAbsent ? '' : st.weight}
                         onChange={(e) => handleFieldChange(st.id, 'weight', e.target.value)}
-                        placeholder={isAbsent ? (isVi ? 'Vắng' : 'Absent') : st.isTransferred ? "—" : "kg"}
+                        placeholder={
+                          isAbsent ? (isVi ? 'Vắng' : 'Absent') : st.isTransferred ? '—' : 'kg'
+                        }
                         className={cn(
-                          "w-16 h-7 px-1 text-center text-[12px] border border-border bg-background text-foreground rounded-none focus:outline-hidden focus:border-[#1447e6]",
-                          isFieldDisabled && "opacity-70 cursor-not-allowed bg-muted/40"
+                          'w-16 h-7 px-1 text-center text-[12px] border border-border bg-background text-foreground rounded-none focus:outline-hidden focus:border-[#1447e6]',
+                          isFieldDisabled && 'opacity-70 cursor-not-allowed bg-muted/40',
                         )}
-                        title={isAbsent ? (isVi ? 'Học sinh vắng mặt' : 'Student is absent') : undefined}
+                        title={
+                          isAbsent ? (isVi ? 'Học sinh vắng mặt' : 'Student is absent') : undefined
+                        }
                       />
                     </td>
 
                     {/* Auto Calculated BMI */}
                     <td className="w-[70px] text-center py-1 px-1 font-mono text-[12px] text-muted-foreground whitespace-nowrap">
-                      {isAbsent ? '—' : st.isTransferred ? '—' : (st.bmi || '—')}
+                      {isAbsent ? '—' : st.isTransferred ? '—' : st.bmi || '—'}
                     </td>
 
                     {/* Ghi chú */}
@@ -491,18 +553,29 @@ export function HealthMeasurementPanel({
                         disabled={isFieldDisabled}
                         value={
                           isAbsent
-                            ? (st.note || (isVi ? 'Vắng mặt' : 'Absent'))
+                            ? st.note || (isVi ? 'Vắng mặt' : 'Absent')
                             : st.isTransferred
                               ? 'Đã chuyển lớp (chỉ xem)'
                               : st.note
                         }
                         onChange={(e) => handleFieldChange(st.id, 'note', e.target.value)}
-                        placeholder={isAbsent ? (isVi ? 'Vắng mặt' : 'Absent') : t('health.notes', 'Ghi chú y tế')}
+                        placeholder={
+                          isFieldDisabled
+                            ? ''
+                            : isAbsent
+                              ? isVi
+                                ? 'Vắng mặt'
+                                : 'Absent'
+                              : t('health.notes', 'Ghi chú y tế')
+                        }
                         className={cn(
-                          "w-full h-7 px-2 text-[11.5px] border border-border bg-background text-foreground rounded-none focus:outline-hidden focus:border-[#1447e6]",
-                          isFieldDisabled && "opacity-70 cursor-not-allowed bg-muted/40 italic text-muted-foreground"
+                          'w-full h-7 px-2 text-[11.5px] border border-border bg-background text-foreground rounded-none focus:outline-hidden focus:border-[#1447e6]',
+                          isFieldDisabled &&
+                            'opacity-70 cursor-not-allowed bg-muted/40 italic text-muted-foreground',
                         )}
-                        title={isAbsent ? (isVi ? 'Học sinh vắng mặt' : 'Student is absent') : undefined}
+                        title={
+                          isAbsent ? (isVi ? 'Học sinh vắng mặt' : 'Student is absent') : undefined
+                        }
                       />
                     </td>
                   </tr>
@@ -563,12 +636,19 @@ export function HealthMeasurementPanel({
                 {t('common.cancel', 'Huỷ')}
               </Button>
               <Button
+                ref={saveBtnRef}
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving || isCleaning}
                 className="rounded-none h-9 text-[13px] px-5 font-medium transition-colors shadow-none bg-[#1447e6] hover:bg-[#123ec4] text-white cursor-pointer disabled:opacity-50"
               >
-                {isSaving ? (isVi ? 'Đang lưu...' : 'Saving...') : (isVi ? 'Lưu chỉ số sức khỏe' : 'Save Health')}
+                {isSaving
+                  ? isVi
+                    ? 'Đang lưu...'
+                    : 'Saving...'
+                  : isVi
+                    ? 'Lưu chỉ số sức khỏe'
+                    : 'Save Health'}
               </Button>
             </>
           )}

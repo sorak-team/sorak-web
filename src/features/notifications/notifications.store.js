@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import i18n from '@/shared/lib/i18n';
 import { notificationsApi } from './notifications.api';
 
 export const useNotificationStore = create((set, get) => ({
@@ -12,9 +13,10 @@ export const useNotificationStore = create((set, get) => ({
     try {
       const data = await notificationsApi.getMyNotifications({ limit: 50 });
       const items = data?.items || [];
-      const unreadCount = typeof data?.unreadCount === 'number'
-        ? data.unreadCount
-        : items.filter((n) => !n.isRead).length;
+      const unreadCount =
+        typeof data?.unreadCount === 'number'
+          ? data.unreadCount
+          : items.filter((n) => !n.isRead).length;
 
       set({
         notifications: items,
@@ -23,9 +25,10 @@ export const useNotificationStore = create((set, get) => ({
       });
     } catch (err) {
       console.error('Failed to fetch notifications:', err);
+      const isVi = (i18n?.language || localStorage.getItem('sorak_lang') || 'vi').startsWith('vi');
       set({
         isLoading: false,
-        error: err.response?.data?.message || 'Không thể tải thông báo',
+        error: err.response?.data?.message || (isVi ? 'Không thể tải thông báo' : 'Unable to load notifications'),
       });
     }
   },
@@ -39,7 +42,7 @@ export const useNotificationStore = create((set, get) => ({
     if (!targetItem || targetItem.isRead) return;
 
     const updated = prevNotifications.map((n) =>
-      n.id === id ? { ...n, isRead: true, readAt: new Date().toISOString() } : n
+      n.id === id ? { ...n, isRead: true, readAt: new Date().toISOString() } : n,
     );
     const newUnreadCount = Math.max(0, get().unreadCount - 1);
 

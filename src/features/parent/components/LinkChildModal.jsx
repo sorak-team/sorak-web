@@ -36,7 +36,9 @@ export function LinkChildModal({ isOpen, onClose }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!identifier.trim() || !password.trim()) {
-      toast.error(t('parent.linkModal.fillRequired', 'Vui lòng nhập đầy đủ mã học sinh và mật khẩu.'));
+      toast.error(
+        t('parent.linkModal.fillRequired', 'Vui lòng nhập đầy đủ mã học sinh và mật khẩu.'),
+      );
       return;
     }
 
@@ -50,25 +52,44 @@ export function LinkChildModal({ isOpen, onClose }) {
       const payload = res?.data || res;
       if (payload?.user) {
         if (payload.user.role !== 'PARENT_PH') {
-          toast.error(t('parent.linkModal.notParentAccount', 'Tài khoản này không phải tài khoản phụ huynh học sinh.'));
+          toast.error(
+            t(
+              'parent.linkModal.notParentAccount',
+              'Tài khoản này không phải tài khoản phụ huynh học sinh.',
+            ),
+          );
           return;
         }
 
         addLinkedAccount(payload.user, payload.accessToken);
-        toast.success(`${t('parent.linkModal.linkSuccess', 'Đã liên kết hồ sơ của bé')} ${payload.user.student?.fullName || payload.user.name || identifier.trim()}!`, {
-          description: t('parent.linkModal.autoSwitched', 'Hệ thống đã tự động chuyển sang tài khoản mới liên kết.'),
-        });
+        toast.success(
+          `${t('parent.linkModal.linkSuccess', 'Đã liên kết hồ sơ của bé')} ${payload.user.student?.fullName || payload.user.name || identifier.trim()}!`,
+          {
+            description: t(
+              'parent.linkModal.autoSwitched',
+              'Hệ thống đã tự động chuyển sang tài khoản mới liên kết.',
+            ),
+          },
+        );
         setIdentifier('');
         setPassword('');
         setShowPassword(false);
         onClose();
         window.location.reload();
       } else {
-        toast.error(t('parent.linkModal.linkFailed', 'Liên kết không thành công. Vui lòng kiểm tra lại thông tin.'));
+        toast.error(
+          t(
+            'parent.linkModal.linkFailed',
+            'Liên kết không thành công. Vui lòng kiểm tra lại thông tin.',
+          ),
+        );
       }
     } catch (err) {
       toast.error(t('parent.linkModal.linkFailed', 'Liên kết tài khoản thất bại'), {
-        description: err.response?.data?.message || err.message || t('parent.linkModal.invalidCredentials', 'Mã học sinh hoặc mật khẩu không chính xác.'),
+        description:
+          err.response?.data?.message ||
+          err.message ||
+          t('parent.linkModal.invalidCredentials', 'Mã học sinh hoặc mật khẩu không chính xác.'),
       });
     } finally {
       setIsSubmitting(false);
@@ -92,7 +113,10 @@ export function LinkChildModal({ isOpen, onClose }) {
         <div className="rounded-none bg-muted/40 border border-border p-3 text-xs text-muted-foreground leading-relaxed flex items-start gap-2.5">
           <Info className="size-4 text-muted-foreground/80 shrink-0 mt-0.5" />
           <span>
-            {t('parent.linkModal.notice', 'Nhập mã học sinh và mật khẩu được nhà trường cấp cho bé thứ hai để liên kết quản lý chung.')}
+            {t(
+              'parent.linkModal.notice',
+              'Nhập mã học sinh và mật khẩu được nhà trường cấp cho bé thứ hai để liên kết quản lý chung.',
+            )}
           </span>
         </div>
 
@@ -100,7 +124,8 @@ export function LinkChildModal({ isOpen, onClose }) {
         <form onSubmit={handleSubmit} className="space-y-4 pt-1">
           <div className="space-y-1.5">
             <Label className="text-xs font-medium text-foreground">
-              {t('parent.linkModal.studentCodeLabel', 'Mã học sinh của bé')} <span className="text-destructive">*</span>
+              {t('parent.linkModal.studentCodeLabel', 'Mã học sinh của bé')}{' '}
+              <span className="text-destructive">*</span>
             </Label>
             <div className="relative">
               <User className="size-4 text-muted-foreground/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -119,7 +144,8 @@ export function LinkChildModal({ isOpen, onClose }) {
 
           <div className="space-y-1.5">
             <Label className="text-xs font-medium text-foreground">
-              {t('parent.linkModal.passwordLabel', 'Mật khẩu tài khoản')} <span className="text-destructive">*</span>
+              {t('parent.linkModal.passwordLabel', 'Mật khẩu tài khoản')}{' '}
+              <span className="text-destructive">*</span>
             </Label>
             <div className="relative">
               <KeyRound className="size-4 text-muted-foreground/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -137,7 +163,11 @@ export function LinkChildModal({ isOpen, onClose }) {
                 tabIndex={-1}
                 onClick={() => setShowPassword((prev) => !prev)}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-foreground transition-colors p-1 cursor-pointer"
-                aria-label={showPassword ? t('auth.hidePassword', 'Ẩn mật khẩu') : t('auth.showPassword', 'Hiện mật khẩu')}
+                aria-label={
+                  showPassword
+                    ? t('auth.hidePassword', 'Ẩn mật khẩu')
+                    : t('auth.showPassword', 'Hiện mật khẩu')
+                }
               >
                 {showPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
               </button>

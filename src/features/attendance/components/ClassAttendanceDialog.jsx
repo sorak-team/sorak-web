@@ -14,15 +14,15 @@ import { getStudentAvatarUrl } from '@/features/students/students.store';
 import { cn } from '@/shared/lib/utils';
 
 const SCHOOL_YEAR_MONTHS = [
-  { month: 9, year: 2026, label: 'Tháng 09/2026' },
-  { month: 10, year: 2026, label: 'Tháng 10/2026' },
-  { month: 11, year: 2026, label: 'Tháng 11/2026', isCurrent: true },
-  { month: 12, year: 2026, label: 'Tháng 12/2026' },
-  { month: 1, year: 2027, label: 'Tháng 01/2027' },
-  { month: 2, year: 2027, label: 'Tháng 02/2027' },
-  { month: 3, year: 2027, label: 'Tháng 03/2027' },
-  { month: 4, year: 2027, label: 'Tháng 04/2027' },
-  { month: 5, year: 2027, label: 'Tháng 05/2027' },
+  { month: 9, year: 2026 },
+  { month: 10, year: 2026 },
+  { month: 11, year: 2026, isCurrent: true },
+  { month: 12, year: 2026 },
+  { month: 1, year: 2027 },
+  { month: 2, year: 2027 },
+  { month: 3, year: 2027 },
+  { month: 4, year: 2027 },
+  { month: 5, year: 2027 },
 ];
 
 export function ClassAttendanceDialog({
@@ -31,7 +31,10 @@ export function ClassAttendanceDialog({
   classId,
   className: targetClassName = '',
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
+  const formatMonthOpt = (m, y) =>
+    `${isVi ? 'Tháng' : 'Month'} ${String(m).padStart(2, '0')}/${y}`;
   const [statsData, setStatsData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('students'); // 'students' | 'daily'
@@ -124,7 +127,10 @@ export function ClassAttendanceDialog({
               {t('attendance.dialogTitle', 'Thống kê chuyên cần & điểm danh')} — {classTitle}
             </DialogTitle>
             <DialogDescription className="text-[12px] text-muted-foreground font-normal whitespace-nowrap">
-              {t('attendance.dialogSubtitle', 'Báo cáo chuyên cần và tỷ lệ đi học của học sinh trong lớp')}
+              {t(
+                'attendance.dialogSubtitle',
+                'Báo cáo chuyên cần và tỷ lệ đi học của học sinh trong lớp',
+              )}
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -135,7 +141,7 @@ export function ClassAttendanceDialog({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="border border-border bg-card p-3.5 rounded-none flex flex-col justify-between">
               <span className="text-[11.5px] font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                {t('attendance.fullAttendanceRate', 'Đi học đủ buổi')}
+                {t('attendance.fullAttendanceRate', 'Tỷ lệ chuyên cần')}
               </span>
               <div className="flex items-baseline gap-1 mt-1.5">
                 <span className="text-[24px] font-bold font-mono text-foreground tracking-tight leading-none">
@@ -146,14 +152,14 @@ export function ClassAttendanceDialog({
 
             <div className="border border-border bg-card p-3.5 rounded-none flex flex-col justify-between">
               <span className="text-[11.5px] font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                {t('attendance.presentLabel', 'Lượt có mặt')}
+                {t('attendance.loggedDaysLabel', 'Ngày đã điểm danh')}
               </span>
               <div className="flex items-baseline gap-1.5 mt-1.5">
                 <span className="text-[24px] font-bold font-mono text-foreground tracking-tight leading-none">
-                  {stats.presentCount ?? 0}
+                  {stats.totalLoggedDays ?? 0}
                 </span>
-                <span className="text-[12px] text-muted-foreground font-mono whitespace-nowrap">
-                  /{stats.totalRecordedSlots ?? 0}
+                <span className="text-[12px] text-muted-foreground font-sans whitespace-nowrap">
+                  {isVi ? 'ngày' : 'days'}
                 </span>
               </div>
             </div>
@@ -166,7 +172,9 @@ export function ClassAttendanceDialog({
                 <span className="text-[24px] font-bold font-mono text-foreground tracking-tight leading-none">
                   {stats.excusedCount ?? 0}
                 </span>
-                <span className="text-[12px] text-muted-foreground font-sans whitespace-nowrap">lượt</span>
+                <span className="text-[12px] text-muted-foreground font-sans whitespace-nowrap">
+                  {isVi ? 'buổi' : 'sessions'}
+                </span>
               </div>
             </div>
 
@@ -178,7 +186,9 @@ export function ClassAttendanceDialog({
                 <span className="text-[24px] font-bold font-mono text-foreground tracking-tight leading-none">
                   {stats.unexcusedCount ?? 0}
                 </span>
-                <span className="text-[12px] text-muted-foreground font-sans whitespace-nowrap">lượt</span>
+                <span className="text-[12px] text-muted-foreground font-sans whitespace-nowrap">
+                  {isVi ? 'buổi' : 'sessions'}
+                </span>
               </div>
             </div>
           </div>
@@ -194,7 +204,7 @@ export function ClassAttendanceDialog({
                   'h-8 px-3 text-[12.5px] font-medium transition-colors cursor-pointer rounded-none whitespace-nowrap',
                   activeTab === 'students'
                     ? 'bg-background text-foreground shadow-xs border border-border/80'
-                    : 'text-muted-foreground hover:text-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {t('attendance.tabPerStudent', 'Danh sách học sinh')} ({studentsSummary.length})
@@ -206,7 +216,7 @@ export function ClassAttendanceDialog({
                   'h-8 px-3 text-[12.5px] font-medium transition-colors cursor-pointer rounded-none whitespace-nowrap',
                   activeTab === 'daily'
                     ? 'bg-background text-foreground shadow-xs border border-border/80'
-                    : 'text-muted-foreground hover:text-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {t('attendance.tabPerDay', 'Theo ngày học')} ({dailyTrend.length})
@@ -224,17 +234,27 @@ export function ClassAttendanceDialog({
                     'h-8 px-3 text-[12.5px] font-medium transition-colors cursor-pointer rounded-none flex items-center gap-1.5 whitespace-nowrap',
                     filterState.type === 'month'
                       ? 'bg-background text-foreground shadow-xs border border-border/80'
-                      : 'text-muted-foreground hover:text-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  <span>{filterState.type === 'month' ? filterState.label : 'Chọn tháng'}</span>
-                  <HugeiconsIcon icon={ArrowDown01Icon} size={12} className="text-muted-foreground" />
+                  <span>
+                    {filterState.type === 'month'
+                      ? formatMonthOpt(filterState.month, filterState.year)
+                      : isVi
+                        ? 'Chọn tháng'
+                        : 'Select month'}
+                  </span>
+                  <HugeiconsIcon
+                    icon={ArrowDown01Icon}
+                    size={12}
+                    className="text-muted-foreground"
+                  />
                 </button>
 
                 {isMonthPickerOpen && (
                   <div className="absolute right-0 top-full mt-1 z-30 w-[215px] bg-card border border-border shadow-xl py-1 rounded-none max-h-[280px] overflow-y-auto">
                     <div className="px-3 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground font-semibold border-b border-border/60 whitespace-nowrap">
-                      Chọn tháng
+                      {isVi ? 'Chọn tháng' : 'Select month'}
                     </div>
                     {SCHOOL_YEAR_MONTHS.map((m) => (
                       <button
@@ -245,21 +265,23 @@ export function ClassAttendanceDialog({
                             type: 'month',
                             month: m.month,
                             year: m.year,
-                            label: m.label,
+                            label: formatMonthOpt(m.month, m.year),
                           });
                           setIsMonthPickerOpen(false);
                         }}
                         className={cn(
                           'w-full px-3 py-1.5 text-[12.5px] text-left cursor-pointer transition-colors flex items-center justify-between whitespace-nowrap',
-                          filterState.type === 'month' && filterState.month === m.month && filterState.year === m.year
+                          filterState.type === 'month' &&
+                            filterState.month === m.month &&
+                            filterState.year === m.year
                             ? 'font-semibold bg-muted text-foreground'
-                            : 'text-foreground hover:bg-muted/60'
+                            : 'text-foreground hover:bg-muted/60',
                         )}
                       >
-                        <span className="whitespace-nowrap">{m.label}</span>
+                        <span className="whitespace-nowrap">{formatMonthOpt(m.month, m.year)}</span>
                         {m.isCurrent && (
                           <span className="text-[10.5px] text-muted-foreground font-normal ml-2 shrink-0 whitespace-nowrap">
-                            (Hiện tại)
+                            {isVi ? '(Hiện tại)' : '(Current)'}
                           </span>
                         )}
                       </button>
@@ -276,17 +298,17 @@ export function ClassAttendanceDialog({
                   setFilterState({
                     type: 'semester',
                     semester: 1,
-                    label: 'Học kỳ I',
+                    label: t('assessment.semester1', 'Học kỳ 1'),
                   });
                 }}
                 className={cn(
                   'h-8 px-3 text-[12.5px] font-medium transition-colors cursor-pointer rounded-none whitespace-nowrap',
                   filterState.type === 'semester' && filterState.semester === 1
                     ? 'bg-background text-foreground shadow-xs border border-border/80'
-                    : 'text-muted-foreground hover:text-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                Học kỳ I
+                {t('assessment.semester1', 'Học kỳ 1')}
               </button>
 
               {/* Học kỳ II */}
@@ -297,17 +319,17 @@ export function ClassAttendanceDialog({
                   setFilterState({
                     type: 'semester',
                     semester: 2,
-                    label: 'Học kỳ II',
+                    label: t('assessment.semester2', 'Học kỳ 2'),
                   });
                 }}
                 className={cn(
                   'h-8 px-3 text-[12.5px] font-medium transition-colors cursor-pointer rounded-none whitespace-nowrap',
                   filterState.type === 'semester' && filterState.semester === 2
                     ? 'bg-background text-foreground shadow-xs border border-border/80'
-                    : 'text-muted-foreground hover:text-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                Học kỳ II
+                {t('assessment.semester2', 'Học kỳ 2')}
               </button>
 
               {/* Cả năm học */}
@@ -317,17 +339,17 @@ export function ClassAttendanceDialog({
                   setIsMonthPickerOpen(false);
                   setFilterState({
                     type: 'year',
-                    label: 'Cả năm',
+                    label: isVi ? 'Cả năm' : 'Full Year',
                   });
                 }}
                 className={cn(
                   'h-8 px-3 text-[12.5px] font-medium transition-colors cursor-pointer rounded-none whitespace-nowrap',
                   filterState.type === 'year'
                     ? 'bg-background text-foreground shadow-xs border border-border/80'
-                    : 'text-muted-foreground hover:text-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                Cả năm
+                {isVi ? 'Cả năm' : 'Full Year'}
               </button>
             </div>
           </div>
@@ -367,7 +389,10 @@ export function ClassAttendanceDialog({
                 <tbody className="divide-y divide-border/60">
                   {loading ? (
                     <tr>
-                      <td colSpan={6} className="py-12 text-center text-muted-foreground text-[13px] border-b border-border/40 whitespace-nowrap">
+                      <td
+                        colSpan={6}
+                        className="py-12 text-center text-muted-foreground text-[13px] border-b border-border/40 whitespace-nowrap"
+                      >
                         {t('common.loading', 'Đang tải dữ liệu...')}
                       </td>
                     </tr>
@@ -382,11 +407,17 @@ export function ClassAttendanceDialog({
                           <div className="flex items-center gap-3">
                             <div className="size-8 shrink-0 rounded-none overflow-hidden border border-border/80 bg-muted/40">
                               <img
-                                src={getStudentAvatarUrl(student.avatarUrl, student.studentCode || student.fullName)}
+                                src={getStudentAvatarUrl(
+                                  student.avatarUrl,
+                                  student.studentCode || student.fullName,
+                                )}
                                 alt={student.fullName}
                                 className="size-full object-cover"
                                 onError={(e) => {
-                                  e.target.src = getStudentAvatarUrl(null, student.studentCode || student.fullName);
+                                  e.target.src = getStudentAvatarUrl(
+                                    null,
+                                    student.studentCode || student.fullName,
+                                  );
                                 }}
                               />
                             </div>
@@ -431,7 +462,10 @@ export function ClassAttendanceDialog({
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={6} className="py-12 text-center text-muted-foreground text-[13px] border-b border-border/40 whitespace-nowrap">
+                      <td
+                        colSpan={6}
+                        className="py-12 text-center text-muted-foreground text-[13px] border-b border-border/40 whitespace-nowrap"
+                      >
                         {t('common.noData', 'Không có dữ liệu chuyên cần')}
                       </td>
                     </tr>
@@ -476,7 +510,10 @@ export function ClassAttendanceDialog({
                 <tbody className="divide-y divide-border/60 font-mono">
                   {loading ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-muted-foreground text-[13px] font-sans border-b border-border/40 whitespace-nowrap">
+                      <td
+                        colSpan={7}
+                        className="py-12 text-center text-muted-foreground text-[13px] font-sans border-b border-border/40 whitespace-nowrap"
+                      >
                         {t('common.loading', 'Đang tải dữ liệu...')}
                       </td>
                     </tr>
@@ -511,7 +548,10 @@ export function ClassAttendanceDialog({
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-muted-foreground text-[13px] font-sans border-b border-border/40 whitespace-nowrap">
+                      <td
+                        colSpan={7}
+                        className="py-12 text-center text-muted-foreground text-[13px] font-sans border-b border-border/40 whitespace-nowrap"
+                      >
                         {t('common.noData', 'Không có dữ liệu theo ngày')}
                       </td>
                     </tr>

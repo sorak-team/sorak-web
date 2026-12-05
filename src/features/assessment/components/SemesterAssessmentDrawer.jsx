@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  Cancel01Icon,
-  CheckmarkCircle02Icon,
-} from '@hugeicons/core-free-icons';
+import { Cancel01Icon, CheckmarkCircle02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { useAuthStore, isBghRole } from '@/features/auth';
-import { resolveStudentHealthEvaluations, formatExamDateDescription, formatMeasurement } from '../assessment.utils';
+import {
+  resolveStudentHealthEvaluations,
+  formatExamDateDescription,
+  formatMeasurement,
+  translateHealthStatus,
+} from '../assessment.utils';
 
 export function SemesterAssessmentDrawer({
   student,
@@ -19,7 +21,8 @@ export function SemesterAssessmentDrawer({
   onClose,
   onSave,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const currentUser = useAuthStore((state) => state.user);
   const isBgh = isBghRole(currentUser?.role);
 
@@ -51,22 +54,12 @@ export function SemesterAssessmentDrawer({
     }
   };
 
-  const semesterLabel = semester === 'SEMESTER_2' ? t('assessment.semester2', 'Học kỳ 2') : t('assessment.semester1', 'Học kỳ 1');
+  const semesterLabel =
+    semester === 'SEMESTER_2'
+      ? t('assessment.semester2', 'Học kỳ 2')
+      : t('assessment.semester1', 'Học kỳ 1');
 
-  const getHealthStatusLabel = (status) => {
-    if (!status || status === 'Chưa đánh giá') return t('health.notEvaluated', 'Chưa đánh giá');
-    const clean = String(status)
-      .replace(/\s*\(Đạt chuẩn WHO\)/gi, '')
-      .replace(/\s*Đạt chuẩn WHO/gi, '')
-      .trim();
-    if (clean === 'Bình thường' || clean.toLowerCase() === 'bình thường') return t('health.statusNormal', 'Bình thường');
-    if (clean === 'Theo dõi nhẹ cân') return t('health.statusUnderweight', 'Theo dõi nhẹ cân');
-    if (clean === 'Theo dõi thừa cân/béo phì') return t('health.statusOverweight', 'Theo dõi thừa cân/béo phì');
-    if (clean === 'Theo dõi thấp còi') return t('health.statusStunted', 'Theo dõi thấp còi');
-    if (clean === 'Theo dõi suy dinh dưỡng') return t('health.statusMalnutrition', 'Theo dõi suy dinh dưỡng');
-    if (clean === 'Nguy cơ thừa cân') return t('health.statusOverweightRisk', 'Nguy cơ thừa cân');
-    return clean;
-  };
+  const getHealthStatusLabel = (status) => translateHealthStatus(status, t);
 
   const getHealthBadgeClass = (status) => {
     const raw = String(status || '').trim();
@@ -104,7 +97,7 @@ export function SemesterAssessmentDrawer({
   const hasEvaluatedGoals = Boolean(
     student.hasEvaluatedGoals ||
     student.totalGoals?.achieved !== undefined ||
-    (student.domains && Object.values(student.domains).some((v) => v !== null && v !== undefined))
+    (student.domains && Object.values(student.domains).some((v) => v !== null && v !== undefined)),
   );
 
   // 5 developmental domains data
@@ -114,40 +107,55 @@ export function SemesterAssessmentDrawer({
     {
       key: 'physical',
       title: t('domains.physicalTitle', '1. Phát triển Thể chất'),
-      desc: t('domains.physicalDesc', 'Vận động thô, vận động tinh, nề nếp ăn ngủ và vệ sinh tự phục vụ'),
-      value: student.domainBreakdown?.physical?.rate ?? (domains.physical ?? null),
+      desc: t(
+        'domains.physicalDesc',
+        'Vận động thô, vận động tinh, nề nếp ăn ngủ và vệ sinh tự phục vụ',
+      ),
+      value: student.domainBreakdown?.physical?.rate ?? domains.physical ?? null,
       achieved: student.domainBreakdown?.physical?.achieved ?? 0,
       total: student.domainBreakdown?.physical?.total ?? 25,
     },
     {
       key: 'cognitive',
       title: t('domains.cognitiveTitle', '2. Phát triển Nhận thức'),
-      desc: t('domains.cognitiveDesc', 'Khám phá khoa học, làm quen toán học và nhận biết thế giới xung quanh'),
-      value: student.domainBreakdown?.cognitive?.rate ?? (domains.cognitive ?? null),
+      desc: t(
+        'domains.cognitiveDesc',
+        'Khám phá khoa học, làm quen toán học và nhận biết thế giới xung quanh',
+      ),
+      value: student.domainBreakdown?.cognitive?.rate ?? domains.cognitive ?? null,
       achieved: student.domainBreakdown?.cognitive?.achieved ?? 0,
       total: student.domainBreakdown?.cognitive?.total ?? 20,
     },
     {
       key: 'language',
       title: t('domains.languageTitle', '3. Phát triển Ngôn ngữ'),
-      desc: t('domains.languageDesc', 'Nghe hiểu chỉ dẫn, phát âm rõ ràng, diễn đạt câu ngắn tự tin'),
-      value: student.domainBreakdown?.language?.rate ?? (domains.language ?? null),
+      desc: t(
+        'domains.languageDesc',
+        'Nghe hiểu chỉ dẫn, phát âm rõ ràng, diễn đạt câu ngắn tự tin',
+      ),
+      value: student.domainBreakdown?.language?.rate ?? domains.language ?? null,
       achieved: student.domainBreakdown?.language?.achieved ?? 0,
       total: student.domainBreakdown?.language?.total ?? 18,
     },
     {
       key: 'socioEmotional',
       title: t('domains.socialEmotionalTitle', '4. Tình cảm & Kỹ năng xã hội'),
-      desc: t('domains.socialEmotionalDesc', 'Lễ phép với cô giáo, hòa đồng cùng bạn, biết chia sẻ và hợp tác'),
-      value: student.domainBreakdown?.socioEmotional?.rate ?? (domains.socioEmotional ?? null),
+      desc: t(
+        'domains.socialEmotionalDesc',
+        'Lễ phép với cô giáo, hòa đồng cùng bạn, biết chia sẻ và hợp tác',
+      ),
+      value: student.domainBreakdown?.socioEmotional?.rate ?? domains.socioEmotional ?? null,
       achieved: student.domainBreakdown?.socioEmotional?.achieved ?? 0,
       total: student.domainBreakdown?.socioEmotional?.total ?? 20,
     },
     {
       key: 'aesthetic',
       title: t('domains.aestheticTitle', '5. Phát triển Thẩm mỹ'),
-      desc: t('domains.aestheticDesc', 'Cảm thụ cái đẹp, tích cực tham gia ca hát, vận động theo nhạc và tạo hình'),
-      value: student.domainBreakdown?.aesthetic?.rate ?? (domains.aesthetic ?? null),
+      desc: t(
+        'domains.aestheticDesc',
+        'Cảm thụ cái đẹp, tích cực tham gia ca hát, vận động theo nhạc và tạo hình',
+      ),
+      value: student.domainBreakdown?.aesthetic?.rate ?? domains.aesthetic ?? null,
       achieved: student.domainBreakdown?.aesthetic?.achieved ?? 0,
       total: student.domainBreakdown?.aesthetic?.total ?? 16,
     },
@@ -167,7 +175,7 @@ export function SemesterAssessmentDrawer({
       <div
         className={cn(
           'relative w-full max-w-[720px] h-full bg-card border-l border-border shadow-2xl flex flex-col',
-          'animate-in slide-in-from-right duration-250 ease-out z-10 text-foreground'
+          'animate-in slide-in-from-right duration-250 ease-out z-10 text-foreground',
         )}
         data-name="SemesterAssessmentDrawer · Large"
       >
@@ -176,10 +184,34 @@ export function SemesterAssessmentDrawer({
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-0.5">
               <h2 className="text-[17px] font-semibold text-foreground tracking-tight">
-                {semester === 'SEMESTER_2' ? t('assessment.semesterDrawerTitle2', 'Đánh giá học kỳ 2') : t('assessment.semesterDrawerTitle1', 'Đánh giá học kỳ 1')}
+                {semester === 'SEMESTER_2'
+                  ? t('assessment.semesterDrawerTitle2', 'Đánh giá học kỳ 2')
+                  : t('assessment.semesterDrawerTitle1', 'Đánh giá học kỳ 1')}
               </h2>
+              {student.isFrozenFromOldClass ? (
+                <span className="mt-1 inline-block w-fit px-2 py-0.5 text-[11px] font-medium bg-orange-50 text-orange-700 border border-orange-200">
+                  {isVi
+                    ? `Đánh giá tại ${student.sourceClassName || 'lớp cũ'} • Đóng băng (Chỉ đọc)`
+                    : `Assessed in ${student.sourceClassName || 'previous class'} • Frozen (Read-only)`}
+                </span>
+              ) : student.isTransferredStudent ? (
+                <p className="text-[11.5px] text-muted-foreground">
+                  {isVi ? 'Chuyển từ ' : 'Transferred from '}
+                  <span className="font-medium text-foreground">
+                    {student.sourceClassName || (isVi ? 'lớp cũ' : 'previous class')}
+                  </span>
+                  {student.totalGoals?.total
+                    ? isVi
+                      ? ` · Mẫu số thực học: ${student.totalGoals.total} MT`
+                      : ` · Applicable goals: ${student.totalGoals.total}`
+                    : ''}
+                </p>
+              ) : null}
               <p className="text-[12px] text-muted-foreground font-normal">
-                {t('assessment.semesterDrawerDesc', 'Xem tổng hợp kết quả rèn luyện và ghi nhận nhận xét đánh giá cuối kỳ của học sinh')}
+                {t(
+                  'assessment.semesterDrawerDesc',
+                  'Xem tổng hợp kết quả rèn luyện và ghi nhận nhận xét đánh giá cuối kỳ của học sinh',
+                )}
               </p>
             </div>
 
@@ -209,7 +241,11 @@ export function SemesterAssessmentDrawer({
                   {student.name}
                 </span>
                 <span className="text-[12px] text-muted-foreground font-mono mt-0.5">
-                  {student.code} · {student.gender === 'MALE' ? t('students.male', 'Nam') : t('students.female', 'Nữ')} · {t('assessment.classPrefix', 'Lớp {{className}}', { className })}
+                  {student.code} ·{' '}
+                  {student.gender === 'MALE'
+                    ? t('students.male', 'Nam')
+                    : t('students.female', 'Nữ')}{' '}
+                  · {t('assessment.classPrefix', 'Lớp {{className}}', { className })}
                 </span>
               </div>
             </div>
@@ -245,22 +281,21 @@ export function SemesterAssessmentDrawer({
                     'text-[22px] font-bold font-mono tracking-tight',
                     attendanceRate >= 90
                       ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-foreground'
+                      : 'text-foreground',
                   )}
                 >
                   {attendanceRate}%
                 </span>
                 <span className="text-[11.5px] text-muted-foreground font-mono">
-                  {student.attendance?.presentDays ?? 0}/{student.attendance?.totalDays ?? 0} {t('assessment.daysUnit', 'ngày')}
+                  {student.attendance?.presentDays ?? 0}/{student.attendance?.totalDays ?? 0}{' '}
+                  {t('assessment.daysUnit', 'ngày')}
                 </span>
               </div>
               <div className="w-full h-1 bg-muted rounded-none overflow-hidden mt-0.5">
                 <div
                   className={cn(
                     'h-full',
-                    attendanceRate >= 90
-                      ? 'bg-emerald-600 dark:bg-emerald-500'
-                      : 'bg-amber-500'
+                    attendanceRate >= 90 ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-amber-500',
                   )}
                   style={{ width: `${attendanceRate}%` }}
                 />
@@ -269,18 +304,27 @@ export function SemesterAssessmentDrawer({
 
             {/* Chiều cao & Cân nặng (Tách 2 card theo dõi sức khỏe như báo cáo học sinh) */}
             {(() => {
-              const { heightEvaluation, weightEvaluation } = resolveStudentHealthEvaluations(student.health);
-              const examDate = student.health?.examDate || (semester === 'SEMESTER_2' ? '15/04/2027' : '15/10/2026');
-              const isAssessed = student.health?.status && student.health?.status !== '--' && student.health?.status !== '—';
+              const { heightEvaluation, weightEvaluation } = resolveStudentHealthEvaluations(
+                student.health,
+              );
+              const examDate =
+                student.health?.examDate ||
+                (semester === 'SEMESTER_2' ? '15/04/2027' : '15/10/2026');
+              const isAssessed =
+                student.health?.status &&
+                student.health?.status !== '--' &&
+                student.health?.status !== '—';
               const dateDesc = isAssessed ? formatExamDateDescription(examDate) : '—';
               const heightFormatted = formatMeasurement(student.health?.height, 'cm');
               const weightFormatted = formatMeasurement(student.health?.weight, 'kg');
+              const heightLabel = getHealthStatusLabel(heightEvaluation.label);
+              const weightLabel = getHealthStatusLabel(weightEvaluation.label);
               const heightTooltip = heightFormatted
-                ? `${t('assessment.height', 'Chiều cao')}: ${heightFormatted} · ${heightEvaluation.label}`
-                : heightEvaluation.label;
+                ? `${t('assessment.height', 'Chiều cao')}: ${heightFormatted} · ${heightLabel}`
+                : heightLabel;
               const weightTooltip = weightFormatted
-                ? `${t('assessment.weight', 'Cân nặng')}: ${weightFormatted} · ${weightEvaluation.label}`
-                : weightEvaluation.label;
+                ? `${t('assessment.weight', 'Cân nặng')}: ${weightFormatted} · ${weightLabel}`
+                : weightLabel;
 
               return (
                 <>
@@ -299,7 +343,7 @@ export function SemesterAssessmentDrawer({
                       )}
                       {isAssessed && (
                         <span className={cn('text-[12px] font-medium', heightEvaluation.textColor)}>
-                          {heightEvaluation.label}
+                          {heightLabel}
                         </span>
                       )}
                     </div>
@@ -323,7 +367,7 @@ export function SemesterAssessmentDrawer({
                       )}
                       {isAssessed && (
                         <span className={cn('text-[12px] font-medium', weightEvaluation.textColor)}>
-                          {weightEvaluation.label}
+                          {weightLabel}
                         </span>
                       )}
                     </div>
@@ -344,7 +388,11 @@ export function SemesterAssessmentDrawer({
               </span>
               {hasEvaluatedGoals && student.totalGoals ? (
                 <span className="text-[11.5px] font-mono text-muted-foreground">
-                  {t('assessment.totalGoalsAchieved', 'Tổng đạt:')} <strong className="text-foreground font-semibold">{student.totalGoals.achieved}/{student.totalGoals.total}</strong> mục tiêu ({student.totalGoals.rate}%)
+                  {t('assessment.totalGoalsAchieved', 'Tổng đạt:')}{' '}
+                  <strong className="text-foreground font-semibold">
+                    {student.totalGoals.achieved}/{student.totalGoals.total}
+                  </strong>{' '}
+                  {t('assessment.goalsUnit', 'mục tiêu')} ({student.totalGoals.rate}%)
                 </span>
               ) : (
                 <span className="text-[11.5px] text-muted-foreground italic font-medium">
@@ -359,7 +407,10 @@ export function SemesterAssessmentDrawer({
                   {t('assessment.noEvaluationData', 'Chưa có dữ liệu đánh giá')}
                 </span>
                 <span className="text-[12px] text-muted-foreground">
-                  {t('assessment.noGoalsEvaluatedYet', 'Học sinh chưa có dữ liệu đánh giá mục tiêu phát triển trong học kỳ này.')}
+                  {t(
+                    'assessment.noGoalsEvaluatedYet',
+                    'Học sinh chưa có dữ liệu đánh giá mục tiêu phát triển trong học kỳ này.',
+                  )}
                 </span>
               </div>
             ) : (
@@ -370,9 +421,7 @@ export function SemesterAssessmentDrawer({
                     className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/10 transition-colors"
                   >
                     <div className="flex flex-col min-w-0 flex-1">
-                      <span className="text-[13px] font-medium text-foreground">
-                        {item.title}
-                      </span>
+                      <span className="text-[13px] font-medium text-foreground">{item.title}</span>
                       <span className="text-[11.5px] text-muted-foreground truncate">
                         {item.desc}
                       </span>
@@ -387,7 +436,7 @@ export function SemesterAssessmentDrawer({
                                 'h-full',
                                 item.value >= 90
                                   ? 'bg-emerald-600 dark:bg-emerald-500'
-                                  : 'bg-primary'
+                                  : 'bg-primary',
                               )}
                               style={{ width: `${item.value}%` }}
                             />
@@ -401,7 +450,7 @@ export function SemesterAssessmentDrawer({
                                 'w-11 text-right font-mono text-[13px] font-semibold',
                                 item.value >= 90
                                   ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-foreground'
+                                  : 'text-foreground',
                               )}
                             >
                               {item.value}%
@@ -420,15 +469,110 @@ export function SemesterAssessmentDrawer({
             )}
           </div>
 
+          {/* Section: Chi tiết chuyên cần & lịch sử mục tiêu theo lớp (nếu chuyển lớp) */}
+          {student.isTransferredStudent &&
+            (student.attendance?.breakdown?.length > 0 || student.goalHistory?.length > 0) && (
+              <div className="border border-border rounded-none bg-card shadow-2xs overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-border bg-muted/20 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[13px] font-semibold text-foreground tracking-tight">
+                    {isVi ? 'Tổng hợp quá trình theo lớp' : 'Progress summary by class'}
+                  </span>
+                  {student.attendance?.breakdown?.length > 0 && (
+                    <div className="text-[11.5px] text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span>{isVi ? 'Chuyên cần:' : 'Attendance:'}</span>
+                      {student.attendance.breakdown.map((b, idx) => (
+                        <span key={idx} className="font-mono text-foreground">
+                          {b.className} ({b.present}/{b.total}d)
+                          {idx < student.attendance.breakdown.length - 1 ? ' ·' : ''}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {student.goalHistory?.length > 0 && (
+                  <div className="max-h-56 overflow-y-auto divide-y divide-border/60">
+                    {student.goalHistory.map((g) => {
+                      // Gom theo từng lớp để tránh lặp lại nhiều badge giống nhau
+                      const byClass = [];
+                      const classMap = new Map();
+                      for (const att of g.attempts || []) {
+                        const clsName = att.className || (isVi ? 'Lớp hiện tại' : 'Current class');
+                        if (!classMap.has(clsName)) {
+                          const entry = {
+                            className: clsName,
+                            achieved: 0,
+                            notAchieved: 0,
+                            evaluators: new Set(),
+                          };
+                          classMap.set(clsName, entry);
+                          byClass.push(entry);
+                        }
+                        const entry = classMap.get(clsName);
+                        if (att.achieved) entry.achieved++;
+                        else entry.notAchieved++;
+                        if (att.evaluatorName) entry.evaluators.add(att.evaluatorName);
+                      }
+
+                      return (
+                        <div key={g.goalId} className="px-4 py-2.5 text-[12px] space-y-1">
+                          <div className="font-medium text-foreground leading-snug">
+                            {g.goalCode ? (
+                              <span className="font-mono text-muted-foreground mr-1.5">
+                                {g.goalCode}
+                              </span>
+                            ) : null}
+                            {g.title}
+                          </div>
+                          <div className="flex flex-col gap-0.5 text-[11.5px] text-muted-foreground">
+                            {byClass.map((entry) => {
+                              const evaluatorText = Array.from(entry.evaluators).join(', ');
+                              return (
+                                <div
+                                  key={entry.className}
+                                  className="flex flex-wrap items-center justify-between gap-2"
+                                >
+                                  <span>
+                                    {entry.className}
+                                    {evaluatorText ? ` (${evaluatorText})` : ''}
+                                  </span>
+                                  <span className="font-mono">
+                                    {entry.achieved > 0 && (
+                                      <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+                                        {entry.achieved} {isVi ? 'Đạt' : 'Achieved'}
+                                      </span>
+                                    )}
+                                    {entry.achieved > 0 && entry.notAchieved > 0 && ' · '}
+                                    {entry.notAchieved > 0 && (
+                                      <span className="text-rose-600 dark:text-rose-400 font-medium">
+                                        {entry.notAchieved} {isVi ? 'Chưa đạt' : 'Not Achieved'}
+                                      </span>
+                                    )}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
           {/* Section: Nhận xét của giáo viên cuối kỳ */}
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <label className="text-[13px] font-semibold text-foreground tracking-tight">
-                {t('assessment.semesterCommentTitle', { semester: semesterLabel, defaultValue: `Nhận xét của giáo viên cuối ${semesterLabel}` })}
+                {t('assessment.semesterCommentTitle', {
+                  semester: semesterLabel,
+                  defaultValue: `Nhận xét của giáo viên cuối ${semesterLabel}`,
+                })}
               </label>
               {isBgh ? (
-                <span className="text-[11.5px] font-medium text-primary">
-                  {t('assessment.bghViewOnly', 'Chế độ xem (Ban Giám Hiệu)')}
+                <span className="text-[11.5px] font-medium text-muted-foreground">
+                  {t('assessment.bghViewOnly', 'Chế độ chỉ xem')}
                 </span>
               ) : (
                 <span className="text-[11.5px] text-muted-foreground">
@@ -439,20 +583,25 @@ export function SemesterAssessmentDrawer({
 
             <textarea
               value={notes}
-              readOnly={isBgh}
-              disabled={isBgh}
+              readOnly={isBgh || student.isFrozenFromOldClass}
+              disabled={isBgh || student.isFrozenFromOldClass}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={
                 isBgh
-                  ? (student.teacherNotes ? '' : t('assessment.teacherNotCommented', 'Giáo viên chưa nhập nhận xét'))
-                  : t('assessment.semesterCommentPlaceholder', 'Nhập nhận xét chi tiết về các mặt phát triển của bé cuối học kỳ...')
+                  ? student.teacherNotes
+                    ? ''
+                    : t('assessment.teacherNotCommented', 'Giáo viên chưa nhập nhận xét')
+                  : t(
+                      'assessment.semesterCommentPlaceholder',
+                      'Nhập nhận xét chi tiết về các mặt phát triển của bé cuối học kỳ...',
+                    )
               }
               rows={4}
               className={cn(
                 'w-full p-3 text-[13px] border border-border rounded-none focus:outline-none leading-relaxed resize-none transition-colors placeholder:text-muted-foreground/40 shadow-2xs',
                 isBgh
                   ? 'bg-muted/30 text-foreground cursor-default'
-                  : 'bg-background text-foreground focus:border-[#1447e6]'
+                  : 'bg-background text-foreground focus:border-[#1447e6]',
               )}
             />
           </div>
@@ -469,7 +618,7 @@ export function SemesterAssessmentDrawer({
             {isBgh ? t('common.close', 'Đóng') : t('common.cancel', 'Hủy')}
           </Button>
 
-          {!isBgh && (
+          {!isBgh && !student.isFrozenFromOldClass && (
             <Button
               type="button"
               onClick={handleSave}
@@ -478,7 +627,7 @@ export function SemesterAssessmentDrawer({
                 'h-8.5 px-5 text-[13px] font-medium rounded-none shadow-none flex items-center justify-center transition-colors',
                 isDirty
                   ? 'bg-[#1447e6] hover:bg-[#1447e6]/90 text-white cursor-pointer'
-                  : 'bg-muted text-muted-foreground border border-border cursor-not-allowed opacity-60'
+                  : 'bg-muted text-muted-foreground border border-border cursor-not-allowed opacity-60',
               )}
             >
               <span>{isSaving ? t('common.saving', 'Đang lưu...') : t('common.save', 'Lưu')}</span>

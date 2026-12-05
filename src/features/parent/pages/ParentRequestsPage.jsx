@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
   ShieldCheck,
@@ -24,6 +25,8 @@ import { cn } from '@/shared/lib/utils';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 
 export function ParentRequestsPage() {
+  const { t, i18n } = useTranslation();
+  const isVi = !i18n?.language?.startsWith('en');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [requests, setRequests] = useState([]);
@@ -40,12 +43,16 @@ export function ParentRequestsPage() {
     if (typeParam === 'pickup') {
       setActiveTab('pickup');
       setTimeout(() => {
-        document.getElementById('pickup-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        document
+          .getElementById('pickup-card')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }, 100);
     } else if (typeParam === 'leave') {
       setActiveTab('leave');
       setTimeout(() => {
-        document.getElementById('leave-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        document
+          .getElementById('leave-card')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }, 100);
     } else {
       setActiveTab('all');
@@ -65,48 +72,54 @@ export function ParentRequestsPage() {
         {
           id: 'req-1',
           type: 'PICKUP',
-          typeName: 'Ủy thác đón con',
+          typeName: isVi ? 'Ủy thác đón con' : 'Pickup Delegation',
           pickupPersonName: 'Nguyễn Văn Nam',
           pickupPersonPhone: '0912 345 678',
           pickupCitizenId: '079095001234',
-          relationship: 'Cậu ruột',
+          relationship: isVi ? 'Cậu ruột' : 'Uncle',
           startDate: '16/10/2026',
           endDate: '16/10/2026',
           status: 'APPROVED',
-          statusLabel: 'Đã duyệt',
-          note: 'Cậu Nam đón bé bằng xe máy lúc 16h30.',
+          statusLabel: isVi ? 'Đã duyệt' : 'Approved',
+          note: isVi
+            ? 'Cậu Nam đón bé bằng xe máy lúc 16h30.'
+            : 'Uncle Nam picking up by motorbike at 16:30.',
           approverName: 'Cô Nguyễn Thị Lan',
           createdAt: '15/10/2026',
         },
         {
           id: 'req-2',
           type: 'PICKUP',
-          typeName: 'Ủy thác đón con',
+          typeName: isVi ? 'Ủy thác đón con' : 'Pickup Delegation',
           pickupPersonName: 'Trần Thị Thu',
           pickupPersonPhone: '0908 999 888',
           pickupCitizenId: '079098004567',
-          relationship: 'Dì ruột',
+          relationship: isVi ? 'Dì ruột' : 'Aunt',
           startDate: '19/10/2026',
           endDate: '23/10/2026',
           status: 'PENDING',
-          statusLabel: 'Chờ duyệt',
-          note: 'Dì đón bé trong tuần công tác của mẹ.',
+          statusLabel: isVi ? 'Chờ duyệt' : 'Pending',
+          note: isVi
+            ? 'Dì đón bé trong tuần công tác của mẹ.'
+            : 'Aunt picking up during mom’s business trip week.',
           approverName: null,
           createdAt: '16/10/2026',
         },
         {
           id: 'req-3',
           type: 'LEAVE',
-          typeName: 'Xin nghỉ học',
+          typeName: isVi ? 'Xin nghỉ học' : 'Leave Request',
           pickupPersonName: 'Lê Khánh Chi',
           pickupPersonPhone: '0901 111 001',
           pickupCitizenId: '',
-          relationship: 'Gia đình',
+          relationship: isVi ? 'Gia đình' : 'Family',
           startDate: '12/10/2026',
           endDate: '12/10/2026',
           status: 'APPROVED',
-          statusLabel: 'Đã duyệt',
-          note: 'Bé về quê thăm ông bà ngoại.',
+          statusLabel: isVi ? 'Đã duyệt' : 'Approved',
+          note: isVi
+            ? 'Bé về quê thăm ông bà ngoại.'
+            : 'Visiting maternal grandparents out of town.',
           approverName: 'Cô Nguyễn Thị Lan',
           createdAt: '10/10/2026',
         },
@@ -122,19 +135,21 @@ export function ParentRequestsPage() {
 
   const handleCancelRequest = async (requestId) => {
     const isConfirmed = await confirmDialog({
-      title: 'Xác nhận hủy yêu cầu',
-      description: 'Bạn có chắc chắn muốn hủy yêu cầu này? Thao tác này không thể hoàn tác.',
-      confirmText: 'Hủy yêu cầu',
-      cancelText: 'Đóng',
+      title: isVi ? 'Xác nhận hủy yêu cầu' : 'Confirm cancel request',
+      description: isVi
+        ? 'Bạn có chắc chắn muốn hủy yêu cầu này? Thao tác này không thể hoàn tác.'
+        : 'Are you sure you want to cancel this request? This action cannot be undone.',
+      confirmText: isVi ? 'Hủy yêu cầu' : 'Cancel request',
+      cancelText: t('common.close', 'Đóng'),
       variant: 'destructive',
     });
     if (!isConfirmed) return;
     try {
       await parentApi.cancelPickupRequest(requestId);
-      toast.success('Đã hủy yêu cầu thành công.');
+      toast.success(isVi ? 'Đã hủy yêu cầu thành công.' : 'Request cancelled successfully.');
       fetchRequests();
     } catch (err) {
-      toast.error('Hủy yêu cầu thất bại', {
+      toast.error(isVi ? 'Hủy yêu cầu thất bại' : 'Failed to cancel request', {
         description: err.response?.data?.message || err.message,
       });
     }
@@ -181,21 +196,25 @@ export function ParentRequestsPage() {
             'border p-5 rounded-none shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors scroll-mt-20',
             typeParam === 'leave'
               ? 'border-[#1447e6] bg-blue-50/40 dark:bg-blue-950/20'
-              : 'border-border bg-card'
+              : 'border-border bg-card',
           )}
         >
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-center gap-2">
               <CalendarX2 className="size-4 text-[#1447e6]" />
               <h3 className="text-[15px] font-semibold text-foreground tracking-tight">
-                Xin nghỉ học
+                {isVi ? 'Xin nghỉ học' : 'Leave Request'}
               </h3>
             </div>
             <p className="text-[12.5px] text-muted-foreground font-normal">
-              Thông báo con nghỉ học theo ngày hoặc buổi.
+              {isVi
+                ? 'Thông báo con nghỉ học theo ngày hoặc buổi.'
+                : 'Notify the school of your child’s absence by day or session.'}
             </p>
             <p className="text-[11.5px] text-muted-foreground/80 font-normal">
-              Giáo viên xác nhận và cập nhật tự động vào chuyên cần.
+              {isVi
+                ? 'Giáo viên xác nhận và cập nhật tự động vào chuyên cần.'
+                : 'Teachers confirm and automatically update attendance records.'}
             </p>
           </div>
 
@@ -203,14 +222,16 @@ export function ParentRequestsPage() {
             type="button"
             variant="outline"
             onClick={() => {
-              toast.info('Thông báo xin nghỉ học', {
-                description: 'Vui lòng liên hệ trực tiếp giáo viên phụ trách hoặc gửi tin nhắn để cập nhật lý do nghỉ.',
+              toast.info(isVi ? 'Thông báo xin nghỉ học' : 'Leave Absence Notice', {
+                description: isVi
+                  ? 'Vui lòng liên hệ trực tiếp giáo viên phụ trách hoặc gửi tin nhắn để cập nhật lý do nghỉ.'
+                  : 'Please contact the homeroom teacher directly or send a message with the reason for absence.',
               });
             }}
             className="h-8.5 px-3 rounded-none border border-border text-[13px] font-medium bg-background hover:bg-muted text-foreground cursor-pointer self-start sm:self-auto shrink-0 transition-colors"
           >
             <Plus className="size-3.5 mr-1" />
-            <span>Tạo yêu cầu</span>
+            <span>{isVi ? 'Tạo yêu cầu' : 'New request'}</span>
           </Button>
         </div>
 
@@ -221,21 +242,25 @@ export function ParentRequestsPage() {
             'border p-5 rounded-none shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors scroll-mt-20',
             typeParam === 'pickup'
               ? 'border-[#1447e6] bg-blue-50/40 dark:bg-blue-950/20'
-              : 'border-border bg-card'
+              : 'border-border bg-card',
           )}
         >
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-center gap-2">
               <ShieldCheck className="size-4 text-[#1447e6]" />
               <h3 className="text-[15px] font-semibold text-foreground tracking-tight">
-                Ủy thác đón con
+                {isVi ? 'Ủy thác đón con' : 'Pickup Delegation'}
               </h3>
             </div>
             <p className="text-[12.5px] text-muted-foreground font-normal">
-              Đề nghị người khác được phép đón con thay phụ huynh.
+              {isVi
+                ? 'Đề nghị người khác được phép đón con thay phụ huynh.'
+                : 'Authorize another trusted person to pick up your child.'}
             </p>
             <p className="text-[11.5px] text-muted-foreground/80 font-normal">
-              Giáo viên duyệt trước và đối chiếu danh tính khi trả trẻ an toàn.
+              {isVi
+                ? 'Giáo viên duyệt trước và đối chiếu danh tính khi trả trẻ an toàn.'
+                : 'Teachers approve in advance and verify ID for safe handover.'}
             </p>
           </div>
 
@@ -245,7 +270,7 @@ export function ParentRequestsPage() {
             className="h-8.5 px-3.5 rounded-none bg-[#1447e6] hover:bg-[#123ecc] text-white text-[13px] font-medium cursor-pointer shadow-xs self-start sm:self-auto shrink-0 transition-colors"
           >
             <Plus className="size-3.5 mr-1" />
-            <span>Tạo yêu cầu</span>
+            <span>{isVi ? 'Tạo yêu cầu' : 'New request'}</span>
           </Button>
         </div>
       </div>
@@ -260,18 +285,32 @@ export function ParentRequestsPage() {
           <div className="flex flex-col gap-1.5">
             <div>
               <h3 className="text-[15px] font-semibold text-foreground tracking-tight">
-                Lịch sử yêu cầu
+                {isVi ? 'Lịch sử yêu cầu' : 'Request History'}
               </h3>
               <p className="text-[12px] text-muted-foreground font-normal">
-                {filteredRequests.length} đơn được ghi nhận trong niên khóa
+                {isVi
+                  ? `${filteredRequests.length} đơn được ghi nhận trong niên khóa`
+                  : `${filteredRequests.length} request(s) recorded this school year`}
               </p>
             </div>
             {/* Request Type Pills */}
             <div className="flex items-center gap-1.5 pt-1">
               {[
-                { id: 'all', label: 'Tất cả đơn', to: '/parent/requests?type=all' },
-                { id: 'pickup', label: 'Ủy thác đón', to: '/parent/requests?type=pickup' },
-                { id: 'leave', label: 'Xin nghỉ học', to: '/parent/requests?type=leave' },
+                {
+                  id: 'all',
+                  label: isVi ? 'Tất cả đơn' : 'All requests',
+                  to: '/parent/requests?type=all',
+                },
+                {
+                  id: 'pickup',
+                  label: isVi ? 'Ủy thác đón' : 'Pickup delegation',
+                  to: '/parent/requests?type=pickup',
+                },
+                {
+                  id: 'leave',
+                  label: isVi ? 'Xin nghỉ học' : 'Leave requests',
+                  to: '/parent/requests?type=leave',
+                },
               ].map((pill) => (
                 <button
                   key={pill.id}
@@ -284,7 +323,7 @@ export function ParentRequestsPage() {
                     'px-2.5 py-0.5 text-[11.5px] font-medium border rounded-none cursor-pointer transition-colors',
                     activeTab === pill.id
                       ? 'bg-foreground text-background border-foreground font-semibold'
-                      : 'bg-background text-muted-foreground border-border hover:text-foreground'
+                      : 'bg-background text-muted-foreground border-border hover:text-foreground',
                   )}
                 >
                   {pill.label}
@@ -300,10 +339,10 @@ export function ParentRequestsPage() {
               onChange={(e) => setStatusFilter(e.target.value)}
               className="h-8 px-2.5 text-[12.5px] border border-border bg-background rounded-none text-foreground focus:outline-none"
             >
-              <option value="ALL">Tất cả trạng thái</option>
-              <option value="PENDING">Chờ duyệt</option>
-              <option value="APPROVED">Đã duyệt</option>
-              <option value="REJECTED">Từ chối</option>
+              <option value="ALL">{isVi ? 'Tất cả trạng thái' : 'All statuses'}</option>
+              <option value="PENDING">{t('common.pending', 'Chờ duyệt')}</option>
+              <option value="APPROVED">{t('common.approved', 'Đã duyệt')}</option>
+              <option value="REJECTED">{t('common.rejected', 'Từ chối')}</option>
             </select>
 
             {/* Search Input */}
@@ -311,7 +350,7 @@ export function ParentRequestsPage() {
               <Search className="size-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Tìm theo tên, SĐT..."
+                placeholder={isVi ? 'Tìm theo tên, SĐT...' : 'Search by name, phone...'}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full h-8 pl-8 pr-2.5 text-[12.5px] rounded-none border border-border bg-background placeholder:text-muted-foreground/70 focus:outline-none focus:border-[#1447e6]"
@@ -325,23 +364,22 @@ export function ParentRequestsPage() {
           <table className="w-full text-left border-collapse text-[13px]">
             <thead>
               <tr className="h-10 border-b border-border bg-muted/30 text-[12.5px] font-medium text-foreground">
-                <th className="px-4 py-2 font-medium">Loại yêu cầu</th>
-                <th className="px-4 py-2 font-medium">Thời gian</th>
-                <th className="px-4 py-2 font-medium">Nội dung / Người đón</th>
-                <th className="px-4 py-2 font-medium">Người duyệt</th>
-                <th className="px-4 py-2 font-medium">Trạng thái</th>
+                <th className="px-4 py-2 font-medium">{isVi ? 'Loại yêu cầu' : 'Request Type'}</th>
+                <th className="px-4 py-2 font-medium">{isVi ? 'Thời gian' : 'Timeframe'}</th>
+                <th className="px-4 py-2 font-medium">
+                  {isVi ? 'Nội dung / Người đón' : 'Details / Pickup Person'}
+                </th>
+                <th className="px-4 py-2 font-medium">{isVi ? 'Người duyệt' : 'Approver'}</th>
+                <th className="px-4 py-2 font-medium">{isVi ? 'Trạng thái' : 'Status'}</th>
                 <th className="px-4 py-2 min-w-[95px] w-[95px] text-right font-medium whitespace-nowrap">
-                  Thao tác
+                  {isVi ? 'Thao tác' : 'Actions'}
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60">
               {filteredRequests.length > 0 ? (
                 filteredRequests.map((req) => (
-                  <tr
-                    key={req.id}
-                    className="h-14 hover:bg-muted/30 transition-colors"
-                  >
+                  <tr key={req.id} className="h-14 hover:bg-muted/30 transition-colors">
                     {/* Loại yêu cầu */}
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
@@ -351,7 +389,13 @@ export function ParentRequestsPage() {
                           <CalendarX2 className="size-4 text-amber-600 shrink-0" />
                         )}
                         <span className="font-medium text-foreground">
-                          {req.typeName || (req.type === 'PICKUP' ? 'Ủy thác đón con' : 'Xin nghỉ học')}
+                          {req.type === 'PICKUP'
+                            ? isVi
+                              ? req.typeName || 'Ủy thác đón con'
+                              : 'Pickup Delegation'
+                            : isVi
+                              ? req.typeName || 'Xin nghỉ học'
+                              : 'Leave Request'}
                         </span>
                       </div>
                     </td>
@@ -370,32 +414,32 @@ export function ParentRequestsPage() {
                           {req.relationship && ` (${req.relationship})`}
                         </span>
                         <span className="text-[12px] text-muted-foreground truncate">
-                          {req.note || (req.pickupPersonPhone && `SĐT: ${req.pickupPersonPhone}`)}
+                          {req.note ||
+                            (req.pickupPersonPhone &&
+                              `${isVi ? 'SĐT' : 'Tel'}: ${req.pickupPersonPhone}`)}
                         </span>
                       </div>
                     </td>
 
                     {/* Người duyệt */}
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {req.approverName || '—'}
-                    </td>
+                    <td className="px-4 py-2.5 text-muted-foreground">{req.approverName || '—'}</td>
 
                     {/* Trạng thái */}
                     <td className="px-4 py-2.5">
                       {req.status === 'APPROVED' ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 border text-[11.5px] font-medium rounded-none bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-400">
                           <CheckCircle2 className="size-3" />
-                          <span>Đã duyệt</span>
+                          <span>{t('common.approved', 'Đã duyệt')}</span>
                         </span>
                       ) : req.status === 'PENDING' ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 border text-[11.5px] font-medium rounded-none bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-400">
                           <Clock className="size-3 animate-pulse" />
-                          <span>Chờ duyệt</span>
+                          <span>{t('common.pending', 'Chờ duyệt')}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 border text-[11.5px] font-medium rounded-none bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-400">
                           <XCircle className="size-3" />
-                          <span>Từ chối</span>
+                          <span>{t('common.rejected', 'Từ chối')}</span>
                         </span>
                       )}
                     </td>
@@ -408,10 +452,12 @@ export function ParentRequestsPage() {
                           onClick={() => handleCancelRequest(req.id)}
                           className="text-[12px] text-destructive hover:underline cursor-pointer font-medium"
                         >
-                          Hủy đơn
+                          {isVi ? 'Hủy đơn' : 'Cancel'}
                         </button>
                       ) : (
-                        <span className="text-[12px] text-muted-foreground">Đã xử lý</span>
+                        <span className="text-[12px] text-muted-foreground">
+                          {isVi ? 'Đã xử lý' : 'Processed'}
+                        </span>
                       )}
                     </td>
                   </tr>
@@ -419,7 +465,9 @@ export function ParentRequestsPage() {
               ) : (
                 <tr>
                   <td colSpan={6} className="p-8 text-center text-muted-foreground text-[13px]">
-                    Chưa có yêu cầu nào phù hợp với bộ lọc.
+                    {isVi
+                      ? 'Chưa có yêu cầu nào phù hợp với bộ lọc.'
+                      : 'No requests match the current filter.'}
                   </td>
                 </tr>
               )}

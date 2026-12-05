@@ -1,10 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  ArrowDown01Icon,
-  CheckmarkSquare02Icon,
-} from '@hugeicons/core-free-icons';
+import { ArrowDown01Icon, CheckmarkSquare02Icon } from '@hugeicons/core-free-icons';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -18,16 +15,19 @@ import { useNotificationsManagementStore } from '../notifications-management.sto
 export function AutomatedNotificationColumnsDropdown() {
   const { t } = useTranslation();
   const automatedVisibleColumns = useNotificationsManagementStore(
-    (state) => state.automatedVisibleColumns
+    (state) => state.automatedVisibleColumns,
   );
   const toggleAutomatedColumn = useNotificationsManagementStore(
-    (state) => state.toggleAutomatedColumn
+    (state) => state.toggleAutomatedColumn,
   );
 
   const columns = [
     { key: 'recipient', label: t('notifications.management.colRecipient', 'Người nhận') },
     { key: 'role', label: t('notifications.management.colRole', 'Vai trò') },
-    { key: 'createdAt', label: t('notifications.management.automatedDetail.sendTime', 'Thời gian gửi') },
+    {
+      key: 'createdAt',
+      label: t('notifications.management.automatedDetail.sendTime', 'Thời gian gửi'),
+    },
     { key: 'isRead', label: t('notifications.management.colReadStatus', 'Trạng thái đọc') },
   ];
 
@@ -80,4 +80,3 @@ export function AutomatedNotificationColumnsDropdown() {
 }
 
 export default AutomatedNotificationColumnsDropdown;
-

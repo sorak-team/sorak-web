@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useEnterToSave } from '@/shared/hooks/useEnterToSave';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Search01Icon,
@@ -55,25 +56,35 @@ export function getParentAvatarUrl(avatarUrl, fullName) {
     return avatarUrl;
   }
   // Strip relationship prefix if present (e.g. "Bố: Trần Văn Bảo" -> "Trần Văn Bảo")
-  const cleanName = (fullName || '')
-    .replace(/^(bố|mẹ|ông nội|bà nội|ông ngoại|bà ngoại|cô|dì|chú|bác|anh|chị|người thân|người ủy quyền)[\s:]+/i, '')
-    .trim() || fullName || 'PH';
+  const cleanName =
+    (fullName || '')
+      .replace(
+        /^(bố|mẹ|ông nội|bà nội|ông ngoại|bà ngoại|cô|dì|chú|bác|anh|chị|người thân|người ủy quyền)[\s:]+/i,
+        '',
+      )
+      .trim() ||
+    fullName ||
+    'PH';
   return getTeacherAvatarUrl(null, cleanName);
 }
 
-export function getShortRelationshipLabel(rel = '') {
-  if (rel.includes('Bố') || rel.includes('Ba') || rel.includes('Cha')) return 'Bố';
-  if (rel.includes('Mẹ') || rel.includes('Má')) return 'Mẹ';
-  if (rel.includes('Ông')) return 'Ông';
-  if (rel.includes('Bà')) return 'Bà';
-  if (rel.includes('Cô')) return 'Cô';
-  if (rel.includes('Dì')) return 'Dì';
-  if (rel.includes('Chú')) return 'Chú';
-  if (rel.includes('Bác')) return 'Bác';
-  if (rel.includes('Anh')) return 'Anh';
-  if (rel.includes('Chị')) return 'Chị';
-  if (rel.includes('ủy quyền') || rel.includes('Ủy quyền')) return 'Ủy quyền';
-  return rel || 'PH';
+export function getShortRelationshipLabel(rel = '', isVi = true) {
+  const lower = String(rel || '').toLowerCase();
+  if (rel.includes('Bố') || rel.includes('Ba') || rel.includes('Cha') || lower.includes('father'))
+    return isVi ? 'Bố' : 'Dad';
+  if (rel.includes('Mẹ') || rel.includes('Má') || lower.includes('mother'))
+    return isVi ? 'Mẹ' : 'Mom';
+  if (rel.includes('Ông') || lower.includes('grandfather')) return isVi ? 'Ông' : 'Grandpa';
+  if (rel.includes('Bà') || lower.includes('grandmother')) return isVi ? 'Bà' : 'Grandma';
+  if (rel.includes('Cô')) return isVi ? 'Cô' : 'Aunt';
+  if (rel.includes('Dì')) return isVi ? 'Dì' : 'Aunt';
+  if (rel.includes('Chú')) return isVi ? 'Chú' : 'Uncle';
+  if (rel.includes('Bác')) return isVi ? 'Bác' : 'Uncle/Aunt';
+  if (rel.includes('Anh')) return isVi ? 'Anh' : 'Brother';
+  if (rel.includes('Chị')) return isVi ? 'Chị' : 'Sister';
+  if (rel.includes('ủy quyền') || rel.includes('Ủy quyền') || lower.includes('authorized'))
+    return isVi ? 'Ủy quyền' : 'Auth.';
+  return rel || (isVi ? 'PH' : 'Parent');
 }
 
 export function ChildDismissalPanel({
@@ -130,6 +141,8 @@ export function ChildDismissalPanel({
 
   // Confirmation dialogs
   const [showSaveConfirmDialog, setShowSaveConfirmDialog] = useState(false);
+  const saveBtnRef = useRef(null);
+  useEnterToSave(saveBtnRef, !readOnly && !modalStudent && !showSaveConfirmDialog && !zoomImage);
 
   // Pickup Authorizations Modal
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -156,7 +169,7 @@ export function ChildDismissalPanel({
           (!personData.id &&
             personData.relationship !== 'Bố' &&
             personData.relationship !== 'Mẹ' &&
-            !personData.isAuth)
+            !personData.isAuth),
         );
         const updated = {
           ...existing,
@@ -177,7 +190,7 @@ export function ChildDismissalPanel({
         console.warn('Failed to save pickup default to localStorage:', e);
       }
     },
-    [classId]
+    [classId],
   );
 
   // Get active default pickup person for student
@@ -292,7 +305,7 @@ export function ChildDismissalPanel({
         citizenId: '',
       };
     },
-    [defaultsMap]
+    [defaultsMap],
   );
 
   const onDismissalChangeRef = useRef(onDismissalChange);
@@ -307,7 +320,13 @@ export function ChildDismissalPanel({
       const res = await attendanceApi.getDismissalOverview(classId, { date });
       setData(res);
       const mapped = (res?.students || [])
-        .filter((s) => !s.isTransferred && !s.leftAt && s.status !== 'TRANSFERRED' && s.status !== 'TRANSFERRED_CLASS')
+        .filter(
+          (s) =>
+            !s.isTransferred &&
+            !s.leftAt &&
+            s.status !== 'TRANSFERRED' &&
+            s.status !== 'TRANSFERRED_CLASS',
+        )
         .map((s) => ({
           ...s,
           pickupNote: s.pickupNote || '',
@@ -321,8 +340,8 @@ export function ChildDismissalPanel({
             pickupPersonName: s.pickupPersonName || '',
             pickupRelationship: s.pickupRelationship || '',
             pickupNote: s.pickupNote || '',
-          }))
-        )
+          })),
+        ),
       );
       if (onDismissalChangeRef.current) {
         onDismissalChangeRef.current(res);
@@ -349,7 +368,7 @@ export function ChildDismissalPanel({
         pickupPersonName: s.pickupPersonName || '',
         pickupRelationship: s.pickupRelationship || '',
         pickupNote: s.pickupNote || '',
-      }))
+      })),
     );
     return current !== initialSnapshot;
   }, [students, initialSnapshot]);
@@ -359,7 +378,7 @@ export function ChildDismissalPanel({
   const presentCount = useMemo(() => students.filter((s) => s.isPresent).length, [students]);
   const undismissedPresentCount = useMemo(
     () => students.filter((s) => s.isPresent && !s.isDismissed).length,
-    [students]
+    [students],
   );
   const isAllDismissed = presentCount > 0 && undismissedPresentCount === 0;
   const formattedDate = useMemo(() => {
@@ -377,7 +396,7 @@ export function ChildDismissalPanel({
       (s) =>
         (s.name && s.name.toLowerCase().includes(q)) ||
         (s.code && s.code.toLowerCase().includes(q)) ||
-        (s.pickupPersonName && s.pickupPersonName.toLowerCase().includes(q))
+        (s.pickupPersonName && s.pickupPersonName.toLowerCase().includes(q)),
     );
   }, [students, searchQuery]);
 
@@ -392,12 +411,12 @@ export function ChildDismissalPanel({
       hour12: false,
     });
     const targetDateStr = date || new Date().toISOString().slice(0, 10);
-    const targetTimeIso = targetDateStr === new Date().toISOString().slice(0, 10)
-      ? now.toISOString()
-      : `${targetDateStr}T${currentTime}:00.000Z`;
+    const targetTimeIso =
+      targetDateStr === new Date().toISOString().slice(0, 10)
+        ? now.toISOString()
+        : `${targetDateStr}T${currentTime}:00.000Z`;
 
-    const pName =
-      person.name || (person.relationship ? `${person.relationship} bé` : 'Phụ huynh');
+    const pName = person.name || (person.relationship ? `${person.relationship} bé` : 'Phụ huynh');
     const pRel = person.relationship || 'Phụ huynh';
     const pPhone = person.phone || null;
     const pCitizenId = person.citizenId || null;
@@ -415,11 +434,13 @@ export function ChildDismissalPanel({
             pickupRelationship: pRel,
             pickupPersonPhone: pPhone,
             pickupCitizenId: pCitizenId,
-            isAuthPickup: Boolean(person.isAuth || (person.id && String(person.id).startsWith('auth_'))),
+            isAuthPickup: Boolean(
+              person.isAuth || (person.id && String(person.id).startsWith('auth_')),
+            ),
           };
         }
         return s;
-      })
+      }),
     );
 
     try {
@@ -440,13 +461,13 @@ export function ChildDismissalPanel({
       toast.success(
         isVi
           ? `Đã ghi nhận ${pRel} (${pName}) đón bé ${student.name} lúc ${currentTime}!`
-          : `Dismissal recorded for ${student.name}!`
+          : `Dismissal recorded for ${student.name}!`,
       );
     } catch (err) {
       console.error('Quick dismissal failed:', err);
       toast.error(
         err?.response?.data?.message ||
-        (isVi ? 'Ghi nhận đón trẻ thất bại' : 'Failed to record dismissal')
+          (isVi ? 'Ghi nhận đón trẻ thất bại' : 'Failed to record dismissal'),
       );
       fetchDismissalData();
     }
@@ -466,7 +487,7 @@ export function ChildDismissalPanel({
       toast.error(
         isVi
           ? 'Học sinh vắng mặt hoặc chưa điểm danh, không thể đón trẻ!'
-          : 'Student is absent or not checked in!'
+          : 'Student is absent or not checked in!',
       );
       return;
     }
@@ -514,12 +535,12 @@ export function ChildDismissalPanel({
         const matchedParent = (student.parents || []).find(
           (p) =>
             (student.pickupPersonName && p.name === student.pickupPersonName) ||
-            (student.pickupRelationship && p.relationship === student.pickupRelationship)
+            (student.pickupRelationship && p.relationship === student.pickupRelationship),
         );
         const matchedAuth = (student.authorizations || []).find(
           (a) =>
             (student.pickupPersonName && a.name === student.pickupPersonName) ||
-            (student.pickupRelationship && a.relationship === student.pickupRelationship)
+            (student.pickupRelationship && a.relationship === student.pickupRelationship),
         );
 
         if (matchedAuth) {
@@ -590,7 +611,7 @@ export function ChildDismissalPanel({
       toast.error(
         isVi
           ? 'Định dạng tệp không được hỗ trợ. Vui lòng chọn ảnh JPG, PNG hoặc WebP.'
-          : 'Please select a JPG, PNG or WebP image.'
+          : 'Please select a JPG, PNG or WebP image.',
       );
       return;
     }
@@ -691,7 +712,7 @@ export function ChildDismissalPanel({
           };
         }
         return s;
-      })
+      }),
     );
 
     setModalStudent(null);
@@ -715,14 +736,14 @@ export function ChildDismissalPanel({
       toast.success(
         isVi
           ? `Đã ghi nhận ${savedRel} (${savedName}) đón bé ${savedStudent.name}!`
-          : `Dismissal recorded for ${savedStudent.name}!`
+          : `Dismissal recorded for ${savedStudent.name}!`,
       );
       fetchDismissalData();
     } catch (err) {
       console.error('Record dismissal failed:', err);
       toast.error(
         err?.response?.data?.message ||
-        (isVi ? 'Ghi nhận đón trẻ thất bại' : 'Failed to record dismissal')
+          (isVi ? 'Ghi nhận đón trẻ thất bại' : 'Failed to record dismissal'),
       );
       fetchDismissalData();
     }
@@ -749,7 +770,7 @@ export function ChildDismissalPanel({
           };
         }
         return s;
-      })
+      }),
     );
 
     try {
@@ -757,7 +778,7 @@ export function ChildDismissalPanel({
       toast.success(
         isVi
           ? `Đã hoàn tác: bé ${student.name} quay lại lớp`
-          : `Dismissal undone for ${student.name}`
+          : `Dismissal undone for ${student.name}`,
       );
       fetchDismissalData();
     } catch (err) {
@@ -770,9 +791,7 @@ export function ChildDismissalPanel({
   // Inline note change in table
   const handleNoteChange = (id, newNote) => {
     if (readOnly) return;
-    setStudents((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, pickupNote: newNote } : s))
-    );
+    setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, pickupNote: newNote } : s)));
   };
 
   // Handle Save All Dismissals (called after user confirms in dialog)
@@ -789,13 +808,16 @@ export function ChildDismissalPanel({
         minute: '2-digit',
         hour12: false,
       });
-      const targetTimeIso = targetDateStr === new Date().toISOString().slice(0, 10)
-        ? now.toISOString()
-        : `${targetDateStr}T${currentTime}:00.000Z`;
+      const targetTimeIso =
+        targetDateStr === new Date().toISOString().slice(0, 10)
+          ? now.toISOString()
+          : `${targetDateStr}T${currentTime}:00.000Z`;
 
       const presentStudents = students.filter((s) => s.isPresent);
       if (presentStudents.length === 0) {
-        toast.warning(isVi ? 'Không có học sinh nào có mặt hôm nay.' : 'No students present today.');
+        toast.warning(
+          isVi ? 'Không có học sinh nào có mặt hôm nay.' : 'No students present today.',
+        );
         return;
       }
 
@@ -824,7 +846,8 @@ export function ChildDismissalPanel({
             : firstActual || { name: `Phụ huynh bé ${s.name}`, relationship: 'Phụ huynh' };
 
         const pName =
-          chosen.name || (chosen.relationship ? `${chosen.relationship} bé` : `Phụ huynh bé ${s.name}`);
+          chosen.name ||
+          (chosen.relationship ? `${chosen.relationship} bé` : `Phụ huynh bé ${s.name}`);
         const pRel = chosen.relationship || 'Phụ huynh';
 
         return {
@@ -862,13 +885,13 @@ export function ChildDismissalPanel({
             pickupPhotoUrl: rec.pickupPhotoUrl,
             pickupNote: rec.pickupNote,
           };
-        })
+        }),
       );
 
       toast.success(
         isVi
           ? `Đã lưu thông tin đón trẻ cho tất cả ${records.length} học sinh!`
-          : `Dismissal records saved for all ${records.length} students!`
+          : `Dismissal records saved for all ${records.length} students!`,
       );
       setInitialSnapshot(
         JSON.stringify(
@@ -878,8 +901,8 @@ export function ChildDismissalPanel({
             pickupPersonName: s.pickupPersonName || '',
             pickupRelationship: s.pickupRelationship || '',
             pickupNote: s.pickupNote || '',
-          }))
-        )
+          })),
+        ),
       );
       fetchDismissalData();
     } catch (err) {
@@ -926,7 +949,7 @@ export function ChildDismissalPanel({
           pickupPersonPhone: null,
           pickupCitizenId: null,
           pickupPhotoUrl: null,
-        }))
+        })),
       );
 
       toast.success(isVi ? 'Đã xóa toàn bộ thông tin đón trẻ ngày này' : 'All dismissals cleared');
@@ -948,7 +971,7 @@ export function ChildDismissalPanel({
         hideHeader
           ? 'flex-1 flex flex-col justify-between min-h-0'
           : 'w-[520px] sm:w-[580px] border-l border-border bg-card flex flex-col justify-between shrink-0 select-none z-10',
-        className
+        className,
       )}
       data-name="ChildDismissalPanel"
     >
@@ -1019,14 +1042,20 @@ export function ChildDismissalPanel({
                 'relative h-8 px-3 text-[12px] font-medium rounded-none border transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 select-none shadow-2xs',
                 pendingAuthorizationsCount > 0
                   ? 'border-[#1447e6] text-[#1447e6] bg-blue-50/50 dark:bg-blue-950/30 hover:bg-blue-100/60 dark:hover:bg-blue-900/40'
-                  : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted/60'
+                  : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted/60',
               )}
-              title={isVi ? 'Xem và duyệt yêu cầu ủy quyền đưa đón từ phụ huynh' : 'Review pickup authorizations from parents'}
+              title={
+                isVi
+                  ? 'Xem và duyệt yêu cầu ủy quyền đưa đón từ phụ huynh'
+                  : 'Review pickup authorizations from parents'
+              }
             >
               <HugeiconsIcon
                 icon={TaskDone01Icon}
                 size={14}
-                className={pendingAuthorizationsCount > 0 ? 'text-[#1447e6]' : 'text-muted-foreground'}
+                className={
+                  pendingAuthorizationsCount > 0 ? 'text-[#1447e6]' : 'text-muted-foreground'
+                }
               />
               <span>{isVi ? 'Yêu cầu ủy quyền' : 'Authorizations'}</span>
               {pendingAuthorizationsCount > 0 && (
@@ -1067,11 +1096,8 @@ export function ChildDismissalPanel({
         <table className="w-full text-[12.5px] border-collapse min-w-[500px]">
           <thead>
             <tr className="border-b border-border/60 text-muted-foreground text-[11.5px] whitespace-nowrap">
-              <th className="text-left font-medium pb-2 whitespace-nowrap w-[160px] min-w-[150px]">
+              <th className="text-left font-medium pb-2 whitespace-nowrap w-[180px] min-w-[180px]">
                 {t('attendance.studentCol', 'Học sinh')}
-              </th>
-              <th className="w-[70px] text-center font-medium pb-2 whitespace-nowrap">
-                {t('attendance.statusCol', 'Điểm danh')}
               </th>
               <th className="w-[260px] min-w-[220px] text-left font-medium pb-2 pl-2 whitespace-nowrap">
                 {t('dismissal.statusCol', 'Đón trẻ')}
@@ -1084,13 +1110,13 @@ export function ChildDismissalPanel({
           <tbody className="divide-y divide-border/40">
             {loading ? (
               <tr>
-                <td colSpan={4} className="py-8 text-center text-[12.5px] text-muted-foreground">
+                <td colSpan={3} className="py-8 text-center text-[12.5px] text-muted-foreground">
                   {isVi ? 'Đang tải dữ liệu đón trẻ...' : 'Loading dismissal data...'}
                 </td>
               </tr>
             ) : filteredStudents.length === 0 ? (
               <tr>
-                <td colSpan={4} className="py-8 text-center text-[12.5px] text-muted-foreground">
+                <td colSpan={3} className="py-8 text-center text-[12.5px] text-muted-foreground">
                   {searchQuery.trim()
                     ? isVi
                       ? 'Không tìm thấy học sinh phù hợp'
@@ -1108,10 +1134,7 @@ export function ChildDismissalPanel({
                 let availablePickups = [];
                 if (activeAuths.length > 0) {
                   // Dành slot cuối cho người được ủy quyền
-                  availablePickups = [
-                    ...validParents.slice(0, 3),
-                    ...activeAuths.slice(0, 1),
-                  ];
+                  availablePickups = [...validParents.slice(0, 3), ...activeAuths.slice(0, 1)];
                 } else {
                   availablePickups = validParents.slice(0, 4);
                 }
@@ -1119,11 +1142,10 @@ export function ChildDismissalPanel({
 
                 const isAuthDismissal = Boolean(
                   st.isAuthPickup ||
-                  (st.pickupRelationship && (
-                    st.pickupRelationship.toLowerCase().includes('ủy quyền') ||
-                    st.pickupRelationship.toLowerCase().includes('uy quyen') ||
-                    st.pickupRelationship.toLowerCase().includes('auth')
-                  )) ||
+                  (st.pickupRelationship &&
+                    (st.pickupRelationship.toLowerCase().includes('ủy quyền') ||
+                      st.pickupRelationship.toLowerCase().includes('uy quyen') ||
+                      st.pickupRelationship.toLowerCase().includes('auth'))) ||
                   (st.authorizations || []).some((a) => {
                     const pName = (st.pickupPersonName || '').trim().toLowerCase();
                     const aName = (a.name || '').trim().toLowerCase();
@@ -1132,17 +1154,19 @@ export function ChildDismissalPanel({
                     const pRel = (st.pickupRelationship || '').trim().toLowerCase();
                     const aRel = (a.relationship || '').trim().toLowerCase();
                     return (
-                      (pName && aName && (pName === aName || pName.includes(aName) || aName.includes(pName))) ||
+                      (pName &&
+                        aName &&
+                        (pName === aName || pName.includes(aName) || aName.includes(pName))) ||
                       (pPhone && aPhone && pPhone === aPhone) ||
                       (pRel && aRel && pRel === aRel)
                     );
-                  })
+                  }),
                 );
 
                 return (
                   <tr key={st.id} className="h-12 hover:bg-muted/30 transition-colors">
                     {/* Student profile */}
-                    <td className="py-1.5 pr-2 w-[160px] min-w-[150px]">
+                    <td className="py-1.5 pr-2 w-[180px] min-w-[180px]">
                       <div className="flex items-center gap-2">
                         <img
                           src={`https://api.dicebear.com/10.x/critters/svg?seed=${encodeURIComponent(st.code)}&backgroundColor=ff2e63,00c2a8,ffb300,3d5afe,8e24aa,00e676`}
@@ -1153,32 +1177,19 @@ export function ChildDismissalPanel({
                           <span className="font-medium text-foreground text-[12px] truncate max-w-[130px]">
                             {st.name}
                           </span>
-                          <span className="text-[10.5px] text-muted-foreground font-mono">
-                            {st.code}
-                          </span>
+                          <div className="flex items-center gap-1 text-[10.5px] text-muted-foreground truncate max-w-[155px]">
+                            <span className="font-mono shrink-0">{st.code}</span>
+                            {st.isFromOldClass && (
+                              <span
+                                className="truncate text-muted-foreground/80"
+                                title={`Lớp cũ: ${st.sourceClassName || 'Lớp trước'}${st.checkOutByName ? ` • Trả trẻ: ${st.checkOutByName}` : ''}`}
+                              >
+                                · {st.sourceClassName || 'Lớp cũ'}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </td>
-
-                    {/* Điểm danh badge (Lấy từ bảng Điểm danh) */}
-                    <td className="w-[70px] text-center py-1.5 px-1 whitespace-nowrap">
-                      {st.isPresent ? (
-                        <span className="inline-flex items-center justify-center h-5 px-1.5 font-bold text-[11px] bg-blue-100 dark:bg-blue-950/60 text-[#1447e6] border border-blue-200 dark:border-blue-800/50">
-                          {isVi ? 'Có' : 'P'}
-                        </span>
-                      ) : st.attendanceStatus === 'EXCUSED_ABSENCE' ? (
-                        <span className="inline-flex items-center justify-center h-5 px-1.5 font-bold text-[11px] bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
-                          {isVi ? 'CP' : 'EA'}
-                        </span>
-                      ) : st.attendanceStatus === 'UNEXCUSED_ABSENCE' ? (
-                        <span className="inline-flex items-center justify-center h-5 px-1.5 font-bold text-[11px] bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50">
-                          {isVi ? 'KP' : 'UA'}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center justify-center h-5 px-1.5 text-[11px] bg-muted text-muted-foreground border border-border">
-                          —
-                        </span>
-                      )}
                     </td>
 
                     {/* Trạng thái đón trẻ: Segmented buttons hoặc [Quan hệ] · [Tên] · [Giờ] */}
@@ -1202,7 +1213,7 @@ export function ChildDismissalPanel({
                               'text-[12.5px] font-semibold transition-colors shrink-0',
                               isAuthDismissal
                                 ? 'text-amber-700 dark:text-amber-400 group-hover:text-amber-500 dark:group-hover:text-amber-300'
-                                : 'text-foreground group-hover:text-primary'
+                                : 'text-foreground group-hover:text-primary',
                             )}
                           >
                             {st.pickupRelationship || (isVi ? 'Đã đón' : 'Dismissed')}
@@ -1223,7 +1234,7 @@ export function ChildDismissalPanel({
                                       'text-[11px]',
                                       isAuthDismissal
                                         ? 'text-amber-600/70 group-hover:text-amber-500/80'
-                                        : 'text-muted-foreground/60'
+                                        : 'text-muted-foreground/60',
                                     )}
                                   >
                                     ·
@@ -1233,7 +1244,7 @@ export function ChildDismissalPanel({
                                       'text-[12.5px] font-medium transition-colors truncate max-w-[130px]',
                                       isAuthDismissal
                                         ? 'text-amber-900 dark:text-amber-200 group-hover:text-amber-500 dark:group-hover:text-amber-300'
-                                        : 'text-foreground/90 group-hover:text-primary'
+                                        : 'text-foreground/90 group-hover:text-primary',
                                     )}
                                   >
                                     {cleanName}
@@ -1248,7 +1259,7 @@ export function ChildDismissalPanel({
                               'text-[11px]',
                               isAuthDismissal
                                 ? 'text-amber-600/70 group-hover:text-amber-500/80'
-                                : 'text-muted-foreground/60'
+                                : 'text-muted-foreground/60',
                             )}
                           >
                             ·
@@ -1258,7 +1269,7 @@ export function ChildDismissalPanel({
                               'text-[12px] font-mono transition-colors shrink-0',
                               isAuthDismissal
                                 ? 'text-amber-800/80 dark:text-amber-400/80 group-hover:text-amber-600 dark:group-hover:text-amber-300'
-                                : 'text-muted-foreground group-hover:text-foreground'
+                                : 'text-muted-foreground group-hover:text-foreground',
                             )}
                           >
                             {st.checkOutTimeFormatted || '16:30'}
@@ -1275,17 +1286,19 @@ export function ChildDismissalPanel({
                               const isAuthorizedPerson = Boolean(
                                 p.isAuth ||
                                 p.isAuthorized ||
-                                (p.relationship && (
-                                  p.relationship.toLowerCase().includes('ủy quyền') ||
-                                  p.relationship.toLowerCase().includes('uy quyen') ||
-                                  p.relationship.toLowerCase().includes('auth')
-                                )) ||
+                                (p.relationship &&
+                                  (p.relationship.toLowerCase().includes('ủy quyền') ||
+                                    p.relationship.toLowerCase().includes('uy quyen') ||
+                                    p.relationship.toLowerCase().includes('auth'))) ||
                                 (st.authorizations || []).some(
                                   (a) =>
                                     (p.id && String(a.id) === String(p.id)) ||
-                                    (p.name && a.name && p.name.trim().toLowerCase() === a.name.trim().toLowerCase()) ||
-                                    (p.phone && a.phone && p.phone.trim() === a.phone.trim())
-                                )
+                                    (p.name &&
+                                      a.name &&
+                                      p.name.trim().toLowerCase() ===
+                                        a.name.trim().toLowerCase()) ||
+                                    (p.phone && a.phone && p.phone.trim() === a.phone.trim()),
+                                ),
                               );
 
                               const isSelected =
@@ -1310,17 +1323,23 @@ export function ChildDismissalPanel({
                                         : 'bg-amber-50/70 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300 hover:bg-amber-100 hover:text-amber-900'
                                       : isSelected
                                         ? 'bg-primary/10 text-primary font-semibold hover:bg-primary hover:text-white'
-                                        : 'text-foreground hover:bg-muted/70'
+                                        : 'text-foreground hover:bg-muted/70',
                                   )}
                                   title={
                                     isAuthorizedPerson
-                                      ? `Ủy quyền (${p.relationship}): ${p.name || ''} (Bấm để chọn đón)`
+                                      ? isVi
+                                        ? `Ủy quyền (${p.relationship}): ${p.name || ''} (Bấm để chọn đón)`
+                                        : `Authorized (${p.relationship}): ${p.name || ''} (Click to select)`
                                       : p.name
-                                        ? `${p.relationship}: ${p.name} (Bấm để chọn đón)`
-                                        : `${p.relationship} (Bấm để chọn đón)`
+                                        ? isVi
+                                          ? `${p.relationship}: ${p.name} (Bấm để chọn đón)`
+                                          : `${p.relationship}: ${p.name} (Click to select)`
+                                        : isVi
+                                          ? `${p.relationship} (Bấm để chọn đón)`
+                                          : `${p.relationship} (Click to select)`
                                   }
                                 >
-                                  <span>{getShortRelationshipLabel(p.relationship)}</span>
+                                  <span>{getShortRelationshipLabel(p.relationship, isVi)}</span>
                                 </button>
                               );
                             })
@@ -1332,12 +1351,12 @@ export function ChildDismissalPanel({
                             onClick={() =>
                               handleOpenPickupModal(
                                 st,
-                                defPerson || availablePickups[0] || 'CUSTOM'
+                                defPerson || availablePickups[0] || 'CUSTOM',
                               )
                             }
                             className={cn(
                               'h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer flex items-center justify-center shrink-0',
-                              availablePickups.length > 0 && 'border-l border-border/60'
+                              availablePickups.length > 0 && 'border-l border-border/60',
                             )}
                             title={
                               isVi
@@ -1351,22 +1370,24 @@ export function ChildDismissalPanel({
                       )}
                     </td>
 
-                    {/* Dặn dò / Ghi chú (Disabled nếu không có mặt) */}
+                    {/* Dặn dò / Ghi chú (Disabled nếu không có mặt hoặc chỉ xem) */}
                     <td className="py-1 pl-3 min-w-[130px]">
                       <input
                         type="text"
                         value={st.pickupNote || ''}
                         onChange={(e) => handleNoteChange(st.id, e.target.value)}
                         placeholder={
-                          st.isPresent
-                            ? isVi
-                              ? 'Dặn dò phụ huynh...'
-                              : 'Note...'
-                            : isVi
-                              ? 'Không có mặt'
-                              : 'Absent'
+                          readOnly
+                            ? ''
+                            : st.isPresent
+                              ? isVi
+                                ? 'Dặn dò phụ huynh...'
+                                : 'Note...'
+                              : isVi
+                                ? 'Không có mặt'
+                                : 'Absent'
                         }
-                        disabled={!st.isPresent}
+                        disabled={readOnly || !st.isPresent}
                         className="w-full h-7 px-2.5 text-[11.5px] border border-border bg-background text-foreground rounded-none focus:outline-hidden focus:border-[#1447e6] disabled:opacity-40 disabled:cursor-not-allowed"
                       />
                     </td>
@@ -1386,9 +1407,9 @@ export function ChildDismissalPanel({
               <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
               <span>
                 {isVi
-                  ? (dismissedCount === presentCount && presentCount > 0
+                  ? dismissedCount === presentCount && presentCount > 0
                     ? `Đã đón hết (${dismissedCount}/${presentCount})`
-                    : `Đã đón trẻ (${dismissedCount}/${presentCount || students.length})`)
+                    : `Đã đón trẻ (${dismissedCount}/${presentCount || students.length})`
                   : `Dismissed (${dismissedCount}/${presentCount || students.length})`}
               </span>
             </span>
@@ -1432,10 +1453,15 @@ export function ChildDismissalPanel({
               )}
               {(!isAllDismissed || isDirty) && (
                 <Button
+                  ref={saveBtnRef}
                   type="button"
                   onClick={() => {
                     if (presentCount === 0) {
-                      toast.warning(isVi ? 'Không có học sinh nào có mặt hôm nay.' : 'No students present today.');
+                      toast.warning(
+                        isVi
+                          ? 'Không có học sinh nào có mặt hôm nay.'
+                          : 'No students present today.',
+                      );
                       return;
                     }
                     setShowSaveConfirmDialog(true);
@@ -1445,11 +1471,19 @@ export function ChildDismissalPanel({
                     'rounded-none h-9 text-[13px] px-5 font-medium transition-colors shadow-none',
                     presentCount > 0 && !isSaving && !isCleaning
                       ? 'bg-[#1447e6] hover:bg-[#123ec4] text-white cursor-pointer'
-                      : 'bg-muted/80 text-muted-foreground border border-border/80 cursor-not-allowed opacity-60'
+                      : 'bg-muted/80 text-muted-foreground border border-border/80 cursor-not-allowed opacity-60',
                   )}
-                  title={presentCount === 0 ? (isVi ? 'Không có học sinh có mặt để lưu' : 'No students present') : undefined}
+                  title={
+                    presentCount === 0
+                      ? isVi
+                        ? 'Không có học sinh có mặt để lưu'
+                        : 'No students present'
+                      : undefined
+                  }
                 >
-                  {isSaving ? t('common.saving', 'Đang lưu...') : t('dismissal.saveDismissal', 'Lưu đón trẻ')}
+                  {isSaving
+                    ? t('common.saving', 'Đang lưu...')
+                    : t('dismissal.saveDismissal', 'Lưu đón trẻ')}
                 </Button>
               )}
             </>
@@ -1500,7 +1534,8 @@ export function ChildDismissalPanel({
               {/* Chọn người đón dạng Select dropdown clean & gọn gàng */}
               <div className="flex flex-col gap-1">
                 <label className="text-[12px] font-medium text-foreground">
-                  {isVi ? 'Chọn người đón' : 'Select pickup person'} <span className="text-rose-500">*</span>
+                  {isVi ? 'Chọn người đón' : 'Select pickup person'}{' '}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <select
@@ -1513,7 +1548,9 @@ export function ChildDismissalPanel({
                         handleSelectPersonInModal(val, pObj);
                       } else if (val.startsWith('AUTH_')) {
                         const aId = val.replace('AUTH_', '');
-                        const aObj = (modalStudent.authorizations || []).find((a) => String(a.id) === aId);
+                        const aObj = (modalStudent.authorizations || []).find(
+                          (a) => String(a.id) === aId,
+                        );
                         handleSelectPersonInModal(val, aObj);
                       } else {
                         handleSelectPersonInModal('CUSTOM');
@@ -1529,7 +1566,8 @@ export function ChildDismissalPanel({
 
                     {(modalStudent.authorizations || []).map((a) => (
                       <option key={a.id} value={`AUTH_${a.id}`}>
-                        {a.relationship || (isVi ? 'Ủy quyền' : 'Delegate')}: {a.name} ({isVi ? 'Ủy quyền' : 'Authorized'})
+                        {a.relationship || (isVi ? 'Ủy quyền' : 'Delegate')}: {a.name} (
+                        {isVi ? 'Ủy quyền' : 'Authorized'})
                       </option>
                     ))}
                   </select>
@@ -1540,95 +1578,93 @@ export function ChildDismissalPanel({
               </div>
 
               {/* Khối 1: Thẻ nhận diện hồ sơ (Chỉ hiển thị khi chọn người trong danh sách) */}
-              {activePersonTab !== 'CUSTOM' && (() => {
-                const selectedParentObj = (modalStudent.parents || []).find(
-                  (p) =>
-                    activePersonTab === `PARENT_${p.id}` ||
-                    (modalForm.pickupName && p.name === modalForm.pickupName)
-                );
-                const selectedAuthObj = (modalStudent.authorizations || []).find(
-                  (a) =>
-                    activePersonTab === `AUTH_${a.id}` ||
-                    (modalForm.pickupName && a.name === modalForm.pickupName)
-                );
-                const isAuthPerson = Boolean(
-                  activePersonTab.startsWith('AUTH_') ||
-                  selectedAuthObj ||
-                  (modalForm.pickupRelationship &&
-                    (modalForm.pickupRelationship.toLowerCase().includes('ủy quyền') ||
-                      modalForm.pickupRelationship.toLowerCase().includes('uy quyen') ||
-                      modalForm.pickupRelationship.toLowerCase().includes('auth')))
-                );
-                const personObj = isAuthPerson
-                  ? (selectedAuthObj || selectedParentObj)
-                  : (selectedParentObj || selectedAuthObj);
-                const personAvatar = personObj?.photoUrl
-                  ? personObj.photoUrl
-                  : getParentAvatarUrl(
-                    personObj?.avatarUrl,
-                    personObj?.name || modalForm.pickupName || (isAuthPerson ? 'UQ' : 'PH')
+              {activePersonTab !== 'CUSTOM' &&
+                (() => {
+                  const selectedParentObj = (modalStudent.parents || []).find(
+                    (p) =>
+                      activePersonTab === `PARENT_${p.id}` ||
+                      (modalForm.pickupName && p.name === modalForm.pickupName),
                   );
+                  const selectedAuthObj = (modalStudent.authorizations || []).find(
+                    (a) =>
+                      activePersonTab === `AUTH_${a.id}` ||
+                      (modalForm.pickupName && a.name === modalForm.pickupName),
+                  );
+                  const isAuthPerson = Boolean(
+                    activePersonTab.startsWith('AUTH_') ||
+                    selectedAuthObj ||
+                    (modalForm.pickupRelationship &&
+                      (modalForm.pickupRelationship.toLowerCase().includes('ủy quyền') ||
+                        modalForm.pickupRelationship.toLowerCase().includes('uy quyen') ||
+                        modalForm.pickupRelationship.toLowerCase().includes('auth'))),
+                  );
+                  const personObj = isAuthPerson
+                    ? selectedAuthObj || selectedParentObj
+                    : selectedParentObj || selectedAuthObj;
+                  const personAvatar = personObj?.photoUrl
+                    ? personObj.photoUrl
+                    : getParentAvatarUrl(
+                        personObj?.avatarUrl,
+                        personObj?.name || modalForm.pickupName || (isAuthPerson ? 'UQ' : 'PH'),
+                      );
 
-                return (
-                  <div
-                    className={cn(
-                      'flex items-center gap-3 p-2.5 border rounded-none transition-colors',
-                      isAuthPerson
-                        ? 'border-amber-300 bg-amber-50 dark:border-amber-700/70 dark:bg-amber-950/40'
-                        : 'border-border bg-muted/25'
-                    )}
-                  >
-                    {/* Avatar cố định 48x48px (DiceBear 9.x / DB hồ sơ / Ảnh ủy quyền) - Bấm phóng to */}
+                  return (
                     <div
-                      className="w-12 h-12 min-w-[48px] min-h-[48px] max-w-[48px] max-h-[48px] shrink-0 rounded-none overflow-hidden border border-border/80 bg-background cursor-zoom-in hover:opacity-85 transition-opacity"
-                      onClick={() =>
-                        setZoomImage({
-                          src: personAvatar,
-                          title: `${isAuthPerson ? (isVi ? 'Người được ủy quyền' : 'Authorized Person') : (isVi ? 'Hồ sơ phụ huynh' : 'Parent Profile')}: ${modalForm.pickupName || 'PH'}`,
-                        })
-                      }
-                      title={isVi ? 'Bấm để xem ảnh lớn' : 'Click to enlarge'}
-                    >
-                      <img
-                        src={personAvatar}
-                        alt={modalForm.pickupName || 'Người đón'}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = getParentAvatarUrl(null, modalForm.pickupName || 'PH');
-                        }}
-                      />
-                    </div>
-
-                    {/* Thông tin hồ sơ người đón: bỏ badge, bỏ CCCD kế bên SĐT */}
-                    <div className="flex-1 min-w-0 flex flex-col justify-center">
-                      <span className="text-[13.5px] font-semibold text-foreground truncate">
-                        {modalForm.pickupName || (isVi ? 'Chưa nhập họ tên' : 'No name entered')}
-                      </span>
-                      <div className="text-[11.5px] text-muted-foreground font-mono truncate mt-0.5">
-                        {modalForm.pickupPhone ? `SĐT: ${modalForm.pickupPhone}` : (isVi ? 'Chưa có SĐT' : 'No phone')}
-                      </div>
-                    </div>
-
-                    <span
                       className={cn(
-                        'text-[11px] px-2 py-0.5 border shrink-0 font-medium',
+                        'flex items-center gap-3 p-2.5 border rounded-none transition-colors',
                         isAuthPerson
-                          ? 'text-amber-800 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-900/40 border-amber-300 dark:border-amber-700'
-                          : 'text-muted-foreground bg-background border-border/70'
+                          ? 'border-amber-300 bg-amber-50 dark:border-amber-700/70 dark:bg-amber-950/40'
+                          : 'border-border bg-muted/25',
                       )}
                     >
-                      {isVi ? 'Hồ sơ nhận diện' : 'Profile'}
-                    </span>
-                  </div>
-                );
-              })()}
+                      {/* Avatar cố định 48x48px (DiceBear 9.x / DB hồ sơ / Ảnh ủy quyền) - Bấm phóng to */}
+                      <div
+                        className="w-12 h-12 min-w-[48px] min-h-[48px] max-w-[48px] max-h-[48px] shrink-0 rounded-none overflow-hidden border border-border/80 bg-background cursor-zoom-in hover:opacity-85 transition-opacity"
+                        onClick={() =>
+                          setZoomImage({
+                            src: personAvatar,
+                            title: `${isAuthPerson ? (isVi ? 'Người được ủy quyền' : 'Authorized Person') : isVi ? 'Hồ sơ phụ huynh' : 'Parent Profile'}: ${modalForm.pickupName || 'PH'}`,
+                          })
+                        }
+                        title={isVi ? 'Bấm để xem ảnh lớn' : 'Click to enlarge'}
+                      >
+                        <img
+                          src={personAvatar}
+                          alt={modalForm.pickupName || 'Người đón'}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = getParentAvatarUrl(
+                              null,
+                              modalForm.pickupName || 'PH',
+                            );
+                          }}
+                        />
+                      </div>
+
+                      {/* Thông tin hồ sơ người đón: bỏ badge, bỏ CCCD kế bên SĐT */}
+                      <div className="flex-1 min-w-0 flex flex-col justify-center">
+                        <span className="text-[13.5px] font-semibold text-foreground truncate">
+                          {modalForm.pickupName || (isVi ? 'Chưa nhập họ tên' : 'No name entered')}
+                        </span>
+                        <div className="text-[11.5px] text-muted-foreground font-mono truncate mt-0.5">
+                          {modalForm.pickupPhone
+                            ? `SĐT: ${modalForm.pickupPhone}`
+                            : isVi
+                              ? 'Chưa có SĐT'
+                              : 'No phone'}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
 
               {/* Khối 2: Lưới các trường nhập thông tin: 2 cột x 2 dòng cân đối */}
               <div className="grid grid-cols-2 gap-3 pt-0.5">
                 <div className="flex flex-col gap-1">
                   <label className="text-[12px] font-medium text-foreground">
-                    {isVi ? 'Họ và tên người đón' : 'Full name'} <span className="text-rose-500">*</span>
+                    {isVi ? 'Họ và tên người đón' : 'Full name'}{' '}
+                    <span className="text-rose-500">*</span>
                   </label>
                   <Input
                     type="text"
@@ -1644,7 +1680,8 @@ export function ChildDismissalPanel({
 
                 <div className="flex flex-col gap-1">
                   <label className="text-[12px] font-medium text-foreground">
-                    {isVi ? 'Mối quan hệ với bé' : 'Relationship'} <span className="text-rose-500">*</span>
+                    {isVi ? 'Mối quan hệ với bé' : 'Relationship'}{' '}
+                    <span className="text-rose-500">*</span>
                   </label>
                   <Input
                     type="text"
@@ -1694,7 +1731,11 @@ export function ChildDismissalPanel({
               <div className="flex flex-col gap-1.5 pt-0.5">
                 <div className="flex items-center justify-between">
                   <label className="text-[12px] font-medium text-foreground flex items-center gap-1.5">
-                    <HugeiconsIcon icon={Upload01Icon} size={13} className="text-muted-foreground" />
+                    <HugeiconsIcon
+                      icon={Upload01Icon}
+                      size={13}
+                      className="text-muted-foreground"
+                    />
                     <span>{isVi ? 'Ảnh đón bé' : 'Pickup photo'}</span>
                   </label>
                 </div>
@@ -1956,7 +1997,7 @@ export function ChildDismissalPanel({
           try {
             const raw = localStorage.getItem(`sorak_pickup_defaults_${classId}`);
             setDefaultsMap(raw ? JSON.parse(raw) : {});
-          } catch { }
+          } catch {}
           fetchDismissalData();
         }}
       />

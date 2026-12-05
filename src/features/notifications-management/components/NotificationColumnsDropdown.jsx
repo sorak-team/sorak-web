@@ -1,10 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  ArrowDown01Icon,
-  CheckmarkSquare02Icon,
-} from '@hugeicons/core-free-icons';
+import { ArrowDown01Icon, CheckmarkSquare02Icon } from '@hugeicons/core-free-icons';
 import {
   DropdownMenu,
   DropdownMenuTrigger,

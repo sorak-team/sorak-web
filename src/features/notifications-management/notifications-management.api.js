@@ -57,4 +57,3 @@ export const notificationsManagementApi = {
     return response.data?.data || response.data;
   },
 };
-

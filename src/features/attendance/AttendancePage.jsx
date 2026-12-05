@@ -1,15 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  ArrowLeft02Icon,
-  ArrowRight02Icon,
-  SidebarRightIcon,
-} from '@hugeicons/core-free-icons';
+import { ArrowLeft02Icon, ArrowRight02Icon, SidebarRightIcon } from '@hugeicons/core-free-icons';
 import { attendanceApi } from './attendance.api';
 import { TeacherTimetableGrid } from '@/shared/components/calendar/TeacherTimetableGrid';
-import { WeekPickerCalendar } from '@/shared/components/calendar/WeekPickerCalendar';
+import {
+  WeekPickerCalendar,
+  generateAcademicYearWeeks,
+} from '@/shared/components/calendar/WeekPickerCalendar';
+import { useAcademicYearStore } from '@/features/academic-years';
 import { AttendanceCheckInPanel } from './components/AttendanceCheckInPanel';
 import { useClassesStore, ClassHeaderNav } from '@/features/classes';
 import { NotFoundPage } from '@/features/error';
@@ -18,12 +18,30 @@ import { downloadBlob } from '@/shared/utils/download';
 import { toast } from 'sonner';
 
 export function AttendancePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const { id } = useParams();
   const classes = useClassesStore((state) => state.classes) || [];
   const attachedClassId = useClassesStore((state) => state.attachedClassId);
   const currentClass = classes.find((c) => c.id === id || c.publicId === id);
   const targetClassId = id || attachedClassId || '1';
+
+  const academicYears = useAcademicYearStore((state) => state.academicYears);
+  const selectedYearId = useAcademicYearStore((state) => state.selectedYearId);
+  const currentAcademicYear = useMemo(() => {
+    const classYearId = currentClass?.schoolYearId || currentClass?.school_year_id;
+    return (
+      (classYearId && academicYears.find((y) => String(y.id) === String(classYearId))) ||
+      academicYears.find((y) => String(y.id) === String(selectedYearId)) ||
+      academicYears.find((y) => y.active) ||
+      academicYears[0] ||
+      null
+    );
+  }, [academicYears, selectedYearId, currentClass]);
+
+  const calendarWeeks = useMemo(() => {
+    return generateAcademicYearWeeks(currentAcademicYear);
+  }, [currentAcademicYear]);
 
   const [data, setData] = useState(null);
   const [slots, setSlots] = useState([]);
@@ -134,7 +152,10 @@ export function AttendancePage() {
             {t('attendance.title', 'Điểm danh')}
           </h1>
           <p className="text-[12px] text-muted-foreground font-normal">
-            {t('attendance.subtitle', 'Theo dõi chuyên cần, ghi nhận tình trạng có mặt và vắng mặt của học sinh theo từng buổi học')}
+            {t(
+              'attendance.subtitle',
+              'Theo dõi chuyên cần, ghi nhận tình trạng có mặt và vắng mặt của học sinh theo từng buổi học',
+            )}
           </p>
         </div>
 
@@ -191,44 +212,64 @@ export function AttendancePage() {
       {/* UC 66: Class Attendance Statistics Banner (Tỷ lệ đi học đủ buổi & Tổng số chuyên cần của lớp) */}
       <div className="bg-card border-b border-border px-4 py-2.5 grid grid-cols-2 sm:grid-cols-5 gap-2 shrink-0 select-none">
         <div className="border border-border/70 bg-muted/20 p-2 flex flex-col justify-between">
-          <span className="text-[11px] text-muted-foreground">{t('attendance.kpiPresentRate', 'Tỷ lệ đi học đủ buổi')}</span>
+          <span className="text-[11px] text-muted-foreground">
+            {t('attendance.kpiPresentRate', 'Tỷ lệ đi học đủ buổi')}
+          </span>
           <div className="flex items-baseline gap-1 mt-0.5">
             <span className="text-[18px] font-bold font-mono text-foreground">
               {classStats?.stats?.presentRate ?? 100}%
             </span>
-            <span className="text-[10px] text-muted-foreground">({t('attendance.monthPeriod', 'tháng này')})</span>
+            <span className="text-[10px] text-muted-foreground">
+              ({t('attendance.monthPeriod', 'tháng này')})
+            </span>
           </div>
         </div>
 
         <div className="border border-border/70 bg-muted/20 p-2 flex flex-col justify-between">
-          <span className="text-[11px] text-muted-foreground">{t('attendance.kpiPresentCount', 'Lượt có mặt')}</span>
+          <span className="text-[11px] text-muted-foreground">
+            {t('attendance.kpiPresentCount', 'Lượt có mặt')}
+          </span>
           <span className="text-[18px] font-bold font-mono text-foreground mt-0.5">
             {classStats?.stats?.presentCount ?? 0}
-            <span className="text-[11px] font-normal text-muted-foreground ml-1">/ {classStats?.stats?.totalRecordedSlots ?? 0}</span>
+            <span className="text-[11px] font-normal text-muted-foreground ml-1">
+              / {classStats?.stats?.totalRecordedSlots ?? 0}
+            </span>
           </span>
         </div>
 
         <div className="border border-border/70 bg-muted/20 p-2 flex flex-col justify-between">
-          <span className="text-[11px] text-muted-foreground">{t('attendance.kpiExcusedCount', 'Nghỉ có phép')}</span>
+          <span className="text-[11px] text-muted-foreground">
+            {t('attendance.kpiExcusedCount', 'Nghỉ có phép')}
+          </span>
           <span className="text-[18px] font-bold font-mono text-foreground mt-0.5">
             {classStats?.stats?.excusedCount ?? 0}
-            <span className="text-[11px] font-normal text-muted-foreground ml-1">lượt</span>
+            <span className="text-[11px] font-normal text-muted-foreground ml-1">
+              {isVi ? 'lượt' : 'records'}
+            </span>
           </span>
         </div>
 
         <div className="border border-border/70 bg-muted/20 p-2 flex flex-col justify-between">
-          <span className="text-[11px] text-muted-foreground">{t('attendance.kpiUnexcusedCount', 'Nghỉ không phép')}</span>
+          <span className="text-[11px] text-muted-foreground">
+            {t('attendance.kpiUnexcusedCount', 'Nghỉ không phép')}
+          </span>
           <span className="text-[18px] font-bold font-mono text-foreground mt-0.5">
             {classStats?.stats?.unexcusedCount ?? 0}
-            <span className="text-[11px] font-normal text-muted-foreground ml-1">lượt</span>
+            <span className="text-[11px] font-normal text-muted-foreground ml-1">
+              {isVi ? 'lượt' : 'records'}
+            </span>
           </span>
         </div>
 
         <div className="border border-border/70 bg-muted/20 p-2 flex flex-col justify-between col-span-2 sm:col-span-1">
-          <span className="text-[11px] text-muted-foreground">{t('attendance.kpiTotalStudents', 'Sĩ số lớp')}</span>
+          <span className="text-[11px] text-muted-foreground">
+            {t('attendance.kpiTotalStudents', 'Sĩ số lớp')}
+          </span>
           <span className="text-[18px] font-bold font-mono text-foreground mt-0.5">
             {classStats?.totalStudents ?? students.length}
-            <span className="text-[11px] font-normal text-muted-foreground ml-1">học sinh</span>
+            <span className="text-[11px] font-normal text-muted-foreground ml-1">
+              {isVi ? 'học sinh' : 'students'}
+            </span>
           </span>
         </div>
       </div>
@@ -267,10 +308,10 @@ export function AttendancePage() {
           />
         ) : isCalendarOpen ? (
           <WeekPickerCalendar
-            selectedWeek="w-1"
-            onSelectWeek={(week) => {
-              console.log('Selected week:', week);
-            }}
+            selectedWeek={calendarWeeks[0]?.id || 'w-1'}
+            academicYear={currentAcademicYear}
+            weeks={calendarWeeks}
+            onSelectWeek={() => {}}
           />
         ) : null}
       </div>

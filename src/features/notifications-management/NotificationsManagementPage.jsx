@@ -6,9 +6,7 @@ import {
   Add01Icon,
   Menu01Icon,
   DashboardSquare02Icon,
-  RefreshIcon,
 } from '@hugeicons/core-free-icons';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useNotificationsManagementStore } from './notifications-management.store';
@@ -86,10 +84,13 @@ export function NotificationsManagementPage() {
         {/* Title and Subtitle */}
         <div className="flex flex-col gap-1">
           <h1 className="text-[26px] font-semibold text-foreground tracking-tight">
-            Bản tin
+            {t('notifications.management.title', 'Bản tin')}
           </h1>
           <p className="text-[12px] text-muted-foreground font-normal">
-            Quản lý và phát hành bản tin toàn trường, theo khối, lớp tới giáo viên và phụ huynh
+            {t(
+              'notifications.management.subtitle',
+              'Quản lý và phát hành bản tin toàn trường, theo khối, lớp tới giáo viên và phụ huynh',
+            )}
           </p>
         </div>
 
@@ -149,26 +150,6 @@ export function NotificationsManagementPage() {
             </button>
           </div>
 
-          {/* Refresh Button */}
-          <Button
-            type="button"
-            variant="outline"
-            onClick={async () => {
-              await fetchBroadcasts();
-              toast.success(t('notifications.management.refreshSuccess', 'Đã làm mới danh sách bản tin'));
-            }}
-            disabled={isLoading}
-            className="h-8 px-2.5 text-[13px] rounded-none cursor-pointer flex items-center gap-1.5"
-            title={t('notifications.management.reloadTitle', 'Tải lại danh sách bản tin')}
-          >
-            <HugeiconsIcon
-              icon={RefreshIcon}
-              size={14}
-              className={cn(isLoading && 'animate-spin')}
-            />
-            <span>{t('notifications.management.refresh', 'Làm mới')}</span>
-          </Button>
-
           {/* Add Notification Button */}
           <Button
             type="button"
@@ -188,7 +169,10 @@ export function NotificationsManagementPage() {
           {t('notifications.management.title', 'Danh sách bản tin')}
         </h2>
         <span className="text-[12px] text-muted-foreground font-normal">
-          {t('notifications.management.countLabel', { count: filteredBroadcasts.length, defaultValue: `${filteredBroadcasts.length} bản tin` })}
+          {t('notifications.management.countLabel', {
+            count: filteredBroadcasts.length,
+            defaultValue: `${filteredBroadcasts.length} bản tin`,
+          })}
         </span>
       </div>
 

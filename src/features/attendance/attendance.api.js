@@ -28,7 +28,10 @@ export const attendanceApi = {
    * Delete / clear attendance records
    */
   async clearAttendance(classId = '1', payload = {}) {
-    const response = await apiClient.delete(`/attendance/classes/${classId}/records`, { data: payload, params: payload });
+    const response = await apiClient.delete(`/attendance/classes/${classId}/records`, {
+      data: payload,
+      params: payload,
+    });
     return response.data?.data || response.data;
   },
 
@@ -52,7 +55,10 @@ export const attendanceApi = {
    * Cancel / undo child dismissal
    */
   async cancelDismissal(classId = '1', studentId, params = {}) {
-    const response = await apiClient.delete(`/attendance/classes/${classId}/dismissal/${studentId}`, { params });
+    const response = await apiClient.delete(
+      `/attendance/classes/${classId}/dismissal/${studentId}`,
+      { params },
+    );
     return response.data?.data || response.data;
   },
 
@@ -68,7 +74,9 @@ export const attendanceApi = {
    * Get pickup authorizations for a class
    */
   async getPickupAuthorizations(classId = '1', params = {}) {
-    const response = await apiClient.get(`/attendance/classes/${classId}/authorizations`, { params });
+    const response = await apiClient.get(`/attendance/classes/${classId}/authorizations`, {
+      params,
+    });
     return response.data?.data || response.data;
   },
 
@@ -76,7 +84,9 @@ export const attendanceApi = {
    * Get pickup quota information & blocked dates for a student
    */
   async getStudentPickupQuota(studentId, params = {}) {
-    const response = await apiClient.get(`/attendance/students/${studentId}/pickup-quota`, { params });
+    const response = await apiClient.get(`/attendance/students/${studentId}/pickup-quota`, {
+      params,
+    });
     return response.data?.data || response.data;
   },
 
@@ -92,7 +102,9 @@ export const attendanceApi = {
    * Approve a pickup authorization
    */
   async approvePickupAuthorization(classId = '1', authId) {
-    const response = await apiClient.patch(`/attendance/classes/${classId}/authorizations/${authId}/approve`);
+    const response = await apiClient.patch(
+      `/attendance/classes/${classId}/authorizations/${authId}/approve`,
+    );
     return response.data?.data || response.data;
   },
 
@@ -100,7 +112,10 @@ export const attendanceApi = {
    * Reject a pickup authorization
    */
   async rejectPickupAuthorization(classId = '1', authId, payload = {}) {
-    const response = await apiClient.patch(`/attendance/classes/${classId}/authorizations/${authId}/reject`, payload);
+    const response = await apiClient.patch(
+      `/attendance/classes/${classId}/authorizations/${authId}/reject`,
+      payload,
+    );
     return response.data?.data || response.data;
   },
 
@@ -108,7 +123,9 @@ export const attendanceApi = {
    * Xuất ma trận sổ điểm danh & chuyên cần tháng ra Excel
    */
   async exportAttendanceExcel(classId, params = {}) {
-    const url = classId ? `/attendance/classes/${classId}/export/excel` : '/attendance/export/excel';
+    const url = classId
+      ? `/attendance/classes/${classId}/export/excel`
+      : '/attendance/export/excel';
     const response = await apiClient.get(url, {
       params,
       responseType: 'blob',

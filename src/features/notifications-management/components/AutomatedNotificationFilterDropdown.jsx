@@ -1,10 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  FilterHorizontalIcon,
-  CheckmarkSquare02Icon,
-} from '@hugeicons/core-free-icons';
+import { FilterHorizontalIcon, CheckmarkSquare02Icon } from '@hugeicons/core-free-icons';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -19,22 +16,20 @@ import { cn } from '@/shared/lib/utils';
 export function AutomatedNotificationFilterDropdown() {
   const { t } = useTranslation();
   const automatedCategoryFilter = useNotificationsManagementStore(
-    (state) => state.automatedCategoryFilter
+    (state) => state.automatedCategoryFilter,
   );
   const setAutomatedCategoryFilter = useNotificationsManagementStore(
-    (state) => state.setAutomatedCategoryFilter
+    (state) => state.setAutomatedCategoryFilter,
   );
-  const automatedRoleFilter = useNotificationsManagementStore(
-    (state) => state.automatedRoleFilter
-  );
+  const automatedRoleFilter = useNotificationsManagementStore((state) => state.automatedRoleFilter);
   const setAutomatedRoleFilter = useNotificationsManagementStore(
-    (state) => state.setAutomatedRoleFilter
+    (state) => state.setAutomatedRoleFilter,
   );
   const automatedStatusFilter = useNotificationsManagementStore(
-    (state) => state.automatedStatusFilter
+    (state) => state.automatedStatusFilter,
   );
   const setAutomatedStatusFilter = useNotificationsManagementStore(
-    (state) => state.setAutomatedStatusFilter
+    (state) => state.setAutomatedStatusFilter,
   );
 
   const automatedCategories = [
@@ -42,7 +37,10 @@ export function AutomatedNotificationFilterDropdown() {
     { key: 'PICKUP', label: t('notifications.management.catPickup', 'Ủy quyền đón hộ') },
     { key: 'TRANSFER', label: t('notifications.management.catTransfer', 'Chuyển lớp') },
     { key: 'PLANNING', label: t('notifications.management.catPlanning', 'Kế hoạch giáo dục') },
-    { key: 'ASSESSMENT', label: t('notifications.management.catAssessment', 'Sổ theo dõi & Đánh giá') },
+    {
+      key: 'ASSESSMENT',
+      label: t('notifications.management.catAssessment', 'Sổ theo dõi & Đánh giá'),
+    },
     { key: 'ATTENDANCE', label: t('notifications.management.catAttendance', 'Điểm danh trẻ') },
     { key: 'CALENDAR', label: t('notifications.management.catCalendar', 'Lịch năm học') },
     { key: 'ACCOUNT', label: t('notifications.management.catAccount', 'Tài khoản & Phân lớp') },
@@ -191,4 +189,3 @@ export function AutomatedNotificationFilterDropdown() {
 }
 
 export default AutomatedNotificationFilterDropdown;
-
