@@ -19,7 +19,8 @@ import { useNotificationsManagementStore } from '../notifications-management.sto
 import { cn } from '@/shared/lib/utils';
 
 export function NotificationTable({ paginatedBroadcasts }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const navigate = useNavigate();
   const isLoading = useNotificationsManagementStore((state) => state.isLoading);
   const visibleColumns = useNotificationsManagementStore((state) => state.visibleColumns);
@@ -55,7 +56,10 @@ export function NotificationTable({ paginatedBroadcasts }) {
       }
       case 'CLASS':
         return classIds.length > 1
-          ? t('notifications.management.scopeClassesCount', { count: classIds.length, defaultValue: `${classIds.length} lớp học` })
+          ? t('notifications.management.scopeClassesCount', {
+              count: classIds.length,
+              defaultValue: `${classIds.length} lớp học`,
+            })
           : t('notifications.management.scopeByClass', 'Theo lớp học');
       case 'INDIVIDUAL':
         return t('notifications.management.scopeIndividual', 'Cá nhân');
@@ -82,7 +86,9 @@ export function NotificationTable({ paginatedBroadcasts }) {
   if (!isLoading && (!paginatedBroadcasts || paginatedBroadcasts.length === 0)) {
     return (
       <div className="w-full border border-border bg-card p-12 text-center text-muted-foreground rounded-none">
-        <p className="text-[14px]">{t('notifications.management.noBroadcastsFound', 'Không tìm thấy bản tin nào phù hợp.')}</p>
+        <p className="text-[14px]">
+          {t('notifications.management.noBroadcastsFound', 'Không tìm thấy bản tin nào phù hợp.')}
+        </p>
       </div>
     );
   }
@@ -127,136 +133,144 @@ export function NotificationTable({ paginatedBroadcasts }) {
 
         {/* Table Body matching StudentTable */}
         <tbody className="divide-y divide-border/60">
-          {isLoading && paginatedBroadcasts.length === 0 ? (
-            Array.from({ length: 5 }).map((_, idx) => (
-              <tr key={idx} className="h-[72px] animate-pulse">
-                <td className="px-3">
-                  <div className="flex flex-col gap-1.5 min-w-0">
-                    <div className="h-3.5 w-40 bg-muted/60 rounded-none" />
-                    <div className="h-2.5 w-24 bg-muted/40 rounded-none" />
-                  </div>
-                </td>
-                {visibleColumns.targetScope && (
-                  <td className="px-3"><div className="h-3.5 w-24 bg-muted/50 rounded-none" /></td>
-                )}
-                {visibleColumns.status && (
-                  <td className="px-3"><div className="h-5 w-20 bg-muted/50 rounded-none" /></td>
-                )}
-                {visibleColumns.dispatchTime && (
-                  <td className="px-3"><div className="h-3.5 w-24 bg-muted/50 rounded-none" /></td>
-                )}
-                {visibleColumns.readRate && (
-                  <td className="px-3"><div className="h-3.5 w-20 bg-muted/50 rounded-none" /></td>
-                )}
-                <td className="px-3 text-right">
-                  <div className="size-7 bg-muted/40 rounded-none ml-auto" />
-                </td>
-              </tr>
-            ))
-          ) : (
-            paginatedBroadcasts.map((item) => {
-              const total = item.totalRecipients || 0;
-              const read = item.readCount || 0;
-              const percentage = total > 0 ? Math.round((read / total) * 100) : 0;
-
-              return (
-                <tr
-                  key={item.batchId}
-                  className="h-[72px] hover:bg-muted/40 transition-colors group cursor-default"
-                  data-node-id={`notification-row-${item.batchId}`}
-                >
-                  {/* Notification Info (Title + Code) */}
+          {isLoading && paginatedBroadcasts.length === 0
+            ? Array.from({ length: 5 }).map((_, idx) => (
+                <tr key={idx} className="h-[72px] animate-pulse">
                   <td className="px-3">
-                    <div
-                      onClick={() => navigate(`/notifications/${item.batchId}`)}
-                      className="flex flex-col min-w-0 leading-tight cursor-pointer group/name"
-                    >
-                      <span className="text-[14px] font-medium text-foreground group-hover/name:text-primary transition-colors truncate max-w-[360px]">
-                        {item.title}
-                      </span>
-                      <span className="text-[12px] text-muted-foreground truncate font-mono">
-                        {item.batchId ? item.batchId.substring(0, 8).toUpperCase() : 'BT-SORAK'}
-                      </span>
+                    <div className="flex flex-col gap-1.5 min-w-0">
+                      <div className="h-3.5 w-40 bg-muted/60 rounded-none" />
+                      <div className="h-2.5 w-24 bg-muted/40 rounded-none" />
                     </div>
                   </td>
-
-                  {/* Scope */}
                   {visibleColumns.targetScope && (
-                    <td className="px-3 whitespace-nowrap">
-                      <span className="text-[14px] text-foreground font-normal">
-                        {getScopeLabel(item.targetScope, item.targetGrade, item.targetClassIds)}
-                      </span>
+                    <td className="px-3">
+                      <div className="h-3.5 w-24 bg-muted/50 rounded-none" />
                     </td>
                   )}
-
-                  {/* Status Badge matching StudentTable status */}
                   {visibleColumns.status && (
-                    <td className="px-3 whitespace-nowrap">
-                      {getStatusBadge(item.status)}
+                    <td className="px-3">
+                      <div className="h-5 w-20 bg-muted/50 rounded-none" />
                     </td>
                   )}
-
-                  {/* Date */}
                   {visibleColumns.dispatchTime && (
-                    <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
-                      {formatDate(item.scheduledAt || item.createdAt)}
+                    <td className="px-3">
+                      <div className="h-3.5 w-24 bg-muted/50 rounded-none" />
                     </td>
                   )}
-
-                  {/* Read Rate */}
                   {visibleColumns.readRate && (
-                    <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
-                      <span>{read}/{total} đã xem</span>
-                      <span className="text-[12px] text-muted-foreground ml-1 font-mono">
-                        ({percentage}%)
-                      </span>
+                    <td className="px-3">
+                      <div className="h-3.5 w-20 bg-muted/50 rounded-none" />
                     </td>
                   )}
-
-                  {/* Actions Dropdown matching StudentTable */}
-                  <td className="px-3 min-w-[95px] w-[95px] text-right whitespace-nowrap">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button
-                          type="button"
-                          className="size-7 inline-flex items-center justify-center rounded-none text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
-                        >
-                          <HugeiconsIcon icon={MoreHorizontalIcon} size={15} />
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent
-                        align="end"
-                        className="w-44 p-1 rounded-none border border-border bg-card shadow-xl z-50 text-foreground"
-                      >
-                        <DropdownMenuItem
-                          onClick={() => navigate(`/notifications/${item.batchId}`)}
-                          className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60 focus:bg-muted/60"
-                        >
-                          <HugeiconsIcon icon={ViewIcon} size={15} />
-                          <span>{t('notifications.management.viewDetail', 'Xem chi tiết')}</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => openEditDrawer(item)}
-                          className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60 focus:bg-muted/60"
-                        >
-                          <HugeiconsIcon icon={PencilEdit02Icon} size={15} />
-                          <span>{t('notifications.management.editBroadcast', 'Chỉnh sửa')}</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator className="my-1 border-t border-border" />
-                        <DropdownMenuItem
-                          onClick={() => openDeleteDialog(item.batchId)}
-                          className="flex items-center gap-2 h-8 px-2 text-[13px] text-destructive hover:text-destructive hover:bg-destructive/10 focus:text-destructive focus:bg-destructive/10 data-[highlighted]:text-destructive data-[highlighted]:bg-destructive/10 cursor-pointer rounded-none"
-                        >
-                          <HugeiconsIcon icon={Delete02Icon} size={15} />
-                          <span>{t('notifications.management.deleteBroadcast', 'Thu hồi bản tin')}</span>
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                  <td className="px-3 text-right">
+                    <div className="size-7 bg-muted/40 rounded-none ml-auto" />
                   </td>
                 </tr>
-              );
-            })
-          )}
+              ))
+            : paginatedBroadcasts.map((item) => {
+                const total = item.totalRecipients || 0;
+                const read = item.readCount || 0;
+                const percentage = total > 0 ? Math.round((read / total) * 100) : 0;
+
+                return (
+                  <tr
+                    key={item.batchId}
+                    className="h-[72px] hover:bg-muted/40 transition-colors group cursor-default"
+                    data-node-id={`notification-row-${item.batchId}`}
+                  >
+                    {/* Notification Info (Title + Code) */}
+                    <td className="px-3">
+                      <div
+                        onClick={() => navigate(`/notifications/${item.batchId}`)}
+                        className="flex flex-col min-w-0 leading-tight cursor-pointer group/name"
+                      >
+                        <span className="text-[14px] font-medium text-foreground group-hover/name:text-primary transition-colors truncate max-w-[360px]">
+                          {item.title}
+                        </span>
+                        <span className="text-[12px] text-muted-foreground truncate font-mono">
+                          {item.batchId ? item.batchId.substring(0, 8).toUpperCase() : 'BT-SORAK'}
+                        </span>
+                      </div>
+                    </td>
+
+                    {/* Scope */}
+                    {visibleColumns.targetScope && (
+                      <td className="px-3 whitespace-nowrap">
+                        <span className="text-[14px] text-foreground font-normal">
+                          {getScopeLabel(item.targetScope, item.targetGrade, item.targetClassIds)}
+                        </span>
+                      </td>
+                    )}
+
+                    {/* Status Badge matching StudentTable status */}
+                    {visibleColumns.status && (
+                      <td className="px-3 whitespace-nowrap">{getStatusBadge(item.status)}</td>
+                    )}
+
+                    {/* Date */}
+                    {visibleColumns.dispatchTime && (
+                      <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
+                        {formatDate(item.scheduledAt || item.createdAt)}
+                      </td>
+                    )}
+
+                    {/* Read Rate */}
+                    {visibleColumns.readRate && (
+                      <td className="px-3 text-[14px] text-foreground font-normal whitespace-nowrap">
+                        <span>
+                          {read}/{total} {isVi ? 'đã xem' : 'read'}
+                        </span>
+                        <span className="text-[12px] text-muted-foreground ml-1 font-mono">
+                          ({percentage}%)
+                        </span>
+                      </td>
+                    )}
+
+                    {/* Actions Dropdown matching StudentTable */}
+                    <td className="px-3 min-w-[95px] w-[95px] text-right whitespace-nowrap">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            className="size-7 inline-flex items-center justify-center rounded-none text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                          >
+                            <HugeiconsIcon icon={MoreHorizontalIcon} size={15} />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          align="end"
+                          className="w-44 p-1 rounded-none border border-border bg-card shadow-xl z-50 text-foreground"
+                        >
+                          <DropdownMenuItem
+                            onClick={() => navigate(`/notifications/${item.batchId}`)}
+                            className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60 focus:bg-muted/60"
+                          >
+                            <HugeiconsIcon icon={ViewIcon} size={15} />
+                            <span>{t('notifications.management.viewDetail', 'Xem chi tiết')}</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => openEditDrawer(item)}
+                            className="flex items-center gap-2 h-8 px-2 text-[13px] cursor-pointer rounded-none hover:bg-muted/60 focus:bg-muted/60"
+                          >
+                            <HugeiconsIcon icon={PencilEdit02Icon} size={15} />
+                            <span>{t('notifications.management.editBroadcast', 'Chỉnh sửa')}</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator className="my-1 border-t border-border" />
+                          <DropdownMenuItem
+                            onClick={() => openDeleteDialog(item.batchId)}
+                            className="flex items-center gap-2 h-8 px-2 text-[13px] text-destructive hover:text-destructive hover:bg-destructive/10 focus:text-destructive focus:bg-destructive/10 data-[highlighted]:text-destructive data-[highlighted]:bg-destructive/10 cursor-pointer rounded-none"
+                          >
+                            <HugeiconsIcon icon={Delete02Icon} size={15} />
+                            <span>
+                              {t('notifications.management.deleteBroadcast', 'Thu hồi bản tin')}
+                            </span>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                );
+              })}
         </tbody>
       </table>
     </div>

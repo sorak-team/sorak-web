@@ -25,4 +25,3 @@ export const notificationsApi = {
     return response.data?.data || response.data;
   },
 };
-

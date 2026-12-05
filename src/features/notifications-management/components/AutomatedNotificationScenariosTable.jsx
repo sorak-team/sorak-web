@@ -1,11 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  Notification03Icon,
-  Copy01Icon,
-  ArrowRight01Icon,
-} from '@hugeicons/core-free-icons';
+import { Notification03Icon, Copy01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { toast } from 'sonner';
 import { cn } from '@/shared/lib/utils';
 
@@ -27,7 +23,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Cá nhân (GV / PH / BGH)',
     scope: 'Cá nhân',
     sampleTitle: 'Trạng thái tài khoản của bạn đã được cập nhật',
-    sampleBody: 'Ban Giám Hiệu vừa kích hoạt lại tài khoản của bạn trên hệ thống Sorak. Bạn có thể đăng nhập bình thường.',
+    sampleBody:
+      'Ban Giám Hiệu vừa kích hoạt lại tài khoản của bạn trên hệ thống Sorak. Bạn có thể đăng nhập bình thường.',
     actionUrl: '/settings',
   },
   {
@@ -47,7 +44,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Cá nhân',
     scope: 'Cá nhân',
     sampleTitle: 'Vai trò tài khoản đã được cập nhật',
-    sampleBody: 'Ban Giám Hiệu đã cập nhật vai trò phân quyền của bạn thành [Giáo viên phụ trách]. Nhấp để xem chi tiết.',
+    sampleBody:
+      'Ban Giám Hiệu đã cập nhật vai trò phân quyền của bạn thành [Giáo viên phụ trách]. Nhấp để xem chi tiết.',
     actionUrl: '/settings',
   },
   {
@@ -87,7 +85,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Giáo viên',
     scope: 'Cá nhân',
     sampleTitle: 'Điều chỉnh phân công lớp học',
-    sampleBody: 'Bạn đã được rút khỏi danh sách phụ trách Lớp Chồi B1 theo điều chỉnh nhân sự của Ban Giám Hiệu.',
+    sampleBody:
+      'Bạn đã được rút khỏi danh sách phụ trách Lớp Chồi B1 theo điều chỉnh nhân sự của Ban Giám Hiệu.',
     actionUrl: '/classes',
   },
   {
@@ -107,7 +106,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Phụ huynh & GV',
     scope: 'Cá nhân / Lớp',
     sampleTitle: 'Bé đã được xếp vào lớp học mới',
-    sampleBody: 'Bé Nguyễn Văn Minh đã được phân vào Lớp Mầm C1 do Cô Trần Thị Mai phụ trách. Mời phụ huynh xem thông tin.',
+    sampleBody:
+      'Bé Nguyễn Văn Minh đã được phân vào Lớp Mầm C1 do Cô Trần Thị Mai phụ trách. Mời phụ huynh xem thông tin.',
     actionUrl: '/classes',
   },
   {
@@ -127,7 +127,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Ban Giám Hiệu',
     scope: 'BGH',
     sampleTitle: 'Yêu cầu chuyển lớp mới cần duyệt',
-    sampleBody: 'Cô Nguyễn Thị Hoa vừa gửi đề xuất chuyển bé Lê Hoàng Nam từ Lớp Mầm C1 sang Mầm C2. Nhấp để xem hồ sơ.',
+    sampleBody:
+      'Cô Nguyễn Thị Hoa vừa gửi đề xuất chuyển bé Lê Hoàng Nam từ Lớp Mầm C1 sang Mầm C2. Nhấp để xem hồ sơ.',
     actionUrl: '/transfers',
   },
   {
@@ -147,7 +148,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'GV & Người tạo',
     scope: 'Cá nhân / GV liên quan',
     sampleTitle: 'Yêu cầu chuyển lớp đã được phê duyệt',
-    sampleBody: 'BGH đã phê duyệt chuyển bé Lê Hoàng Nam sang Lớp Mầm C2. Hồ sơ trẻ đã tự động chuyển sang giáo viên mới.',
+    sampleBody:
+      'BGH đã phê duyệt chuyển bé Lê Hoàng Nam sang Lớp Mầm C2. Hồ sơ trẻ đã tự động chuyển sang giáo viên mới.',
     actionUrl: '/transfers',
   },
   {
@@ -167,7 +169,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Cá nhân',
     scope: 'Cá nhân',
     sampleTitle: 'Yêu cầu chuyển lớp đã bị từ chối',
-    sampleBody: 'Đề xuất chuyển bé Lê Hoàng Nam không được duyệt. Lý do: Sĩ số lớp đích hiện đã đủ định mức 25 bé.',
+    sampleBody:
+      'Đề xuất chuyển bé Lê Hoàng Nam không được duyệt. Lý do: Sĩ số lớp đích hiện đã đủ định mức 25 bé.',
     actionUrl: '/transfers',
   },
   {
@@ -187,7 +190,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Toàn trường / GV',
     scope: 'Toàn trường / Khối / Lớp',
     sampleTitle: 'Thông báo lịch nghỉ bù Tết Dương lịch 2027',
-    sampleBody: 'Ban Giám Hiệu vừa cập nhật lịch nghỉ học và học bù Tết Dương lịch 2027 trên hệ thống Sorak.',
+    sampleBody:
+      'Ban Giám Hiệu vừa cập nhật lịch nghỉ học và học bù Tết Dương lịch 2027 trên hệ thống Sorak.',
     actionUrl: '/school-years',
   },
   {
@@ -207,7 +211,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Bị ảnh hưởng',
     scope: 'Toàn trường / Khối / Lớp',
     sampleTitle: 'Điều chỉnh lịch học bù học kỳ 1',
-    sampleBody: 'Lịch học bù Lớp Lá A1 được dời từ thứ Bảy 14/11 sang thứ Bảy 21/11 do trùng sự kiện tập huấn.',
+    sampleBody:
+      'Lịch học bù Lớp Lá A1 được dời từ thứ Bảy 14/11 sang thứ Bảy 21/11 do trùng sự kiện tập huấn.',
     actionUrl: '/school-years',
   },
   {
@@ -227,7 +232,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Giáo viên & BGH',
     scope: 'Lớp / GV phụ trách',
     sampleTitle: 'Yêu cầu ủy quyền đón hộ mới cần xác nhận',
-    sampleBody: 'PH bé Trần Gia Hân vừa gửi đơn ủy quyền cho Ông Trần Văn Nam (CCCD: 079...) đón bé vào lúc 16:30.',
+    sampleBody:
+      'PH bé Trần Gia Hân vừa gửi đơn ủy quyền cho Ông Trần Văn Nam (CCCD: 079...) đón bé vào lúc 16:30.',
     actionUrl: '/classes',
   },
   {
@@ -247,7 +253,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Phụ huynh',
     scope: 'Cá nhân',
     sampleTitle: 'Yêu cầu ủy quyền đón hộ đã được duyệt',
-    sampleBody: 'Cô Lan đã xác nhận người đón hộ bé Trần Gia Hân chiều nay. Người đón vui lòng xuất trình CCCD đối chiếu.',
+    sampleBody:
+      'Cô Lan đã xác nhận người đón hộ bé Trần Gia Hân chiều nay. Người đón vui lòng xuất trình CCCD đối chiếu.',
     actionUrl: '/parent',
   },
   {
@@ -267,7 +274,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Phụ huynh',
     scope: 'Cá nhân',
     sampleTitle: 'Đơn ủy quyền đón hộ không được chấp thuận',
-    sampleBody: 'Yêu cầu đón hộ bé bị từ chối do ảnh CCCD người đón bị mờ. Phụ huynh vui lòng gửi lại hoặc liên hệ cô giáo.',
+    sampleBody:
+      'Yêu cầu đón hộ bé bị từ chối do ảnh CCCD người đón bị mờ. Phụ huynh vui lòng gửi lại hoặc liên hệ cô giáo.',
     actionUrl: '/parent',
   },
   {
@@ -287,7 +295,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Giáo viên khối',
     scope: 'Khối',
     sampleTitle: 'Khung giáo dục năm học mới đã được ban hành',
-    sampleBody: 'BGH vừa công bố Khung giáo dục Khối Mầm năm học 2026-2027. Giáo viên nghiên cứu để xây dựng chủ đề.',
+    sampleBody:
+      'BGH vừa công bố Khung giáo dục Khối Mầm năm học 2026-2027. Giáo viên nghiên cứu để xây dựng chủ đề.',
     actionUrl: '/curriculum',
   },
   {
@@ -307,7 +316,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Giáo viên khối',
     scope: 'Khối',
     sampleTitle: 'Kế hoạch chủ đề mới đã phát hành',
-    sampleBody: 'Chủ đề "Gia đình yêu thương" (thời lượng 3 tuần) đã được ban hành. Giáo viên có thể lập giáo án.',
+    sampleBody:
+      'Chủ đề "Gia đình yêu thương" (thời lượng 3 tuần) đã được ban hành. Giáo viên có thể lập giáo án.',
     actionUrl: '/curriculum',
   },
   {
@@ -327,7 +337,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Giáo viên lớp',
     scope: 'GV lớp',
     sampleTitle: 'Phụ huynh gửi phản hồi sổ theo dõi tháng',
-    sampleBody: 'Mẹ bé Nguyễn Gia Bảo vừa để lại nhận xét phản hồi về chế độ ăn uống và giấc ngủ tháng 10 của bé.',
+    sampleBody:
+      'Mẹ bé Nguyễn Gia Bảo vừa để lại nhận xét phản hồi về chế độ ăn uống và giấc ngủ tháng 10 của bé.',
     actionUrl: '/classes',
   },
   {
@@ -347,7 +358,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Phụ huynh',
     scope: 'Cá nhân',
     sampleTitle: 'Số theo dõi & nhận xét bé ngoan tháng 10',
-    sampleBody: 'Bản nhận xét đánh giá tháng 10 của bé Nguyễn Gia Bảo đã hoàn thiện. Ba mẹ vui lòng vào xem chi tiết.',
+    sampleBody:
+      'Bản nhận xét đánh giá tháng 10 của bé Nguyễn Gia Bảo đã hoàn thiện. Ba mẹ vui lòng vào xem chi tiết.',
     actionUrl: '/parent',
   },
   {
@@ -367,7 +379,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Tùy chọn BGH',
     scope: 'Toàn trường / Khối / Lớp / Cá nhân',
     sampleTitle: 'Thông báo họp chuyên môn triển khai kế hoạch giáo dục hè',
-    sampleBody: 'Ban Giám Hiệu triệu tập toàn thể giáo viên các khối dự phiên họp chuyên môn vào sáng thứ Sáu lúc 8h30.',
+    sampleBody:
+      'Ban Giám Hiệu triệu tập toàn thể giáo viên các khối dự phiên họp chuyên môn vào sáng thứ Sáu lúc 8h30.',
     actionUrl: '/notifications',
   },
   {
@@ -387,7 +400,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Tùy chọn BGH',
     scope: 'Toàn trường / Khối / Lớp / Cá nhân',
     sampleTitle: 'Lịch hoạt động ngoại khóa tham quan nông trại cho Khối Chồi',
-    sampleBody: 'Kính gửi quý phụ huynh và giáo viên thông tin chi tiết về chuyến dã ngoại nông trại xanh ngày 15/11.',
+    sampleBody:
+      'Kính gửi quý phụ huynh và giáo viên thông tin chi tiết về chuyến dã ngoại nông trại xanh ngày 15/11.',
     actionUrl: '/notifications',
   },
   {
@@ -407,7 +421,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Ban Giám Hiệu',
     scope: 'BGH',
     sampleTitle: 'Kế hoạch chủ đề mới cần phê duyệt',
-    sampleBody: 'Cô Trần Thị Mai vừa gửi Kế hoạch chủ đề "Thế giới thực vật quanh em" Lớp Lá A1 cần BGH phê duyệt.',
+    sampleBody:
+      'Cô Trần Thị Mai vừa gửi Kế hoạch chủ đề "Thế giới thực vật quanh em" Lớp Lá A1 cần BGH phê duyệt.',
     actionUrl: '/curriculum',
   },
   {
@@ -427,7 +442,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Giáo viên soạn & lớp',
     scope: 'Cá nhân / Lớp',
     sampleTitle: 'Kế hoạch chủ đề đã được phê duyệt',
-    sampleBody: 'Kế hoạch chủ đề "Thế giới thực vật" Lớp Lá A1 của bạn đã được BGH duyệt. Có hiệu lực từ ngày 10/11.',
+    sampleBody:
+      'Kế hoạch chủ đề "Thế giới thực vật" Lớp Lá A1 của bạn đã được BGH duyệt. Có hiệu lực từ ngày 10/11.',
     actionUrl: '/classes',
   },
   {
@@ -447,7 +463,8 @@ export const NOTIFICATION_SCENARIOS = [
     recipientRole: 'Giáo viên soạn',
     scope: 'Cá nhân',
     sampleTitle: 'Yêu cầu điều chỉnh kế hoạch chủ đề',
-    sampleBody: 'BGH đề nghị điều chỉnh lại mục tiêu vận động tinh trong kế hoạch chủ đề tuần 2. Nhấp để xem nhận xét.',
+    sampleBody:
+      'BGH đề nghị điều chỉnh lại mục tiêu vận động tinh trong kế hoạch chủ đề tuần 2. Nhấp để xem nhận xét.',
     actionUrl: '/classes',
   },
 ];
@@ -456,6 +473,35 @@ export function AutomatedNotificationScenariosTable() {
   const { t, i18n } = useTranslation();
   const isEn = i18n.language?.startsWith('en');
   const [expandedRowId, setExpandedRowId] = useState(null);
+
+  const CATEGORY_EN = {
+    ACCOUNT: 'Account',
+    TRANSFER: 'Class Transfer',
+    PICKUP: 'Pickup Delegation',
+    PLANNING: 'Education Planning',
+    ASSESSMENT: 'Assessment & Good Child',
+    CALENDAR: 'Academic Calendar',
+    BROADCAST: 'School Bulletin',
+  };
+  const translateMeta = (val) => {
+    if (!isEn || !val) return val;
+    const map = {
+      'Ban Giám Hiệu': 'School Board',
+      'Giáo viên phụ trách lớp': 'Homeroom Teacher',
+      'Giáo viên chủ nhiệm': 'Homeroom Teacher',
+      'Phụ huynh': 'Parents',
+      'Hệ thống tự động': 'Automated System',
+      'Tự động tức thời': 'Instant automatic',
+      'Tự động theo lịch': 'Scheduled automatic',
+      'Hoạt động lớp': 'Class Activities',
+      'Bản tin chung': 'General Bulletins',
+      'Cá nhân': 'Individual',
+      'Khối': 'Grade level',
+      'Toàn trường': 'School-wide',
+      'Lớp học': 'Class',
+    };
+    return map[val] || val;
+  };
 
   const handleCopyJson = (scenario, e) => {
     e.stopPropagation();
@@ -472,7 +518,9 @@ export function AutomatedNotificationScenariosTable() {
       action_url: scenario.actionUrl,
     };
     navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
-    toast.success(t('notifications.management.scenarios.copySuccess', 'Đã sao chép JSON mẫu vào clipboard!'));
+    toast.success(
+      t('notifications.management.scenarios.copySuccess', 'Đã sao chép JSON mẫu vào clipboard!'),
+    );
   };
 
   const getCategoryBadgeClass = (catKey) => {
@@ -500,10 +548,16 @@ export function AutomatedNotificationScenariosTable() {
       {/* Header */}
       <div className="p-4 sm:p-5 flex flex-col gap-0.5 border-b border-border/80 bg-muted/20">
         <h3 className="text-[15px] font-semibold text-foreground tracking-tight">
-          {t('notifications.management.scenarios.title', 'Quy định & Bảng tra cứu 22 kịch bản thông báo tự động')}
+          {t(
+            'notifications.management.scenarios.title',
+            'Quy định & Bảng tra cứu 22 kịch bản thông báo tự động',
+          )}
         </h3>
         <p className="text-[12px] text-muted-foreground font-normal">
-          {t('notifications.management.scenarios.subtitle', 'Quy chuẩn 22 loại thông báo tự động, điều kiện phát, cơ chế tức thời/hẹn giờ và mẫu thông báo thực tế trong hệ thống Sorak')}
+          {t(
+            'notifications.management.scenarios.subtitle',
+            'Quy chuẩn 22 loại thông báo tự động, điều kiện phát, cơ chế tức thời/hẹn giờ và mẫu thông báo thực tế trong hệ thống Sorak',
+          )}
         </p>
       </div>
 
@@ -514,222 +568,305 @@ export function AutomatedNotificationScenariosTable() {
             <thead>
               <tr className="h-10 border-b border-border bg-muted/40 text-[12px] font-medium text-foreground">
                 <th className="px-3 w-[50px] text-center font-semibold">#</th>
-                <th className="px-3 min-w-[200px] font-semibold">{t('notifications.management.scenarios.colFunctionCategory', 'Chức năng & Phân loại')}</th>
-                <th className="px-3 min-w-[260px] font-semibold">{t('notifications.management.scenarios.colTriggerSender', 'Khi nào phát & Tác nhân')}</th>
-                <th className="px-3 min-w-[190px] font-semibold">{t('notifications.management.scenarios.colTabMechanism', 'Tab hộp thư & Cơ chế')}</th>
-                <th className="px-3 min-w-[190px] font-semibold">{t('notifications.management.scenarios.colRecipientScope', 'Người nhận & Phạm vi')}</th>
-                <th className="px-3 min-w-[260px] font-semibold">{t('notifications.management.scenarios.colSample', 'Gửi ra sao (Tiêu đề & Nội dung mẫu)')}</th>
-                <th className="px-3 w-[80px] text-center font-semibold">{t('notifications.management.scenarios.colActions', 'Thao tác')}</th>
+                <th className="px-3 min-w-[200px] font-semibold">
+                  {t(
+                    'notifications.management.scenarios.colFunctionCategory',
+                    'Chức năng & Phân loại',
+                  )}
+                </th>
+                <th className="px-3 min-w-[260px] font-semibold">
+                  {t(
+                    'notifications.management.scenarios.colTriggerSender',
+                    'Khi nào phát & Tác nhân',
+                  )}
+                </th>
+                <th className="px-3 min-w-[190px] font-semibold">
+                  {t('notifications.management.scenarios.colTabMechanism', 'Tab hộp thư & Cơ chế')}
+                </th>
+                <th className="px-3 min-w-[190px] font-semibold">
+                  {t(
+                    'notifications.management.scenarios.colRecipientScope',
+                    'Người nhận & Phạm vi',
+                  )}
+                </th>
+                <th className="px-3 min-w-[260px] font-semibold">
+                  {t(
+                    'notifications.management.scenarios.colSample',
+                    'Gửi ra sao (Tiêu đề & Nội dung mẫu)',
+                  )}
+                </th>
+                <th className="px-3 w-[80px] text-center font-semibold">
+                  {t('notifications.management.scenarios.colActions', 'Thao tác')}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60 text-[13px]">
               {NOTIFICATION_SCENARIOS.map((s) => {
-                    const isRowExpanded = expandedRowId === s.id;
+                const isRowExpanded = expandedRowId === s.id;
 
-                    return (
-                      <React.Fragment key={s.id}>
-                        <tr
-                          onClick={() => setExpandedRowId(isRowExpanded ? null : s.id)}
-                          className={cn(
-                            'hover:bg-muted/30 transition-colors cursor-pointer group',
-                            isRowExpanded && 'bg-muted/20'
-                          )}
-                        >
-                          {/* # */}
-                          <td className="px-3 py-3 text-center font-mono text-[12px] text-muted-foreground font-semibold">
-                            {s.id}
-                          </td>
+                return (
+                  <React.Fragment key={s.id}>
+                    <tr
+                      onClick={() => setExpandedRowId(isRowExpanded ? null : s.id)}
+                      className={cn(
+                        'hover:bg-muted/30 transition-colors cursor-pointer group',
+                        isRowExpanded && 'bg-muted/20',
+                      )}
+                    >
+                      {/* # */}
+                      <td className="px-3 py-3 text-center font-mono text-[12px] text-muted-foreground font-semibold">
+                        {s.id}
+                      </td>
 
-                          {/* Chức năng & Phân loại */}
-                          <td className="px-3 py-3">
-                            <div className="flex flex-col gap-1 min-w-0">
-                              <span className="font-semibold text-foreground text-[13px] leading-snug group-hover:text-primary transition-colors">
-                                {isEn ? s.feature : s.featureVi}
-                              </span>
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span
-                                  className={cn(
-                                    'inline-flex items-center px-1.5 py-0.2 text-[10px] font-medium border rounded-none',
-                                    getCategoryBadgeClass(s.categoryKey)
+                      {/* Chức năng & Phân loại */}
+                      <td className="px-3 py-3">
+                        <div className="flex flex-col gap-1 min-w-0">
+                          <span className="font-semibold text-foreground text-[13px] leading-snug group-hover:text-primary transition-colors">
+                            {isEn ? s.feature : s.featureVi}
+                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span
+                              className={cn(
+                                'inline-flex items-center px-1.5 py-0.2 text-[10px] font-medium border rounded-none',
+                                getCategoryBadgeClass(s.categoryKey),
+                              )}
+                            >
+                              {isEn ? CATEGORY_EN[s.categoryKey] || s.category : s.category}
+                            </span>
+                            <span className="font-mono text-[10px] text-muted-foreground">
+                              {s.code}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Khi nào phát & Tác nhân */}
+                      <td className="px-3 py-3">
+                        <div className="flex flex-col gap-1">
+                          <span className="text-[13px] text-foreground font-normal leading-relaxed">
+                            {s.trigger}
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">
+                            {t(
+                              'notifications.management.scenarios.triggerLabel',
+                              'Tác nhân kích hoạt',
+                            )}
+                            : <strong className="text-foreground font-medium">{translateMeta(s.sender)}</strong>
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* Tab hộp thư & Cơ chế */}
+                      <td className="px-3 py-3">
+                        <div className="flex flex-col gap-1.5">
+                          <span className="inline-flex items-center px-2 py-0.5 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 font-medium text-[11px] border border-blue-200 dark:border-blue-800 w-fit">
+                            Tab: {translateMeta(s.targetTabLabel)}
+                          </span>
+                          <span className="inline-flex items-center px-1.5 py-0.2 bg-muted text-muted-foreground font-normal text-[10px] w-fit">
+                            {translateMeta(s.deliveryMechanism)}
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* Người nhận & Phạm vi */}
+                      <td className="px-3 py-3">
+                        <div className="flex flex-col gap-1 min-w-0">
+                          <span className="text-[13px] font-medium text-foreground">
+                            {s.recipient}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] text-muted-foreground">
+                              {t('notifications.management.scenarios.scopeLabel', 'Phạm vi')}:
+                            </span>
+                            <span className="inline-flex items-center px-1.5 py-0.2 text-[11px] bg-muted/60 text-foreground font-normal border border-border/60">
+                              {translateMeta(s.scope)}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Gửi ra sao (Tiêu đề & Nội dung mẫu) */}
+                      <td className="px-3 py-3">
+                        <div className="flex flex-col gap-0.5 min-w-0">
+                          <span className="text-[13px] font-medium text-foreground leading-snug line-clamp-1">
+                            {s.sampleTitle}
+                          </span>
+                          <span className="text-[12px] text-muted-foreground line-clamp-2 leading-relaxed">
+                            {s.sampleBody}
+                          </span>
+                          <span className="text-[10px] font-mono text-muted-foreground/80 mt-0.5">
+                            {t('notifications.management.scenarios.navigation', 'Điều hướng')}:{' '}
+                            {s.actionUrl}
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* Thao tác */}
+                      <td className="px-3 py-3 text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <button
+                            type="button"
+                            onClick={(e) => handleCopyJson(s, e)}
+                            title={t(
+                              'notifications.management.scenarios.copyJson',
+                              'Sao chép JSON mẫu cho Tester',
+                            )}
+                            className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted border border-border/80 rounded-none transition-colors"
+                          >
+                            <HugeiconsIcon icon={Copy01Icon} size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+
+                    {/* Expanded Detail Row for QA / Tester */}
+                    {isRowExpanded && (
+                      <tr className="bg-muted/15 border-b border-border/80">
+                        <td colSpan={7} className="p-4 sm:p-5">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-background border border-border p-4">
+                            {/* Left Column: Visual Bubble Preview */}
+                            <div className="space-y-3">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[12px] font-semibold text-foreground uppercase tracking-wider">
+                                  {t(
+                                    'notifications.management.scenarios.inappPreview',
+                                    'Mô phỏng hiển thị thông báo trong hộp thư (In-app Preview)',
                                   )}
+                                </span>
+                                <span className="px-2 py-0.5 text-[11px] font-medium bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                                  {translateMeta(s.targetTabLabel)}
+                                </span>
+                              </div>
+
+                              <div className="p-3.5 bg-card border border-border shadow-xs flex items-start gap-3">
+                                <div className="size-9 bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                                  <HugeiconsIcon icon={Notification03Icon} size={18} />
+                                </div>
+                                <div className="flex-1 space-y-1">
+                                  <div className="flex items-center justify-between">
+                                    <p className="text-[13px] font-semibold text-foreground leading-snug">
+                                      {s.sampleTitle}
+                                    </p>
+                                    <span className="text-[11px] text-muted-foreground">
+                                      {t('notifications.management.scenarios.justNow', 'Vừa xong')}
+                                    </span>
+                                  </div>
+                                  <p className="text-[12px] text-muted-foreground leading-relaxed">
+                                    {s.sampleBody}
+                                  </p>
+                                  <div className="flex items-center gap-2 pt-1 text-[11px] text-primary font-medium">
+                                    <span>
+                                      {t(
+                                        'notifications.management.scenarios.clickToOpen',
+                                        'Bấm vào để mở {{url}}',
+                                        { url: s.actionUrl },
+                                      )}
+                                    </span>
+                                    <HugeiconsIcon icon={ArrowRight01Icon} size={12} />
+                                  </div>
+                                </div>
+                                <div
+                                  className="size-2 bg-blue-600 rounded-full shrink-0 mt-1.5"
+                                  title={isEn ? 'Unread' : 'Chưa đọc'}
+                                />
+                              </div>
+
+                              <div className="text-[12px] text-muted-foreground space-y-1">
+                                <p>
+                                  •{' '}
+                                  <strong>
+                                    {t(
+                                      'notifications.management.scenarios.deliveryMechanism',
+                                      'Cơ chế phát',
+                                    )}
+                                    :
+                                  </strong>{' '}
+                                  {translateMeta(s.deliveryMechanism)}{' '}
+                                  {isEn ? 'upon trigger:' : 'ngay khi'} {s.trigger.toLowerCase()}
+                                </p>
+                                <p>
+                                  •{' '}
+                                  <strong>
+                                    {t(
+                                      'notifications.management.scenarios.recipient',
+                                      'Đối tượng nhận',
+                                    )}
+                                    :
+                                  </strong>{' '}
+                                  {s.recipient} (
+                                  {t('notifications.management.scenarios.scopeLabel', 'Phạm vi')}:{' '}
+                                  {translateMeta(s.scope)})
+                                </p>
+                                <p>
+                                  •{' '}
+                                  <strong>
+                                    {t(
+                                      'notifications.management.scenarios.displayLocation',
+                                      'Vị trí hiển thị',
+                                    )}
+                                    :
+                                  </strong>{' '}
+                                  {isEn ? 'System Inbox' : 'Hộp thư hệ thống'} → Tab{' '}
+                                  {translateMeta(s.targetTabLabel)}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Right Column: JSON Payload for API / DB Testing */}
+                            <div className="space-y-2 flex flex-col justify-between">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[12px] font-semibold text-foreground uppercase tracking-wider">
+                                  {t(
+                                    'notifications.management.scenarios.jsonPayload',
+                                    'JSON Payload (Dành cho Tester / Swagger / API test)',
+                                  )}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleCopyJson(s, e)}
+                                  className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-muted hover:bg-muted/80 text-foreground border border-border transition-colors cursor-pointer"
                                 >
-                                  {s.category}
-                                </span>
-                                <span className="font-mono text-[10px] text-muted-foreground">
-                                  {s.code}
-                                </span>
+                                  <HugeiconsIcon icon={Copy01Icon} size={12} />
+                                  <span>
+                                    {t(
+                                      'notifications.management.scenarios.copyJson',
+                                      'Sao chép JSON',
+                                    )}
+                                  </span>
+                                </button>
                               </div>
+
+                              <pre className="p-3 bg-muted/40 border border-border text-[11px] font-mono text-foreground overflow-x-auto max-h-[170px] select-text">
+                                {JSON.stringify(
+                                  {
+                                    event_type: s.code,
+                                    title: s.sampleTitle,
+                                    body: s.sampleBody,
+                                    category: s.categoryKey,
+                                    sender: s.sender,
+                                    recipient: s.recipient,
+                                    scope: s.scope,
+                                    channels: s.channels,
+                                    target_tab: s.targetTab,
+                                    delivery: s.deliveryMechanism,
+                                    action_url: s.actionUrl,
+                                  },
+                                  null,
+                                  2,
+                                )}
+                              </pre>
                             </div>
-                          </td>
-
-                          {/* Khi nào phát & Tác nhân */}
-                          <td className="px-3 py-3">
-                            <div className="flex flex-col gap-1">
-                              <span className="text-[13px] text-foreground font-normal leading-relaxed">
-                                {s.trigger}
-                              </span>
-                              <span className="text-[11px] text-muted-foreground">
-                                {t('notifications.management.scenarios.triggerLabel', 'Tác nhân kích hoạt')}:{' '}
-                                <strong className="text-foreground font-medium">{s.sender}</strong>
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* Tab hộp thư & Cơ chế */}
-                          <td className="px-3 py-3">
-                            <div className="flex flex-col gap-1.5">
-                              <span className="inline-flex items-center px-2 py-0.5 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 font-medium text-[11px] border border-blue-200 dark:border-blue-800 w-fit">
-                                Tab: {s.targetTabLabel}
-                              </span>
-                              <span className="inline-flex items-center px-1.5 py-0.2 bg-muted text-muted-foreground font-normal text-[10px] w-fit">
-                                {s.deliveryMechanism}
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* Người nhận & Phạm vi */}
-                          <td className="px-3 py-3">
-                            <div className="flex flex-col gap-1 min-w-0">
-                              <span className="text-[13px] font-medium text-foreground">
-                                {s.recipient}
-                              </span>
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[11px] text-muted-foreground">{t('notifications.management.scenarios.scopeLabel', 'Phạm vi')}:</span>
-                                <span className="inline-flex items-center px-1.5 py-0.2 text-[11px] bg-muted/60 text-foreground font-normal border border-border/60">
-                                  {s.scope}
-                                </span>
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Gửi ra sao (Tiêu đề & Nội dung mẫu) */}
-                          <td className="px-3 py-3">
-                            <div className="flex flex-col gap-0.5 min-w-0">
-                              <span className="text-[13px] font-medium text-foreground leading-snug line-clamp-1">
-                                {s.sampleTitle}
-                              </span>
-                              <span className="text-[12px] text-muted-foreground line-clamp-2 leading-relaxed">
-                                {s.sampleBody}
-                              </span>
-                              <span className="text-[10px] font-mono text-muted-foreground/80 mt-0.5">
-                                {t('notifications.management.scenarios.navigation', 'Điều hướng')}: {s.actionUrl}
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* Thao tác */}
-                          <td className="px-3 py-3 text-center">
-                            <div className="flex items-center justify-center gap-1">
-                              <button
-                                type="button"
-                                onClick={(e) => handleCopyJson(s, e)}
-                                title={t('notifications.management.scenarios.copyJson', 'Sao chép JSON mẫu cho Tester')}
-                                className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted border border-border/80 rounded-none transition-colors"
-                              >
-                                <HugeiconsIcon icon={Copy01Icon} size={14} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-
-                        {/* Expanded Detail Row for QA / Tester */}
-                        {isRowExpanded && (
-                          <tr className="bg-muted/15 border-b border-border/80">
-                            <td colSpan={7} className="p-4 sm:p-5">
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-background border border-border p-4">
-                                {/* Left Column: Visual Bubble Preview */}
-                                <div className="space-y-3">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-[12px] font-semibold text-foreground uppercase tracking-wider">
-                                      {t('notifications.management.scenarios.inappPreview', 'Mô phỏng hiển thị thông báo trong hộp thư (In-app Preview)')}
-                                    </span>
-                                    <span className="px-2 py-0.5 text-[11px] font-medium bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-                                      {s.targetTabLabel}
-                                    </span>
-                                  </div>
-
-                                  <div className="p-3.5 bg-card border border-border shadow-xs flex items-start gap-3">
-                                    <div className="size-9 bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
-                                      <HugeiconsIcon icon={Notification03Icon} size={18} />
-                                    </div>
-                                    <div className="flex-1 space-y-1">
-                                      <div className="flex items-center justify-between">
-                                        <p className="text-[13px] font-semibold text-foreground leading-snug">
-                                          {s.sampleTitle}
-                                        </p>
-                                        <span className="text-[11px] text-muted-foreground">{t('notifications.management.scenarios.justNow', 'Vừa xong')}</span>
-                                      </div>
-                                      <p className="text-[12px] text-muted-foreground leading-relaxed">
-                                        {s.sampleBody}
-                                      </p>
-                                      <div className="flex items-center gap-2 pt-1 text-[11px] text-primary font-medium">
-                                        <span>{t('notifications.management.scenarios.clickToOpen', 'Bấm vào để mở {{url}}', { url: s.actionUrl })}</span>
-                                        <HugeiconsIcon icon={ArrowRight01Icon} size={12} />
-                                      </div>
-                                    </div>
-                                    <div className="size-2 bg-blue-600 rounded-full shrink-0 mt-1.5" title="Chưa đọc" />
-                                  </div>
-
-                                  <div className="text-[12px] text-muted-foreground space-y-1">
-                                    <p>
-                                      • <strong>{t('notifications.management.scenarios.deliveryMechanism', 'Cơ chế phát')}:</strong> {s.deliveryMechanism} ngay khi {s.trigger.toLowerCase()}
-                                    </p>
-                                    <p>
-                                      • <strong>{t('notifications.management.scenarios.recipient', 'Đối tượng nhận')}:</strong> {s.recipient} ({t('notifications.management.scenarios.scopeLabel', 'Phạm vi')}: {s.scope})
-                                    </p>
-                                    <p>
-                                      • <strong>{t('notifications.management.scenarios.displayLocation', 'Vị trí hiển thị')}:</strong> Hộp thư hệ thống → Tab {s.targetTabLabel}
-                                    </p>
-                                  </div>
-                                </div>
-
-                                {/* Right Column: JSON Payload for API / DB Testing */}
-                                <div className="space-y-2 flex flex-col justify-between">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-[12px] font-semibold text-foreground uppercase tracking-wider">
-                                      {t('notifications.management.scenarios.jsonPayload', 'JSON Payload (Dành cho Tester / Swagger / API test)')}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={(e) => handleCopyJson(s, e)}
-                                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-muted hover:bg-muted/80 text-foreground border border-border transition-colors cursor-pointer"
-                                    >
-                                      <HugeiconsIcon icon={Copy01Icon} size={12} />
-                                      <span>{t('notifications.management.scenarios.copyJson', 'Sao chép JSON')}</span>
-                                    </button>
-                                  </div>
-
-                                  <pre className="p-3 bg-muted/40 border border-border text-[11px] font-mono text-foreground overflow-x-auto max-h-[170px] select-text">
-{JSON.stringify(
-  {
-    event_type: s.code,
-    title: s.sampleTitle,
-    body: s.sampleBody,
-    category: s.categoryKey,
-    sender: s.sender,
-    recipient: s.recipient,
-    scope: s.scope,
-    channels: s.channels,
-    target_tab: s.targetTab,
-    delivery: s.deliveryMechanism,
-    action_url: s.actionUrl,
-  },
-  null,
-  2
-)}
-                                  </pre>
-                                </div>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
+      </div>
     </div>
   );
 }

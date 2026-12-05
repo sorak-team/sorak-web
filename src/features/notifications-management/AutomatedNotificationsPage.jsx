@@ -21,7 +21,8 @@ import { cn } from '@/shared/lib/utils';
 import { toast } from 'sonner';
 
 export function AutomatedNotificationsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const pageSize = usePaginationStore((state) => state.pageSize);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -53,7 +54,9 @@ export function AutomatedNotificationsPage() {
           (n.body && n.body.toLowerCase().includes(q)) ||
           (n.recipient?.name && n.recipient.name.toLowerCase().includes(q)) ||
           (n.recipient?.username && n.recipient.username.toLowerCase().includes(q)) ||
-          String(n.notificationId || '').toLowerCase().includes(q)
+          String(n.notificationId || '')
+            .toLowerCase()
+            .includes(q),
       );
     }
 
@@ -69,7 +72,11 @@ export function AutomatedNotificationsPage() {
         const role = n.recipient?.role || '';
         const roleCode = n.recipient?.roleCode || '';
         if (automatedRoleFilter === 'PRINCIPAL_BGH') {
-          return role.includes('Ban giám hiệu') || roleCode === 'PRINCIPAL_BGH' || roleCode === 'ADMIN_BGH';
+          return (
+            role.includes('Ban giám hiệu') ||
+            roleCode === 'PRINCIPAL_BGH' ||
+            roleCode === 'ADMIN_BGH'
+          );
         }
         if (automatedRoleFilter === 'TEACHER_GV') {
           return role.includes('Giáo viên') || roleCode === 'TEACHER_GV';
@@ -117,7 +124,10 @@ export function AutomatedNotificationsPage() {
             {t('notifications.management.automatedTitle', 'Thông báo tự động')}
           </h1>
           <p className="text-[12px] text-muted-foreground font-normal">
-            {t('notifications.management.automatedSubtitle', 'Theo dõi các thông báo tự động phát sinh từ hệ thống')}
+            {t(
+              'notifications.management.automatedSubtitle',
+              'Theo dõi các thông báo tự động phát sinh từ hệ thống',
+            )}
           </p>
         </div>
 
@@ -137,7 +147,10 @@ export function AutomatedNotificationsPage() {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder={t('notifications.management.searchAutomatedPlaceholder', 'Tìm thông báo, người nhận, mã...')}
+              placeholder={t(
+                'notifications.management.searchAutomatedPlaceholder',
+                'Tìm thông báo, người nhận, mã...',
+              )}
               className="h-8 pl-8 pr-2.5 text-[13px] bg-background border-border rounded-none shadow-none focus-visible:ring-1 focus-visible:ring-ring"
             />
           </div>
@@ -186,7 +199,12 @@ export function AutomatedNotificationsPage() {
             variant="outline"
             onClick={async () => {
               await fetchAutomatedNotifications();
-              toast.success(t('notifications.management.refreshSuccess', 'Đã làm mới danh sách thông báo tự động'));
+              toast.success(
+                t(
+                  'notifications.management.refreshSuccess',
+                  'Đã làm mới danh sách thông báo tự động',
+                ),
+              );
             }}
             disabled={isAutomatedLoading}
             className="h-8 px-2.5 text-[13px] rounded-none cursor-pointer flex items-center gap-1.5"
@@ -208,7 +226,10 @@ export function AutomatedNotificationsPage() {
           {t('notifications.management.automatedListTitle', 'Danh sách thông báo tự động')}
         </h2>
         <span className="text-[12px] text-muted-foreground font-normal">
-          {t('notifications.management.automatedCountLabel', { count: filteredAutomated.length, defaultValue: `${filteredAutomated.length} thông báo` })}
+          {t('notifications.management.automatedCountLabel', {
+            count: filteredAutomated.length,
+            defaultValue: `${filteredAutomated.length} thông báo`,
+          })}
         </span>
       </div>
 
@@ -224,7 +245,7 @@ export function AutomatedNotificationsPage() {
         currentPage={currentPage}
         totalItems={filteredAutomated.length}
         onPageChange={setCurrentPage}
-        itemLabel="thông báo"
+        itemLabel={isVi ? 'thông báo' : 'notifications'}
       />
 
       {/* Reference table: 22 Notification Scenarios */}
@@ -234,4 +255,3 @@ export function AutomatedNotificationsPage() {
 }
 
 export default AutomatedNotificationsPage;
-

@@ -23,7 +23,9 @@ export function DeleteNotificationDialog() {
   const isDeleting = useNotificationsManagementStore((state) => state.isDeleting);
 
   const broadcasts = useNotificationsManagementStore((state) => state.broadcasts);
-  const activeBroadcastDetail = useNotificationsManagementStore((state) => state.activeBroadcastDetail);
+  const activeBroadcastDetail = useNotificationsManagementStore(
+    (state) => state.activeBroadcastDetail,
+  );
   const target = broadcasts.find((b) => b.batchId === deletingBatchId) || activeBroadcastDetail;
 
   if (!isDeleteDialogOpen) return null;
@@ -31,7 +33,10 @@ export function DeleteNotificationDialog() {
   const handleDelete = async () => {
     try {
       await deleteBroadcast();
-      if (location.pathname.startsWith('/notifications/') && location.pathname !== '/notifications') {
+      if (
+        location.pathname.startsWith('/notifications/') &&
+        location.pathname !== '/notifications'
+      ) {
         navigate('/notifications');
       }
     } catch (err) {
@@ -47,7 +52,11 @@ export function DeleteNotificationDialog() {
             {t('notifications.management.deleteDialogTitle', 'Xác nhận thu hồi bản tin')}
           </DialogTitle>
           <DialogDescription className="text-[13px] text-muted-foreground pt-2">
-            {t('notifications.management.deleteDialogDesc', 'Bạn có chắc chắn muốn thu hồi bản tin "{{title}}"? Bản tin sẽ bị ẩn khỏi toàn bộ hộp thư của giáo viên và phụ huynh đã nhận.', { title: target?.title || '' })}
+            {t(
+              'notifications.management.deleteDialogDesc',
+              'Bạn có chắc chắn muốn thu hồi bản tin "{{title}}"? Bản tin sẽ bị ẩn khỏi toàn bộ hộp thư của giáo viên và phụ huynh đã nhận.',
+              { title: target?.title || '' },
+            )}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="mt-6 flex items-center justify-end gap-2">
@@ -67,11 +76,12 @@ export function DeleteNotificationDialog() {
             disabled={isDeleting}
             className="h-8 px-3 text-[13px] rounded-none bg-destructive hover:bg-destructive/90 cursor-pointer"
           >
-            {isDeleting ? t('notifications.management.revoking', 'Đang thu hồi...') : t('notifications.management.revokeBtn', 'Thu hồi')}
+            {isDeleting
+              ? t('notifications.management.revoking', 'Đang thu hồi...')
+              : t('notifications.management.revokeBtn', 'Thu hồi')}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
-

@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
+import i18n from '@/shared/lib/i18n';
 import { notificationsManagementApi } from './notifications-management.api';
+
+const isViLang = () => (i18n?.language || localStorage.getItem('sorak_lang') || 'vi').startsWith('vi');
 
 export const useNotificationsManagementStore = create((set, get) => ({
   // Tab control: 'broadcasts' (Bản tin nhà trường) | 'automated' (Thông báo tự động)
@@ -69,8 +72,7 @@ export const useNotificationsManagementStore = create((set, get) => ({
   setStatusFilter: (statusFilter) => set({ statusFilter, currentPage: 1 }),
   setAutomatedCategoryFilter: (automatedCategoryFilter) =>
     set({ automatedCategoryFilter, currentPage: 1 }),
-  setAutomatedRoleFilter: (automatedRoleFilter) =>
-    set({ automatedRoleFilter, currentPage: 1 }),
+  setAutomatedRoleFilter: (automatedRoleFilter) => set({ automatedRoleFilter, currentPage: 1 }),
   setAutomatedStatusFilter: (automatedStatusFilter) =>
     set({ automatedStatusFilter, currentPage: 1 }),
   setCurrentPage: (currentPage) => set({ currentPage }),
@@ -134,7 +136,12 @@ export const useNotificationsManagementStore = create((set, get) => ({
       const detail = await notificationsManagementApi.getById(batchId);
       set({ activeBroadcastDetail: detail, isDetailLoading: false });
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Không thể tải thông tin thông báo');
+      toast.error(
+        err.response?.data?.message ||
+          (isViLang()
+            ? 'Không thể tải thông tin thông báo'
+            : 'Unable to load notification info'),
+      );
       set({ isDetailLoading: false });
     }
   },
@@ -150,7 +157,10 @@ export const useNotificationsManagementStore = create((set, get) => ({
       const detail = await notificationsManagementApi.getById(batchId);
       set({ activeBroadcastDetail: detail, isDetailLoading: false });
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Không thể tải chi tiết bản tin');
+      toast.error(
+        err.response?.data?.message ||
+          (isViLang() ? 'Không thể tải chi tiết bản tin' : 'Unable to load announcement details'),
+      );
       set({ isDetailLoading: false });
     }
   },
@@ -181,7 +191,9 @@ export const useNotificationsManagementStore = create((set, get) => ({
       const data = await notificationsManagementApi.list({ limit: 100 });
       set({ broadcasts: data?.items || [], isLoading: false });
     } catch (err) {
-      const msg = err.response?.data?.message || 'Không thể tải danh sách bản tin';
+      const msg =
+        err.response?.data?.message ||
+        (isViLang() ? 'Không thể tải danh sách bản tin' : 'Unable to load announcements list');
       set({ error: msg, isLoading: false });
       toast.error(msg);
     }
@@ -193,7 +205,11 @@ export const useNotificationsManagementStore = create((set, get) => ({
       const data = await notificationsManagementApi.listAutomated({ limit: 100 });
       set({ automatedNotifications: data?.items || [], isAutomatedLoading: false });
     } catch (err) {
-      const msg = err.response?.data?.message || 'Không thể tải danh sách thông báo tự động';
+      const msg =
+        err.response?.data?.message ||
+        (isViLang()
+          ? 'Không thể tải danh sách thông báo tự động'
+          : 'Unable to load automated notifications');
       toast.error(msg);
       set({ isAutomatedLoading: false });
     }
@@ -202,7 +218,9 @@ export const useNotificationsManagementStore = create((set, get) => ({
   createBroadcast: async (payload) => {
     try {
       const res = await notificationsManagementApi.create(payload);
-      toast.success('Phát hành bản tin thành công');
+      toast.success(
+        isViLang() ? 'Phát hành bản tin thành công' : 'Announcement published successfully',
+      );
       get().closeDrawer();
       await get().fetchBroadcasts();
       return res;
@@ -211,7 +229,9 @@ export const useNotificationsManagementStore = create((set, get) => ({
       const msg =
         status && status < 500 && err.response?.data?.message
           ? err.response.data.message
-          : 'Không thể phát hành bản tin lúc này. Vui lòng thử lại sau.';
+          : isViLang()
+            ? 'Không thể phát hành bản tin lúc này. Vui lòng thử lại sau.'
+            : 'Unable to publish announcement right now. Please try again later.';
       toast.error(msg);
       throw err;
     }
@@ -220,7 +240,9 @@ export const useNotificationsManagementStore = create((set, get) => ({
   updateBroadcast: async (batchId, payload) => {
     try {
       const res = await notificationsManagementApi.update(batchId, payload);
-      toast.success('Cập nhật bản tin thành công');
+      toast.success(
+        isViLang() ? 'Cập nhật bản tin thành công' : 'Announcement updated successfully',
+      );
       get().closeDrawer();
       await get().fetchBroadcasts();
       return res;
@@ -229,7 +251,9 @@ export const useNotificationsManagementStore = create((set, get) => ({
       const msg =
         status && status < 500 && err.response?.data?.message
           ? err.response.data.message
-          : 'Không thể cập nhật bản tin lúc này. Vui lòng thử lại sau.';
+          : isViLang()
+            ? 'Không thể cập nhật bản tin lúc này. Vui lòng thử lại sau.'
+            : 'Unable to update announcement right now. Please try again later.';
       toast.error(msg);
       throw err;
     }
@@ -242,15 +266,18 @@ export const useNotificationsManagementStore = create((set, get) => ({
     set({ isDeleting: true });
     try {
       await notificationsManagementApi.delete(deletingBatchId);
-      toast.success('Đã thu hồi bản tin thành công');
+      toast.success(
+        isViLang() ? 'Đã thu hồi bản tin thành công' : 'Announcement recalled successfully',
+      );
       get().closeDeleteDialog();
       await get().fetchBroadcasts();
     } catch (err) {
-      const msg = err.response?.data?.message || 'Không thể thu hồi bản tin';
+      const msg =
+        err.response?.data?.message ||
+        (isViLang() ? 'Không thể thu hồi bản tin' : 'Unable to recall announcement');
       toast.error(msg);
     } finally {
       set({ isDeleting: false });
     }
   },
 }));
-

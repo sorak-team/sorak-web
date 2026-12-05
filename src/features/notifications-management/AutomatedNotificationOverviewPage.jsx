@@ -19,7 +19,8 @@ import { cn } from '@/shared/lib/utils';
 export function AutomatedNotificationOverviewPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
 
   const [detail, setDetail] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -35,11 +36,14 @@ export function AutomatedNotificationOverviewPage() {
       const data = await notificationsManagementApi.getAutomatedById(id);
       setDetail(data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Không tìm thấy thông báo tự động');
+      setError(
+        err.response?.data?.message ||
+          (isVi ? 'Không tìm thấy thông báo tự động' : 'Automated notification not found'),
+      );
     } finally {
       setIsLoading(false);
     }
-  }, [id]);
+  }, [id, isVi]);
 
   useEffect(() => {
     loadDetail();
@@ -83,10 +87,12 @@ export function AutomatedNotificationOverviewPage() {
           <HugeiconsIcon icon={NotificationCircleIcon} size={24} />
         </div>
         <h2 className="text-[18px] font-semibold text-foreground mb-1">
-          {error || 'Thông báo không tồn tại'}
+          {error || (isVi ? 'Thông báo không tồn tại' : 'Notification does not exist')}
         </h2>
         <p className="text-[13px] text-muted-foreground mb-6">
-          Thông báo tự động này có thể đã bị gỡ hoặc đường dẫn không hợp lệ.
+          {isVi
+            ? 'Thông báo tự động này có thể đã bị gỡ hoặc đường dẫn không hợp lệ.'
+            : 'This automated notification may have been removed or the link is invalid.'}
         </p>
         <Button
           type="button"
@@ -126,13 +132,20 @@ export function AutomatedNotificationOverviewPage() {
             </span>
             {' · '}
             {t('notifications.management.automatedDetail.sendTime', 'Thời gian gửi')}:{' '}
-            <span className="text-foreground font-medium">
-              {formatDateTime(detail.createdAt)}
-            </span>
+            <span className="text-foreground font-medium">{formatDateTime(detail.createdAt)}</span>
             {' · '}
             {t('notifications.management.filterStatus', 'Trạng thái')}:{' '}
-            <span className={cn('font-medium', detail.isRead ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground')}>
-              {detail.isRead ? t('notifications.management.readAt', 'Đã đọc ({{time}})', { time: formatDateTime(detail.readAt) }) : t('notifications.management.unread', 'Chưa đọc')}
+            <span
+              className={cn(
+                'font-medium',
+                detail.isRead ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground',
+              )}
+            >
+              {detail.isRead
+                ? t('notifications.management.readAt', 'Đã đọc ({{time}})', {
+                    time: formatDateTime(detail.readAt),
+                  })
+                : t('notifications.management.unread', 'Chưa đọc')}
             </span>
           </p>
         </div>
@@ -159,33 +172,45 @@ export function AutomatedNotificationOverviewPage() {
               {t('notifications.management.automatedDetail.recipientInfo', 'Thông tin người nhận')}
             </h2>
             <p className="text-[12px] text-muted-foreground font-normal">
-              {t('notifications.management.automatedDetail.recipientSubtitle', 'Chi tiết tài khoản nhận thông báo tự động từ hệ thống')}
+              {t(
+                'notifications.management.automatedDetail.recipientSubtitle',
+                'Chi tiết tài khoản nhận thông báo tự động từ hệ thống',
+              )}
             </p>
           </div>
 
           <div className="divide-y divide-border/60 text-[13px]">
             <div className="flex items-center justify-between p-4 h-[52px]">
-              <span className="text-muted-foreground">{t('notifications.management.automatedDetail.fullName', 'Họ và tên')}</span>
+              <span className="text-muted-foreground">
+                {t('notifications.management.automatedDetail.fullName', 'Họ và tên')}
+              </span>
+              <span className="font-medium text-foreground">{detail.recipient?.name || '—'}</span>
+            </div>
+            <div className="flex items-center justify-between p-4 h-[52px]">
+              <span className="text-muted-foreground">
+                {t('notifications.management.automatedDetail.recipientRole', 'Vai trò người nhận')}
+              </span>
               <span className="font-medium text-foreground">
-                {detail.recipient?.name || '—'}
+                {detail.recipient?.role || (isVi ? 'Khác' : 'Other')}
               </span>
             </div>
             <div className="flex items-center justify-between p-4 h-[52px]">
-              <span className="text-muted-foreground">{t('notifications.management.automatedDetail.recipientRole', 'Vai trò người nhận')}</span>
-              <span className="font-medium text-foreground">
-                {detail.recipient?.role || 'Khác'}
+              <span className="text-muted-foreground">
+                {t('notifications.management.automatedDetail.username', 'Tài khoản đăng nhập')}
               </span>
-            </div>
-            <div className="flex items-center justify-between p-4 h-[52px]">
-              <span className="text-muted-foreground">{t('notifications.management.automatedDetail.username', 'Tài khoản đăng nhập')}</span>
               <span className="font-mono text-foreground font-medium">
                 {detail.recipient?.username || '—'}
               </span>
             </div>
             <div className="flex items-center justify-between p-4 h-[52px]">
-              <span className="text-muted-foreground">{t('notifications.management.automatedDetail.channel', 'Kênh tiếp nhận')}</span>
+              <span className="text-muted-foreground">
+                {t('notifications.management.automatedDetail.channel', 'Kênh tiếp nhận')}
+              </span>
               <span className="font-medium text-foreground">
-                {t('notifications.management.automatedDetail.appChannel', 'Ứng dụng Sorak (Thông báo tự động)')}
+                {t(
+                  'notifications.management.automatedDetail.appChannel',
+                  'Ứng dụng Sorak (Thông báo tự động)',
+                )}
               </span>
             </div>
           </div>
@@ -198,7 +223,10 @@ export function AutomatedNotificationOverviewPage() {
               {t('notifications.management.automatedDetail.contentTitle', 'Nội dung thông điệp')}
             </h2>
             <p className="text-[12px] text-muted-foreground font-normal">
-              {t('notifications.management.automatedDetail.contentSubtitle', 'Văn bản thông báo phát đến ứng dụng giáo viên và phụ huynh')}
+              {t(
+                'notifications.management.automatedDetail.contentSubtitle',
+                'Văn bản thông báo phát đến ứng dụng giáo viên và phụ huynh',
+              )}
             </p>
           </div>
 
@@ -215,10 +243,16 @@ export function AutomatedNotificationOverviewPage() {
         <div className="border border-border bg-card rounded-none overflow-hidden shadow-xs">
           <div className="p-4 border-b border-border bg-muted/20">
             <h2 className="text-[14px] font-semibold text-foreground">
-              {t('notifications.management.automatedDetail.businessDataTitle', 'Dữ liệu sự kiện nghiệp vụ')}
+              {t(
+                'notifications.management.automatedDetail.businessDataTitle',
+                'Dữ liệu sự kiện nghiệp vụ',
+              )}
             </h2>
             <p className="text-[12px] text-muted-foreground font-normal">
-              {t('notifications.management.automatedDetail.businessDataSubtitle', 'Chi tiết các tham số hệ thống ghi nhận khi sự kiện phát sinh')}
+              {t(
+                'notifications.management.automatedDetail.businessDataSubtitle',
+                'Chi tiết các tham số hệ thống ghi nhận khi sự kiện phát sinh',
+              )}
             </p>
           </div>
 
@@ -226,61 +260,101 @@ export function AutomatedNotificationOverviewPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-[13px]">
               {detail.data.student_name && (
                 <div className="p-3 border border-border bg-background rounded-none">
-                  <span className="text-muted-foreground text-[12px] block">{t('notifications.management.automatedDetail.relatedStudent', 'Học sinh liên quan')}:</span>
+                  <span className="text-muted-foreground text-[12px] block">
+                    {t(
+                      'notifications.management.automatedDetail.relatedStudent',
+                      'Học sinh liên quan',
+                    )}
+                    :
+                  </span>
                   <span className="font-medium text-foreground">{detail.data.student_name}</span>
                 </div>
               )}
               {detail.data.class_name && (
                 <div className="p-3 border border-border bg-background rounded-none">
-                  <span className="text-muted-foreground text-[12px] block">{t('notifications.management.automatedDetail.classroom', 'Lớp học')}:</span>
+                  <span className="text-muted-foreground text-[12px] block">
+                    {t('notifications.management.automatedDetail.classroom', 'Lớp học')}:
+                  </span>
                   <span className="font-medium text-foreground">{detail.data.class_name}</span>
                 </div>
               )}
               {detail.data.source_class && (
                 <div className="p-3 border border-border bg-background rounded-none">
-                  <span className="text-muted-foreground text-[12px] block">{t('notifications.management.automatedDetail.sourceClass', 'Lớp chuyển đi')}:</span>
+                  <span className="text-muted-foreground text-[12px] block">
+                    {t('notifications.management.automatedDetail.sourceClass', 'Lớp chuyển đi')}:
+                  </span>
                   <span className="font-medium text-foreground">{detail.data.source_class}</span>
                 </div>
               )}
               {detail.data.destination_class && (
                 <div className="p-3 border border-border bg-background rounded-none">
-                  <span className="text-muted-foreground text-[12px] block">{t('notifications.management.automatedDetail.destClass', 'Lớp chuyển đến')}:</span>
-                  <span className="font-medium text-foreground">{detail.data.destination_class}</span>
+                  <span className="text-muted-foreground text-[12px] block">
+                    {t('notifications.management.automatedDetail.destClass', 'Lớp chuyển đến')}:
+                  </span>
+                  <span className="font-medium text-foreground">
+                    {detail.data.destination_class}
+                  </span>
                 </div>
               )}
               {detail.data.authorized_person && (
                 <div className="p-3 border border-border bg-background rounded-none">
-                  <span className="text-muted-foreground text-[12px] block">{t('notifications.management.automatedDetail.pickupPerson', 'Người đón hộ')}:</span>
-                  <span className="font-medium text-foreground">{detail.data.authorized_person}</span>
+                  <span className="text-muted-foreground text-[12px] block">
+                    {t('notifications.management.automatedDetail.pickupPerson', 'Người đón hộ')}:
+                  </span>
+                  <span className="font-medium text-foreground">
+                    {detail.data.authorized_person}
+                  </span>
                 </div>
               )}
               {detail.data.theme_name && (
                 <div className="p-3 border border-border bg-background rounded-none">
-                  <span className="text-muted-foreground text-[12px] block">{t('notifications.management.automatedDetail.themeName', 'Chủ đề giáo dục')}:</span>
+                  <span className="text-muted-foreground text-[12px] block">
+                    {t('notifications.management.automatedDetail.themeName', 'Chủ đề giáo dục')}:
+                  </span>
                   <span className="font-medium text-foreground">{detail.data.theme_name}</span>
                 </div>
               )}
               {detail.data.month && (
                 <div className="p-3 border border-border bg-background rounded-none">
-                  <span className="text-muted-foreground text-[12px] block">{t('notifications.management.automatedDetail.assessmentMonth', 'Tháng đánh giá')}:</span>
+                  <span className="text-muted-foreground text-[12px] block">
+                    {t(
+                      'notifications.management.automatedDetail.assessmentMonth',
+                      'Tháng đánh giá',
+                    )}
+                    :
+                  </span>
                   <span className="font-medium text-foreground">{detail.data.month}</span>
                 </div>
               )}
               {detail.data.time && (
                 <div className="p-3 border border-border bg-background rounded-none">
-                  <span className="text-muted-foreground text-[12px] block">{t('notifications.management.automatedDetail.timestamp', 'Thời điểm ghi nhận')}:</span>
+                  <span className="text-muted-foreground text-[12px] block">
+                    {t('notifications.management.automatedDetail.timestamp', 'Thời điểm ghi nhận')}:
+                  </span>
                   <span className="font-medium text-foreground">{detail.data.time}</span>
                 </div>
               )}
               {detail.data.holiday_name && (
                 <div className="p-3 border border-border bg-background rounded-none">
-                  <span className="text-muted-foreground text-[12px] block">{t('notifications.management.automatedDetail.holidayName', 'Tên ngày nghỉ / Sự kiện')}:</span>
+                  <span className="text-muted-foreground text-[12px] block">
+                    {t(
+                      'notifications.management.automatedDetail.holidayName',
+                      'Tên ngày nghỉ / Sự kiện',
+                    )}
+                    :
+                  </span>
                   <span className="font-medium text-foreground">{detail.data.holiday_name}</span>
                 </div>
               )}
               {detail.data.reason && (
                 <div className="p-3 border border-border bg-background rounded-none md:col-span-2">
-                  <span className="text-muted-foreground text-[12px] block">{t('notifications.management.automatedDetail.reason', 'Lý do / Nội dung chi tiết')}:</span>
+                  <span className="text-muted-foreground text-[12px] block">
+                    {t(
+                      'notifications.management.automatedDetail.reason',
+                      'Lý do / Nội dung chi tiết',
+                    )}
+                    :
+                  </span>
                   <span className="font-medium text-foreground">{detail.data.reason}</span>
                 </div>
               )}
@@ -293,4 +367,3 @@ export function AutomatedNotificationOverviewPage() {
 }
 
 export default AutomatedNotificationOverviewPage;
-
