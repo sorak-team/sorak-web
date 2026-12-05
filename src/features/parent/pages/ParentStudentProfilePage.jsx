@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Plus, KeyRound, ShieldCheck, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { parentApi } from '../api/parent.api';
 import { authApi } from '@/features/auth/auth.api';
 import { useAuthStore } from '@/features/auth/auth.store';
@@ -21,7 +21,8 @@ import {
 import { cn } from '@/shared/lib/utils';
 
 export function ParentStudentProfilePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = (i18n?.language || 'vi').startsWith('vi');
   const [searchParams] = useSearchParams();
   const outletCtx = useOutletContext() || {};
   const [profile, setProfile] = useState(null);
@@ -39,19 +40,27 @@ export function ParentStudentProfilePage() {
   const handleChangePassword = async (e) => {
     e.preventDefault();
     if (!currentPassword.trim()) {
-      toast.error('Vui lòng nhập mật khẩu hiện tại.');
+      toast.error(isVi ? 'Vui lòng nhập mật khẩu hiện tại.' : 'Please enter your current password.');
       return;
     }
     if (!newPassword || newPassword.length < 8) {
-      toast.error('Mật khẩu mới phải có tối thiểu 8 ký tự.');
+      toast.error(
+        isVi
+          ? 'Mật khẩu mới phải có tối thiểu 8 ký tự.'
+          : 'New password must be at least 8 characters.',
+      );
       return;
     }
     if (newPassword === currentPassword) {
-      toast.error('Mật khẩu mới không được trùng với mật khẩu hiện tại.');
+      toast.error(
+        isVi
+          ? 'Mật khẩu mới không được trùng với mật khẩu hiện tại.'
+          : 'New password cannot be the same as the current password.',
+      );
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast.error('Mật khẩu xác nhận không khớp.');
+      toast.error(isVi ? 'Mật khẩu xác nhận không khớp.' : 'Confirmation password does not match.');
       return;
     }
 
@@ -61,7 +70,11 @@ export function ParentStudentProfilePage() {
         currentPassword,
         newPassword,
       });
-      const msg = res?.message || 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.';
+      const msg =
+        res?.message ||
+        (isVi
+          ? 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.'
+          : 'Password changed successfully. Please log in again with your new password.');
       sessionStorage.setItem('sorak_auth_notice', msg);
       toast.success(msg);
       setIsPasswordModalOpen(false);
@@ -70,8 +83,10 @@ export function ParentStudentProfilePage() {
     } catch (err) {
       toast.error(
         err.response?.data?.message ||
-        err.message ||
-        'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.'
+          err.message ||
+          (isVi
+            ? 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.'
+            : 'Could not change password. Please check your current password.'),
       );
     } finally {
       setIsSubmittingPassword(false);
@@ -137,54 +152,74 @@ export function ParentStudentProfilePage() {
       data-node-id="5294:25663"
       data-name="FE-06C · Phụ huynh · Hồ sơ & Đưa đón"
     >
-      {/* 1. HÀNG ĐẦU: THÔNG TIN HỌC SINH & HỘ TỊCH (Clean, danh sách phẳng, không lồng card) */}
-      <div className="border border-border bg-card shadow-xs overflow-hidden">
-        <div className="px-4 py-3 border-b border-border bg-card flex items-center justify-between">
+      {/* 1. THÔNG TIN HỌC SINH */}
+      <div className="border border-border bg-card overflow-hidden">
+        <div className="px-4 sm:px-5 py-3 border-b border-border bg-card">
           <h3 className="text-[13.5px] font-semibold text-foreground">
-            {t('parent.profile.studentInfo', 'Thông tin nhân khẩu & Hộ tịch học sinh')}
+            {t('parent.profile.studentInfo', 'Thông tin học sinh')}
           </h3>
-          <span className="text-[11.5px] text-muted-foreground font-mono">
-            {t('parent.profile.studentCode', 'Mã định danh')}: <strong className="text-foreground">{student.studentCode}</strong>
-          </span>
         </div>
 
-        <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3 text-[13px]">
-          <div className="flex items-center justify-between py-1.5 border-b border-border/50">
-            <span className="text-muted-foreground">{t('parent.profile.dob', 'Ngày sinh')}:</span>
-            <span className="font-medium text-foreground font-mono">{student.dateOfBirth}</span>
+        <div className="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 text-[13px]">
+          <div>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
+              {t('parent.profile.dob', 'Ngày sinh')}
+            </span>
+            <span className="font-medium text-foreground font-mono mt-1 block">
+              {student.dateOfBirth
+                ? student.dateOfBirth
+                    .split('/')
+                    .map((p, idx) => (idx < 2 ? p.padStart(2, '0') : p))
+                    .join('/')
+                : '—'}
+            </span>
           </div>
-          <div className="flex items-center justify-between py-1.5 border-b border-border/50">
-            <span className="text-muted-foreground">{t('parent.profile.gender', 'Giới tính')}:</span>
-            <span className="font-medium text-foreground">{student.gender}</span>
+          <div>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
+              {t('parent.profile.gender', 'Giới tính')}
+            </span>
+            <span className="font-medium text-foreground mt-1 block">{student.gender || '—'}</span>
           </div>
-          <div className="flex items-center justify-between py-1.5 border-b border-border/50">
-            <span className="text-muted-foreground">{t('parent.profile.ethnicity', 'Dân tộc')}:</span>
-            <span className="font-medium text-foreground">{student.ethnic || 'Kinh'}</span>
+          <div>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
+              {t('parent.profile.ethnicity', 'Dân tộc')}
+            </span>
+            <span className="font-medium text-foreground mt-1 block">
+              {student.ethnic || 'Kinh'}
+            </span>
           </div>
-          <div className="flex items-center justify-between py-1.5 border-b border-border/50">
-            <span className="text-muted-foreground">{t('student.nationality', 'Quốc tịch')}:</span>
-            <span className="font-medium text-foreground">{student.nationality || 'Việt Nam'}</span>
+          <div>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
+              {t('student.nationality', 'Quốc tịch')}
+            </span>
+            <span className="font-medium text-foreground mt-1 block">
+              {student.nationality || 'Việt Nam'}
+            </span>
           </div>
-          <div className="flex items-center justify-between py-1.5 border-b border-border/50">
-            <span className="text-muted-foreground">{t('student.birthPlace', 'Nơi sinh')}:</span>
-            <span className="font-medium text-foreground">{student.placeOfBirth || 'Kiên Giang'}</span>
+          <div>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
+              {t('student.birthPlace', 'Nơi sinh')}
+            </span>
+            <span className="font-medium text-foreground mt-1 block">
+              {student.placeOfBirth || 'Kiên Giang'}
+            </span>
           </div>
-          <div className="flex items-center justify-between py-1.5 border-b border-border/50">
-            <span className="text-muted-foreground">{t('common.status', 'Trạng thái')}:</span>
-            <span className="font-medium text-emerald-600 dark:text-emerald-400">{t('parent.status.enrolled', 'Đang học')}</span>
-          </div>
-          <div className="flex items-center justify-between py-1.5 border-b border-border/50 col-span-full">
-            <span className="text-muted-foreground shrink-0 mr-4">{t('parent.profile.address', 'Địa chỉ cư trú')}:</span>
-            <span className="font-medium text-foreground text-right">{student.permanentResidence}</span>
+          <div className="col-span-2 sm:col-span-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
+              {t('parent.profile.address', 'Địa chỉ thường trú')}
+            </span>
+            <span className="font-medium text-foreground mt-1 block">
+              {student.permanentResidence || '—'}
+            </span>
           </div>
         </div>
       </div>
 
-      {/* 2. TIẾP THEO: PHỤ HUYNH & NGƯỜI GIÁM HỘ (Dạng bảng phẳng, clean) */}
-      <div className="border border-border bg-card shadow-xs overflow-hidden">
-        <div className="px-4 py-3 border-b border-border bg-card">
+      {/* 2. THÔNG TIN PHỤ HUYNH */}
+      <div className="border border-border bg-card overflow-hidden">
+        <div className="px-4 sm:px-5 py-3 border-b border-border bg-card">
           <h3 className="text-[13.5px] font-semibold text-foreground">
-            {t('parent.profile.familyInfo', 'Phụ huynh & Người giám hộ hợp pháp')}
+            {t('parent.profile.familyInfo', 'Thông tin phụ huynh')}
           </h3>
         </div>
 
@@ -192,25 +227,31 @@ export function ParentStudentProfilePage() {
           <table className="w-full text-left border-collapse text-[13px]">
             <thead>
               <tr className="border-b border-border bg-muted/15 text-muted-foreground text-[11px] font-semibold uppercase tracking-wider">
-                <th className="py-2.5 px-4">{t('parent.profile.fullName', 'Họ và tên')}</th>
-                <th className="py-2.5 px-4">{t('parent.profile.delegateRelationship', 'Quan hệ')}</th>
-                <th className="py-2.5 px-4">{t('parent.profile.delegatePhone', 'Số điện thoại')}</th>
-                <th className="py-2.5 px-4 text-right">{t('parent.profile.delegateIdCard', 'Số CCCD / Định danh')}</th>
+                <th className="py-2.5 px-4 sm:px-5">{t('parent.profile.fullName', 'Họ và tên')}</th>
+                <th className="py-2.5 px-4">
+                  {t('parent.profile.delegateRelationship', 'Quan hệ')}
+                </th>
+                <th className="py-2.5 px-4">
+                  {t('parent.profile.delegatePhone', 'Số điện thoại')}
+                </th>
+                <th className="py-2.5 px-4 sm:px-5 text-right">
+                  {t('parent.profile.delegateIdCard', 'Số CCCD / CMND')}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {guardians.map((g, idx) => (
                 <tr key={idx} className="hover:bg-muted/10 transition-colors">
-                  <td className="py-2.5 px-4 font-semibold text-foreground whitespace-nowrap">
+                  <td className="py-3 px-4 sm:px-5 font-medium text-foreground whitespace-nowrap">
                     {g.fullName}
                   </td>
-                  <td className="py-2.5 px-4 text-muted-foreground whitespace-nowrap">
+                  <td className="py-3 px-4 text-muted-foreground whitespace-nowrap">
                     {g.relationship}
                   </td>
-                  <td className="py-2.5 px-4 font-mono font-medium text-foreground whitespace-nowrap">
+                  <td className="py-3 px-4 font-mono text-foreground whitespace-nowrap">
                     {g.phone}
                   </td>
-                  <td className="py-2.5 px-4 font-mono text-muted-foreground text-right whitespace-nowrap">
+                  <td className="py-3 px-4 sm:px-5 font-mono text-muted-foreground text-right whitespace-nowrap">
                     {g.citizenId || '—'}
                   </td>
                 </tr>
@@ -220,129 +261,181 @@ export function ParentStudentProfilePage() {
         </div>
       </div>
 
-      {/* 3. NẰM CUỐI: DANH SÁCH ỦY QUYỀN ĐƯA ĐÓN (Dạng bảng phẳng, clean, không lồng card) */}
-      <div className="border border-border bg-card shadow-xs overflow-hidden">
-        <div className="px-4 py-3 border-b border-border bg-card flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-2">
-            <h3 className="text-[13.5px] font-semibold text-foreground">
-              {t('parent.profile.pickupDelegation', 'Danh sách ủy quyền đưa đón trẻ')}
-            </h3>
-            <span className="px-1.5 py-0.2 text-[10.5px] font-mono border border-border bg-muted/60 text-muted-foreground font-semibold">
-              {pickupAuthorizations.length}
-            </span>
-          </div>
+      {/* 3. NGƯỜI ĐƯỢC ỦY QUYỀN ĐÓN BÉ */}
+      <div className="border border-border bg-card overflow-hidden">
+        <div className="px-4 sm:px-5 py-3 border-b border-border bg-card flex items-center justify-between flex-wrap gap-2">
+          <h3 className="text-[13.5px] font-semibold text-foreground">
+            {t('parent.profile.pickupDelegation', 'Người được ủy quyền đón bé')}
+          </h3>
 
           {!isHistorical && (
             <Button
               type="button"
               onClick={() => setIsDrawerOpen(true)}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-none text-[12.5px] h-8 px-3.5 font-medium shadow-2xs cursor-pointer flex items-center gap-1.5"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-none text-[12.5px] h-8 px-3.5 font-medium shadow-none cursor-pointer"
             >
-              <Plus className="size-3.5" />
-              <span>{t('parent.profile.addDelegationBtn', 'Thêm người ủy quyền đón')}</span>
+              {t('parent.profile.addDelegationBtn', '+ Thêm người ủy quyền đón')}
             </Button>
           )}
         </div>
 
         {pickupAuthorizations.length === 0 ? (
-          <div className="p-6 text-center text-[12.5px] text-muted-foreground bg-muted/5">
-            {t('parent.profile.noDelegationsNotice', 'Chưa có người được ủy quyền đón bổ sung ngoài bố mẹ. Bấm "Thêm người ủy quyền đón" để đăng ký người thân đưa đón bé.')}
+          <div className="p-6 text-center text-[12.5px] text-muted-foreground">
+            {t(
+              'parent.profile.noDelegationsNotice',
+              'Chưa có người được ủy quyền đón bổ sung ngoài bố mẹ.',
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-[13px]">
               <thead>
                 <tr className="border-b border-border bg-muted/15 text-muted-foreground text-[11px] font-semibold uppercase tracking-wider">
-                  <th className="py-2.5 px-4">{t('parent.profile.delegateName', 'Người được ủy quyền')}</th>
-                  <th className="py-2.5 px-4">{t('parent.profile.delegateRelationship', 'Quan hệ')}</th>
-                  <th className="py-2.5 px-4">{t('parent.profile.delegatePhone', 'Số điện thoại')}</th>
-                  <th className="py-2.5 px-4">{t('parent.profile.validityPeriod', 'Thời hạn hiệu lực')}</th>
+                  <th className="py-2.5 px-4 sm:px-5">
+                    {t('parent.profile.delegateName', 'Họ và tên')}
+                  </th>
+                  <th className="py-2.5 px-4">
+                    {t('parent.profile.delegateRelationship', 'Quan hệ')}
+                  </th>
+                  <th className="py-2.5 px-4">
+                    {t('parent.profile.delegatePhone', 'Số điện thoại')}
+                  </th>
+                  <th className="py-2.5 px-4">{t('parent.profile.validityPeriod', 'Hiệu lực')}</th>
                   <th className="py-2.5 px-4">{t('common.notes', 'Ghi chú')}</th>
                   <th className="py-2.5 px-4">{t('common.status', 'Trạng thái')}</th>
-                  <th className="py-2.5 px-4 text-right">{t('parent.profile.approvedBy', 'Người duyệt')}</th>
+                  <th className="py-2.5 px-4 sm:px-5 text-right">
+                    {t('parent.profile.approvedBy', 'Người duyệt')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {pickupAuthorizations.map((auth) => (
-                  <tr key={auth.id} className="hover:bg-muted/10 transition-colors">
-                    <td className="py-2.5 px-4 font-semibold text-foreground whitespace-nowrap">
-                      {auth.pickupPersonName}
-                    </td>
-                    <td className="py-2.5 px-4 text-muted-foreground whitespace-nowrap">
-                      {auth.relationship}
-                    </td>
-                    <td className="py-2.5 px-4 font-mono font-medium text-foreground whitespace-nowrap">
-                      {auth.pickupPersonPhone}
-                    </td>
-                    <td className="py-2.5 px-4 font-mono text-[12px] text-foreground whitespace-nowrap">
-                      {auth.startDate} – {auth.endDate}
-                    </td>
-                    <td className="py-2.5 px-4 text-[12px] text-muted-foreground max-w-[220px] truncate" title={auth.note}>
-                      {auth.note || '—'}
-                    </td>
-                    <td className="py-2.5 px-4 whitespace-nowrap">
-                      <span
+                {(() => {
+                  const todayIso = new Date().toLocaleDateString('en-CA');
+                  const toIso = (val) => {
+                    if (!val) return '';
+                    const s = String(val).trim();
+                    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+                    const parts = s.split('/');
+                    if (parts.length === 3) {
+                      return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+                    }
+                    return s;
+                  };
+                  const formatDmy = (val) => {
+                    if (!val) return '—';
+                    const s = String(val).trim();
+                    const parts = s.split('/');
+                    if (parts.length === 3) {
+                      return `${parts[0].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[2]}`;
+                    }
+                    if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+                      const [y, m, d] = s.slice(0, 10).split('-');
+                      return `${d}/${m}/${y}`;
+                    }
+                    return s;
+                  };
+
+                  return [...pickupAuthorizations]
+                    .map((auth) => {
+                      const endIso = toIso(auth.endDate);
+                      const isExpired =
+                        (auth.status === 'APPROVED' || auth.status === 'PENDING') &&
+                        Boolean(endIso && endIso < todayIso);
+                      return { ...auth, _isExpired: isExpired };
+                    })
+                    .sort((a, b) => Number(a._isExpired) - Number(b._isExpired))
+                    .map((auth) => (
+                      <tr
+                        key={auth.id}
                         className={cn(
-                          'px-2 py-0.5 text-[10.5px] font-semibold border rounded-none inline-block',
-                          auth.status === 'APPROVED'
-                            ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-                            : auth.status === 'PENDING'
-                              ? 'bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400'
-                              : 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400'
+                          'hover:bg-muted/10 transition-colors',
+                          auth._isExpired && 'opacity-70',
                         )}
                       >
-                        {auth.statusLabel || (auth.status === 'APPROVED' ? 'Đã duyệt' : 'Chờ duyệt')}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-4 text-right text-[12px] text-muted-foreground whitespace-nowrap">
-                      <span>{auth.approverName || 'Giáo viên phụ trách'}</span>
-                    </td>
-                  </tr>
-                ))}
+                        <td className="py-3 px-4 sm:px-5 font-medium text-foreground whitespace-nowrap">
+                          {auth.pickupPersonName}
+                        </td>
+                        <td className="py-3 px-4 text-muted-foreground whitespace-nowrap">
+                          {auth.relationship}
+                        </td>
+                        <td className="py-3 px-4 font-mono text-foreground whitespace-nowrap">
+                          {auth.pickupPersonPhone}
+                        </td>
+                        <td className="py-3 px-4 font-mono text-[12px] text-foreground whitespace-nowrap">
+                          {formatDmy(auth.startDate)} – {formatDmy(auth.endDate)}
+                        </td>
+                        <td
+                          className="py-3 px-4 text-[12.5px] text-muted-foreground max-w-[220px] truncate"
+                          title={auth.note}
+                        >
+                          {auth.note || '—'}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span
+                            className={cn(
+                              'px-2 py-0.5 text-[11px] font-medium rounded-none inline-block',
+                              auth._isExpired
+                                ? 'bg-muted text-muted-foreground border border-border'
+                                : auth.status === 'APPROVED'
+                                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                  : auth.status === 'PENDING'
+                                    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                                    : 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
+                            )}
+                          >
+                            {auth._isExpired
+                              ? t('common.expired', 'Hết hiệu lực')
+                              : auth.statusLabel ||
+                                (auth.status === 'APPROVED'
+                                  ? isVi
+                                    ? 'Đã duyệt'
+                                    : 'Approved'
+                                  : auth.status === 'PENDING'
+                                    ? isVi
+                                      ? 'Chờ duyệt'
+                                      : 'Pending'
+                                    : isVi
+                                      ? 'Đã từ chối'
+                                      : 'Rejected')}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 sm:px-5 text-right text-[12px] text-muted-foreground whitespace-nowrap">
+                          {auth.approverName ||
+                            (isVi ? 'Giáo viên phụ trách' : 'Homeroom Teacher')}
+                        </td>
+                      </tr>
+                    ));
+                })()}
               </tbody>
             </table>
           </div>
         )}
       </div>
 
-      {/* 4. TÀI KHOẢN & BẢO MẬT (Thêm chỗ đổi mật khẩu cho phụ huynh) */}
-      <div className="border border-border bg-card shadow-xs overflow-hidden">
-        <div className="px-4 py-3 border-b border-border bg-card flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="size-4 text-primary" />
-            <h3 className="text-[13.5px] font-semibold text-foreground">
-              {t('settings.accountSecurity', 'Tài khoản & Bảo mật')}
-            </h3>
-          </div>
-          <Button
-            type="button"
-            onClick={() => {
-              setCurrentPassword('');
-              setNewPassword('');
-              setConfirmPassword('');
-              setIsPasswordModalOpen(true);
-            }}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-none text-[12.5px] h-8 px-3.5 font-medium shadow-2xs cursor-pointer flex items-center gap-1.5"
-          >
-            <KeyRound className="size-3.5" />
-            <span>{t('settings.changePassword', 'Đổi mật khẩu')}</span>
-          </Button>
+      {/* 4. TÀI KHOẢN & BẢO MẬT (Gọn 1 hàng) */}
+      <div className="border border-border bg-card px-4 sm:px-5 py-3.5 flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h3 className="text-[13.5px] font-semibold text-foreground">
+            {t('settings.accountSecurity', 'Tài khoản & Bảo mật')}
+          </h3>
+          <p className="text-[12px] text-muted-foreground mt-0.5">
+            {isVi ? 'Tên đăng nhập: ' : 'Username: '}
+            <span className="font-mono text-foreground font-medium">{student.studentCode}</span>
+          </p>
         </div>
-
-        <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3 text-[13px]">
-          <div className="flex items-center justify-between py-1.5 border-b border-border/50">
-            <span className="text-muted-foreground">{t('auth.identifier', 'Mã học sinh đăng nhập')}:</span>
-            <span className="font-medium text-foreground font-mono">{student.studentCode}</span>
-          </div>
-          <div className="flex items-center justify-between py-1.5 border-b border-border/50">
-            <span className="text-muted-foreground">{t('auth.currentPassword', 'Mật khẩu hiện tại')}:</span>
-            <span className="font-medium text-foreground font-mono">••••••••</span>
-          </div>
-          <div className="flex items-center justify-between py-1.5 border-b border-border/50">
-            <span className="text-muted-foreground">{t('settings.securityStatus', 'Trạng thái bảo mật')}:</span>
-            <span className="font-medium text-emerald-600 dark:text-emerald-400">{t('common.active', 'Đang hoạt động')}</span>
-          </div>
-        </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            setCurrentPassword('');
+            setNewPassword('');
+            setConfirmPassword('');
+            setIsPasswordModalOpen(true);
+          }}
+          className="rounded-none text-[12.5px] h-8 px-3.5 font-medium border-border hover:bg-muted cursor-pointer"
+        >
+          {t('settings.changePassword', 'Đổi mật khẩu')}
+        </Button>
       </div>
 
       {/* Modal Đổi mật khẩu cho phụ huynh */}
@@ -353,14 +446,16 @@ export function ParentStudentProfilePage() {
               {t('settings.changePassword', 'Đổi mật khẩu tài khoản')}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-              {t('settings.updatePasswordFor', 'Cập nhật mật khẩu mới cho tài khoản học sinh')} {student.fullName} ({student.studentCode}).
+              {t('settings.updatePasswordFor', 'Cập nhật mật khẩu mới cho tài khoản học sinh')}{' '}
+              {student.fullName} ({student.studentCode}).
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleChangePassword} className="space-y-4 pt-1">
             <div className="space-y-1.5">
               <Label className="text-xs font-medium text-foreground">
-                Mật khẩu hiện tại <span className="text-destructive">*</span>
+                {isVi ? 'Mật khẩu hiện tại' : 'Current Password'}{' '}
+                <span className="text-destructive">*</span>
               </Label>
               <div className="relative">
                 <Input
@@ -368,7 +463,7 @@ export function ParentStudentProfilePage() {
                   required
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu đang sử dụng"
+                  placeholder={isVi ? 'Nhập mật khẩu đang sử dụng' : 'Enter current password'}
                   className="h-9 pr-9 text-[13px] rounded-none border-border/80 bg-background"
                   disabled={isSubmittingPassword}
                   autoFocus
@@ -378,16 +473,31 @@ export function ParentStudentProfilePage() {
                   tabIndex={-1}
                   onClick={() => setShowCurrentPassword((prev) => !prev)}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-foreground transition-colors p-1 cursor-pointer"
-                  aria-label={showCurrentPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-label={
+                    showCurrentPassword
+                      ? isVi
+                        ? 'Ẩn mật khẩu'
+                        : 'Hide password'
+                      : isVi
+                        ? 'Hiện mật khẩu'
+                        : 'Show password'
+                  }
                 >
-                  {showCurrentPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                  {showCurrentPassword ? (
+                    <EyeOff className="size-3.5" />
+                  ) : (
+                    <Eye className="size-3.5" />
+                  )}
                 </button>
               </div>
             </div>
 
             <div className="space-y-1.5">
               <Label className="text-xs font-medium text-foreground">
-                Mật khẩu mới (tối thiểu 8 ký tự) <span className="text-destructive">*</span>
+                {isVi
+                  ? 'Mật khẩu mới (tối thiểu 8 ký tự)'
+                  : 'New Password (minimum 8 characters)'}{' '}
+                <span className="text-destructive">*</span>
               </Label>
               <div className="relative">
                 <Input
@@ -395,7 +505,7 @@ export function ParentStudentProfilePage() {
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu mới"
+                  placeholder={isVi ? 'Nhập mật khẩu mới' : 'Enter new password'}
                   className="h-9 pr-9 text-[13px] rounded-none border-border/80 bg-background"
                   disabled={isSubmittingPassword}
                 />
@@ -404,7 +514,15 @@ export function ParentStudentProfilePage() {
                   tabIndex={-1}
                   onClick={() => setShowNewPassword((prev) => !prev)}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-foreground transition-colors p-1 cursor-pointer"
-                  aria-label={showNewPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-label={
+                    showNewPassword
+                      ? isVi
+                        ? 'Ẩn mật khẩu'
+                        : 'Hide password'
+                      : isVi
+                        ? 'Hiện mật khẩu'
+                        : 'Show password'
+                  }
                 >
                   {showNewPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                 </button>
@@ -413,7 +531,8 @@ export function ParentStudentProfilePage() {
 
             <div className="space-y-1.5">
               <Label className="text-xs font-medium text-foreground">
-                Xác nhận mật khẩu mới <span className="text-destructive">*</span>
+                {isVi ? 'Xác nhận mật khẩu mới' : 'Confirm New Password'}{' '}
+                <span className="text-destructive">*</span>
               </Label>
               <div className="relative">
                 <Input
@@ -421,7 +540,7 @@ export function ParentStudentProfilePage() {
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Nhập lại mật khẩu mới"
+                  placeholder={isVi ? 'Nhập lại mật khẩu mới' : 'Re-enter new password'}
                   className="h-9 pr-9 text-[13px] rounded-none border-border/80 bg-background"
                   disabled={isSubmittingPassword}
                 />
@@ -430,9 +549,21 @@ export function ParentStudentProfilePage() {
                   tabIndex={-1}
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-foreground transition-colors p-1 cursor-pointer"
-                  aria-label={showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-label={
+                    showConfirmPassword
+                      ? isVi
+                        ? 'Ẩn mật khẩu'
+                        : 'Hide password'
+                      : isVi
+                        ? 'Hiện mật khẩu'
+                        : 'Show password'
+                  }
                 >
-                  {showConfirmPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                  {showConfirmPassword ? (
+                    <EyeOff className="size-3.5" />
+                  ) : (
+                    <Eye className="size-3.5" />
+                  )}
                 </button>
               </div>
             </div>
@@ -445,7 +576,7 @@ export function ParentStudentProfilePage() {
                 disabled={isSubmittingPassword}
                 className="h-9 px-5 rounded-none border border-border bg-background hover:bg-muted text-foreground text-[13px] font-medium shadow-none cursor-pointer"
               >
-                Hủy
+                {t('common.cancel', 'Hủy')}
               </Button>
               <Button
                 type="submit"
@@ -455,10 +586,12 @@ export function ParentStudentProfilePage() {
                 {isSubmittingPassword ? (
                   <>
                     <Loader2 className="size-3.5 animate-spin" />
-                    <span>Đang cập nhật...</span>
+                    <span>{isVi ? 'Đang cập nhật...' : 'Updating...'}</span>
                   </>
-                ) : (
+                ) : isVi ? (
                   'Lưu mật khẩu mới'
+                ) : (
+                  'Save new password'
                 )}
               </Button>
             </DialogFooter>

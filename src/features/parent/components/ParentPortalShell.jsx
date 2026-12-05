@@ -27,6 +27,14 @@ import { ParentChildHero } from './ParentChildHero';
 import { ParentActivitySheet } from './ParentActivitySheet';
 import { LinkChildModal } from './LinkChildModal';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { cn } from '@/shared/lib/utils';
 
 export function ParentPortalShell() {
@@ -44,8 +52,10 @@ export function ParentPortalShell() {
   }
 
   const linkedAccounts = useAuthStore((state) => state.linkedAccounts) || [];
+  const loggedOutChildKeys = useAuthStore((state) => state.loggedOutChildKeys) || [];
   const switchAccount = useAuthStore((state) => state.switchAccount);
   const addLinkedAccount = useAuthStore((state) => state.addLinkedAccount);
+  const removeLinkedAccount = useAuthStore((state) => state.removeLinkedAccount);
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isActivitySheetOpen, setIsActivitySheetOpen] = useState(false);
@@ -114,8 +124,17 @@ export function ParentPortalShell() {
   // 3. Sức khoẻ (Chỉ số thể chất, dinh dưỡng, BMI chuẩn WHO & lịch sử khám sức khỏe)
   // 4. Hồ sơ học sinh (Hồ sơ học vụ + Quản lý ủy thác đón học sinh)
   const portalTabs = [
-    { id: 'schedule', label: t('parent.tabs.schedule', 'Thời khoá biểu'), to: '/parent', exact: true },
-    { id: 'behavior', label: t('parent.tabs.behavior', 'Sổ bé ngoan'), to: '/parent/good-behavior' },
+    {
+      id: 'schedule',
+      label: t('parent.tabs.schedule', 'Thời khoá biểu'),
+      to: '/parent',
+      exact: true,
+    },
+    {
+      id: 'behavior',
+      label: t('parent.tabs.behavior', 'Sổ bé ngoan'),
+      to: '/parent/good-behavior',
+    },
     { id: 'health', label: t('parent.tabs.health', 'Sức khoẻ'), to: '/parent/health' },
     { id: 'profile', label: t('parent.tabs.profile', 'Hồ sơ học sinh'), to: '/parent/profile' },
   ];
@@ -146,25 +165,25 @@ export function ParentPortalShell() {
 
   const handleSwitchChild = async (targetUser) => {
     if (!targetUser) return;
-    const studentCode = targetUser.student?.studentCode || targetUser.student?.code || targetUser.identifier;
+    const studentCode =
+      targetUser.student?.studentCode || targetUser.student?.code || targetUser.identifier;
     const studentId = targetUser.student?.id || targetUser.id;
     const accountId = targetUser.id;
 
     // 1. If clicking on current child, do nothing
-    const currentCode = heroStudent?.studentCode || heroStudent?.code || user?.student?.studentCode || user?.identifier;
+    const currentCode =
+      heroStudent?.studentCode ||
+      heroStudent?.code ||
+      user?.student?.studentCode ||
+      user?.identifier;
     const currentId = heroStudent?.id || user?.student?.id;
-    if (
-      (studentCode && studentCode === currentCode) ||
-      (studentId && studentId === currentId)
-    ) {
+    if ((studentCode && studentCode === currentCode) || (studentId && studentId === currentId)) {
       return;
     }
 
     // 2. If account is already cached with token in linkedAccounts, switch directly
     const switched =
-      switchAccount(studentCode) ||
-      switchAccount(studentId) ||
-      switchAccount(accountId);
+      switchAccount(studentCode) || switchAccount(studentId) || switchAccount(accountId);
 
     if (switched) {
       window.location.reload();
@@ -183,12 +202,166 @@ export function ParentPortalShell() {
       }
     } catch (err) {
       console.error('Failed to switch child:', err);
-      toast.error('Không thể chuyển đổi tài khoản của bé. Vui lòng thử lại.');
+      toast.error(
+        t('parent.hero.logoutChildError', 'Không thể chuyển đổi tài khoản của bé. Vui lòng thử lại.'),
+      );
     }
   };
 
+  const [pendingRemoveChild, setPendingRemoveChild] = useState(null);
+  const [isRemovingChild, setIsRemovingChild] = useState(false);
+
   const handleOpenLogout = () => {
     setIsLogoutModalOpen(true);
+  };
+
+  const getChildAccountKey = (targetUser) =>
+    targetUser?.student?.studentCode ||
+    targetUser?.student?.code ||
+    targetUser?.identifier ||
+    targetUser?.id;
+
+  const isChildActiveAccount = (targetUser) => {
+    if (!targetUser) return false;
+    const key = getChildAccountKey(targetUser);
+    const currentCode =
+      heroStudent?.studentCode ||
+      heroStudent?.code ||
+      user?.student?.studentCode ||
+      user?.identifier;
+    return Boolean(
+      (currentCode && key && String(key) === String(currentCode)) ||
+        (targetUser?.id && user?.id && String(targetUser.id) === String(user.id)),
+    );
+  };
+
+  const getRemainingChildrenFor = (targetUser) => {
+    if (!targetUser) return [];
+    const targetIds = new Set(
+      [
+        targetUser?.id,
+        targetUser?.student?.id,
+        targetUser?.student?.studentCode,
+        targetUser?.student?.code,
+        targetUser?.identifier,
+      ]
+        .filter(Boolean)
+        .map(String),
+    );
+    return (allChildrenList || []).filter((acc) => {
+      const u = acc?.user;
+      if (!u) return false;
+      const uIds = [
+        u.id,
+        u.student?.id,
+        u.student?.studentCode,
+        u.student?.code,
+        u.identifier,
+      ]
+        .filter(Boolean)
+        .map(String);
+      return !uIds.some((id) => targetIds.has(id));
+    });
+  };
+
+  const handleRemoveChild = (targetUser) => {
+    const key = getChildAccountKey(targetUser);
+    if (!key) return;
+    setPendingRemoveChild(targetUser);
+  };
+
+  const handleConfirmRemoveChild = async () => {
+    if (!pendingRemoveChild || isRemovingChild) return;
+    const targetUser = pendingRemoveChild;
+    const key = getChildAccountKey(targetUser);
+    if (!key) return;
+
+    const isCurrentActive = isChildActiveAccount(targetUser);
+    const remainingChildren = getRemainingChildrenFor(targetUser);
+    const childName = targetUser?.fullName || targetUser?.name || key;
+
+    setIsRemovingChild(true);
+    try {
+      if (isCurrentActive && remainingChildren.length > 0) {
+        const nextChild = remainingChildren[0].user;
+        const nextName = nextChild?.fullName || nextChild?.name || '';
+        const nextStudentId = nextChild?.student?.id || nextChild?.id;
+        const nextCode =
+          nextChild?.student?.studentCode || nextChild?.student?.code || nextChild?.identifier;
+
+        // Ensure nextChild has a cached token in linkedAccounts before removing active child
+        const hasCachedNext = (linkedAccounts || []).some((acc) => {
+          const u = acc?.user;
+          if (!u || !acc?.accessToken) return false;
+          return (
+            (nextStudentId &&
+              (String(u.id) === String(nextStudentId) ||
+                String(u.student?.id) === String(nextStudentId))) ||
+            (nextCode &&
+              (String(u.student?.studentCode) === String(nextCode) ||
+                String(u.identifier) === String(nextCode)))
+          );
+        });
+
+        if (!hasCachedNext) {
+          const res = await parentApi.switchChild({
+            studentId: nextStudentId || nextCode,
+          });
+          const payload = res?.data || res;
+          if (payload?.user && payload?.accessToken) {
+            addLinkedAccount(payload.user, payload.accessToken);
+          } else {
+            throw new Error(
+              t('parent.hero.logoutChildError', 'Không thể chuyển sang tài khoản còn lại.'),
+            );
+          }
+        }
+
+        removeLinkedAccount(key, [
+          targetUser?.id,
+          targetUser?.student?.id,
+          targetUser?.student?.studentCode,
+          targetUser?.student?.code,
+          targetUser?.identifier,
+        ]);
+        toast.success(
+          t('parent.hero.logoutChildSwitched', 'Đã đăng xuất {{name}} và chuyển sang {{nextName}}', {
+            name: childName,
+            nextName,
+          }),
+        );
+        setPendingRemoveChild(null);
+        window.location.reload();
+        return;
+      }
+
+      removeLinkedAccount(key, [
+        targetUser?.id,
+        targetUser?.student?.id,
+        targetUser?.student?.studentCode,
+        targetUser?.student?.code,
+        targetUser?.identifier,
+      ]);
+      toast.success(
+        t('parent.hero.logoutChildSuccess', 'Đã đăng xuất tài khoản {{name}}', {
+          name: childName,
+        }),
+      );
+      setPendingRemoveChild(null);
+      if (isCurrentActive) {
+        window.location.reload();
+      }
+    } catch (err) {
+      console.error('Failed to logout child account:', err);
+      toast.error(
+        t(
+          'parent.hero.logoutChildError',
+          'Không thể chuyển sang tài khoản còn lại. Vui lòng thử lại.',
+        ),
+      );
+    } finally {
+      setIsRemovingChild(false);
+    }
   };
 
   const allChildrenList = useMemo(() => {
@@ -242,7 +415,11 @@ export function ParentPortalShell() {
 
     // 2. Current active student
     const curStudentId = heroStudent?.id || user?.student?.id || user?.id;
-    const curStudentCode = heroStudent?.studentCode || heroStudent?.code || user?.student?.studentCode || user?.identifier;
+    const curStudentCode =
+      heroStudent?.studentCode ||
+      heroStudent?.code ||
+      user?.student?.studentCode ||
+      user?.identifier;
     if (!isAlreadySeen(curStudentId, curStudentCode, user?.username)) {
       const activeObj = {
         id: user?.id || curStudentId,
@@ -262,12 +439,17 @@ export function ParentPortalShell() {
       list.push({ user: activeObj });
     }
 
-    // 3. Verified siblings from backend database
+    // 3. Verified siblings from backend database (exclude explicitly logged-out children)
+    const loggedOutSet = new Set((loggedOutChildKeys || []).map(String));
     const backendSiblings = homeData?.siblings || user?.siblings || [];
     backendSiblings.forEach((sib) => {
       const sibId = sib.id;
       const sibCode = sib.studentCode || sib.code;
-      if (!isAlreadySeen(sibId, sibCode, sib.username)) {
+      const isLoggedOut =
+        (sibId && loggedOutSet.has(String(sibId))) ||
+        (sibCode && loggedOutSet.has(String(sibCode))) ||
+        (sib.username && loggedOutSet.has(String(sib.username)));
+      if (!isLoggedOut && !isAlreadySeen(sibId, sibCode, sib.username)) {
         const sibObj = {
           id: sib.id,
           identifier: sibCode || sib.username,
@@ -288,15 +470,17 @@ export function ParentPortalShell() {
     });
 
     return list;
-  }, [linkedAccounts, heroStudent, user, homeroomClass, homeData?.siblings]);
+  }, [linkedAccounts, loggedOutChildKeys, heroStudent, user, homeroomClass, homeData?.siblings]);
 
   const getEnrollmentStatusLabel = () => {
     if (!homeData?.isHistorical) return t('parent.status.enrolled', 'Đang theo học');
     const rawStatus = homeroomClass?.status;
     if (rawStatus === 'GRADUATED') return t('parent.status.graduated', 'Đã tốt nghiệp');
     if (rawStatus === 'COMPLETED') return t('parent.status.completed', 'Đã hoàn thành năm học');
-    if (rawStatus === 'TRANSFERRED_CLASS') return t('parent.status.transferredClass', 'Đã chuyển lớp');
-    if (rawStatus === 'TRANSFERRED_SCHOOL') return t('parent.status.transferredSchool', 'Đã chuyển trường');
+    if (rawStatus === 'TRANSFERRED_CLASS')
+      return t('parent.status.transferredClass', 'Đã chuyển lớp');
+    if (rawStatus === 'TRANSFERRED_SCHOOL')
+      return t('parent.status.transferredSchool', 'Đã chuyển trường');
     if (rawStatus === 'RESERVED') return t('parent.status.reserved', 'Bảo lưu');
     return t('parent.status.completed', 'Đã hoàn thành năm học');
   };
@@ -307,7 +491,6 @@ export function ParentPortalShell() {
       data-node-id="5288:24533"
       data-name="FE-06A · Phụ huynh · Portal Shell (Option A: Integrated Hero Header)"
     >
-
       {/* 2. Mobile Navigation Drawer (Visible on small screens when hamburger is clicked) */}
       {isMobileMenuOpen && (
         <>
@@ -320,7 +503,9 @@ export function ParentPortalShell() {
               <div className="flex items-center justify-between pb-3 border-b border-border">
                 <div className="flex items-center gap-2">
                   <img src="/logo.svg" alt="Sorak" className="size-6" />
-                  <span className="font-bold text-[14px]">{t('parent.portalTitle', 'Cổng Phụ Huynh')}</span>
+                  <span className="font-bold text-[14px]">
+                    {t('parent.portalTitle', 'Cổng Phụ Huynh')}
+                  </span>
                 </div>
                 <Button
                   type="button"
@@ -425,6 +610,7 @@ export function ParentPortalShell() {
           onOpenActivitySheet={() => setIsActivitySheetOpen(true)}
           linkedAccounts={allChildrenList}
           onSwitchAccount={handleSwitchChild}
+          onRemoveAccount={handleRemoveChild}
           onLogout={handleOpenLogout}
           // Class Switcher props
           enrollments={homeData?.enrollments || []}
@@ -461,17 +647,87 @@ export function ParentPortalShell() {
         isOpen={isActivitySheetOpen}
         onClose={() => setIsActivitySheetOpen(false)}
         studentName={heroStudent?.fullName || activeStudent.fullName}
-        timeline={homeData?.routineSlots || []}
+        timeline={homeData?.timeline || homeData?.routineSlots || []}
+        todayAttendance={homeData?.todayAttendance || null}
+        healthSnapshot={homeData?.healthSnapshot || null}
       />
 
       {/* 6. Gợi ý đổi mật khẩu mặc định lần đầu trên thiết bị */}
       <RequirePasswordChangeModal />
 
       {/* 7. Hộp thoại xác nhận đăng xuất đồng nhất với BGH/Giáo viên */}
-      <LogoutDialog
-        open={isLogoutModalOpen}
-        onOpenChange={setIsLogoutModalOpen}
-      />
+      <LogoutDialog open={isLogoutModalOpen} onOpenChange={setIsLogoutModalOpen} />
+
+      {/* 8. Hộp thoại xác nhận đăng xuất từng tài khoản con */}
+      <Dialog
+        open={Boolean(pendingRemoveChild)}
+        onOpenChange={(open) => {
+          if (!open && !isRemovingChild) setPendingRemoveChild(null);
+        }}
+      >
+        <DialogContent
+          hideCloseButton
+          className="w-[380px] max-w-[380px] p-4 gap-4 bg-card border-border rounded-none shadow-xl select-none"
+        >
+          <DialogHeader className="text-center items-center space-y-1.5">
+            <DialogTitle className="text-[14px] font-medium text-foreground text-center">
+              {t('parent.hero.confirmLogoutChildTitle', 'Xác nhận đăng xuất tài khoản')}
+            </DialogTitle>
+            <DialogDescription className="text-[12px] text-muted-foreground leading-[19.5px] text-center">
+              {(() => {
+                const targetName =
+                  pendingRemoveChild?.fullName ||
+                  pendingRemoveChild?.name ||
+                  getChildAccountKey(pendingRemoveChild);
+                const isActive = isChildActiveAccount(pendingRemoveChild);
+                const remaining = getRemainingChildrenFor(pendingRemoveChild);
+                if (isActive && remaining.length > 0) {
+                  const nextName = remaining[0]?.user?.fullName || remaining[0]?.user?.name;
+                  return t(
+                    'parent.hero.confirmLogoutChildSwitchDesc',
+                    'Bạn có chắc muốn đăng xuất tài khoản {{name}}? Hệ thống sẽ tự động chuyển sang tài khoản {{nextName}}.',
+                    { name: targetName, nextName },
+                  );
+                }
+                if (isActive) {
+                  return t(
+                    'parent.hero.confirmLogoutChildLastDesc',
+                    'Bạn có chắc muốn đăng xuất tài khoản {{name}}? Bạn sẽ quay về trang đăng nhập.',
+                    { name: targetName },
+                  );
+                }
+                return t(
+                  'parent.hero.confirmLogoutChildOtherDesc',
+                  'Bạn có chắc muốn đăng xuất tài khoản {{name}} khỏi thiết bị này?',
+                  { name: targetName },
+                );
+              })()}
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="flex flex-row gap-2.5 justify-center w-full pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isRemovingChild}
+              onClick={() => setPendingRemoveChild(null)}
+              className="flex-1 h-8 text-[14px] font-medium border-border hover:bg-muted/50 text-foreground shadow-none rounded-none"
+            >
+              {t('logout.cancel', 'Hủy')}
+            </Button>
+            <Button
+              type="button"
+              disabled={isRemovingChild}
+              onClick={handleConfirmRemoveChild}
+              className="flex-1 h-8 text-[14px] font-medium bg-[#1447e6] hover:bg-[#1447e6]/90 text-white shadow-none rounded-none"
+            >
+              {isRemovingChild
+                ? t('common.processing', 'Đang xử lý...')
+                : t('logout.confirm', 'Đăng xuất')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

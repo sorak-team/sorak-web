@@ -39,7 +39,7 @@ export function ParentChildHero({
   homeroomClass,
   primaryTeacher,
   teachers = [],
-  status = 'Đang theo học',
+  status,
   schoolYear = '2026–2027',
   tabs = [],
   activeTab,
@@ -50,6 +50,7 @@ export function ParentChildHero({
   onOpenActivitySheet,
   linkedAccounts = [],
   onSwitchAccount,
+  onRemoveAccount,
   onLogout,
   enrollments = [],
   selectedClassId,
@@ -99,7 +100,7 @@ export function ParentChildHero({
 
   const avatarUrl = getStudentAvatarUrl(
     student?.avatarUrl || student?.avatar,
-    studentCode || studentName
+    studentCode || studentName,
   );
 
   return (
@@ -169,9 +170,15 @@ export function ParentChildHero({
                 onClick={() => navigate('/parent')}
                 className="flex items-center gap-2 cursor-pointer py-1 select-none"
               >
-                <img src="/logo.svg" alt="Sorak" className="w-[20px] h-[23px] block drop-shadow-2xs" />
+                <img
+                  src="/logo.svg"
+                  alt="Sorak"
+                  className="w-[20px] h-[23px] block drop-shadow-2xs"
+                />
                 <div className="flex items-center gap-1.5 leading-none">
-                  <span className="font-bold text-[14.5px] text-foreground tracking-tight">Sorak</span>
+                  <span className="font-bold text-[14.5px] text-foreground tracking-tight">
+                    Sorak
+                  </span>
                   <span className="hidden sm:inline text-[12.5px] text-muted-foreground font-medium">
                     · {t('parent.schoolName', 'Trường Mầm non Hòn Tre')}
                   </span>
@@ -180,40 +187,28 @@ export function ParentChildHero({
             </div>
 
             {/* Right: Actions & Child Switcher */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <LanguageSwitcher className="bg-white/60 dark:bg-card/60 border-white/60 dark:border-border/50 h-8 shadow-2xs rounded-none" />
+            <div className="flex items-center gap-2">
+              <LanguageSwitcher className="bg-white/95 dark:bg-card/95 border-border/80 h-8 shadow-2xs rounded-none" />
 
-              {onOpenActivitySheet && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={onOpenActivitySheet}
-                  title={t('parent.hero.activityLogToday', 'Nhật ký hoạt động hôm nay')}
-                  className="size-8 rounded-none border border-white/60 dark:border-border/50 bg-white/60 dark:bg-card/60 backdrop-blur-xs text-foreground cursor-pointer shadow-2xs hover:bg-white/60 hover:text-foreground"
-                >
-                  <Clock className="size-3.5" />
-                </Button>
-              )}
-
-              <div className="rounded-none border border-white/60 dark:border-border/50 bg-white/60 dark:bg-card/60 backdrop-blur-xs shadow-2xs">
+              <div className="rounded-none border border-border/80 bg-white/95 dark:bg-card/95 backdrop-blur-xs shadow-2xs">
                 <ParentNotificationPopover />
               </div>
 
-              {/* Child Switcher Dropdown (Clean static trigger without hover animation) */}
+              {/* Child Switcher Dropdown */}
               {onSwitchAccount && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      className="h-8 pl-1.5 pr-2.5 flex items-center gap-2 rounded-none border border-white/60 dark:border-border/50 bg-white/60 dark:bg-card/60 backdrop-blur-xs text-left cursor-pointer shadow-2xs"
+                      className="h-8 pl-1.5 pr-2.5 flex items-center gap-2 rounded-none border border-border/80 bg-white/95 dark:bg-card/95 hover:bg-muted/70 transition-colors backdrop-blur-xs text-left cursor-pointer shadow-2xs"
                     >
                       <div className="size-5 rounded-none border border-border/80 bg-muted flex items-center justify-center shrink-0 overflow-hidden">
                         <img src={avatarUrl} alt={studentName} className="size-full object-cover" />
                       </div>
-                      <span className="hidden sm:inline text-[12px] font-medium text-foreground truncate max-w-[120px]">
+                      <span className="hidden sm:inline text-[12px] font-medium text-foreground truncate max-w-[130px]">
                         {studentName}
                       </span>
+                      <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
@@ -226,7 +221,10 @@ export function ParentChildHero({
                         {t('parent.hero.childrenProfiles', 'Hồ sơ các con')}
                       </span>
                       <span className="text-[10.5px] px-1.5 py-0.5 bg-muted text-muted-foreground font-medium">
-                        {t('parent.hero.accountsCount', { count: linkedAccounts?.length || 1, defaultValue: `${linkedAccounts?.length || 1} tài khoản` })}
+                        {t('parent.hero.accountsCount', {
+                          count: linkedAccounts?.length || 1,
+                          defaultValue: `${linkedAccounts?.length || 1} tài khoản`,
+                        })}
                       </span>
                     </div>
 
@@ -235,19 +233,37 @@ export function ParentChildHero({
                       {linkedAccounts?.length > 0 ? (
                         linkedAccounts.map((acc) => {
                           const isCurrent =
-                            (student?.id && (acc.user?.id === student.id || acc.user?.student?.id === student.id)) ||
-                            (studentCode && (acc.user?.student?.studentCode === studentCode || acc.user?.student?.code === studentCode || acc.user?.identifier === studentCode || acc.user?.username === studentCode));
-                          const cName = acc.user?.student?.fullName || acc.user?.name || acc.user?.fullName || acc.user?.identifier;
-                          const cCode = acc.user?.student?.studentCode || acc.user?.student?.code || acc.user?.identifier || '';
+                            (student?.id &&
+                              (acc.user?.id === student.id ||
+                                acc.user?.student?.id === student.id)) ||
+                            (studentCode &&
+                              (acc.user?.student?.studentCode === studentCode ||
+                                acc.user?.student?.code === studentCode ||
+                                acc.user?.identifier === studentCode ||
+                                acc.user?.username === studentCode));
+                          const cName =
+                            acc.user?.student?.fullName ||
+                            acc.user?.name ||
+                            acc.user?.fullName ||
+                            acc.user?.identifier;
+                          const cCode =
+                            acc.user?.student?.studentCode ||
+                            acc.user?.student?.code ||
+                            acc.user?.identifier ||
+                            '';
                           const cClass = acc.user?.student?.className || className || '';
                           const cAvatar = getStudentAvatarUrl(
                             acc.user?.student?.avatarUrl || acc.user?.avatarUrl,
-                            cCode || cName
+                            cCode || cName,
                           );
 
                           return (
                             <DropdownMenuItem
-                              key={acc.user?.student?.studentCode || acc.user?.id || acc.user?.identifier}
+                              key={
+                                acc.user?.student?.studentCode ||
+                                acc.user?.id ||
+                                acc.user?.identifier
+                              }
                               onSelect={() => onSwitchAccount(acc.user)}
                               onClick={() => onSwitchAccount(acc.user)}
                               className={cn(
@@ -261,15 +277,39 @@ export function ParentChildHero({
                                 <img src={cAvatar} alt={cName} className="size-full object-cover" />
                               </div>
                               <div className="flex flex-col min-w-0 flex-1">
-                                <span className={cn('text-[12.5px] truncate leading-tight', isCurrent ? 'font-semibold text-[#1447e6] dark:text-blue-400' : 'font-medium')}>
+                                <span
+                                  className={cn(
+                                    'text-[12.5px] truncate leading-tight',
+                                    isCurrent
+                                      ? 'font-semibold text-[#1447e6] dark:text-blue-400'
+                                      : 'font-medium',
+                                  )}
+                                >
                                   {cName}
                                 </span>
                                 <span className="text-[11px] text-muted-foreground font-mono truncate">
                                   {cCode} {cClass ? `· ${cClass}` : ''}
                                 </span>
                               </div>
-                              {isCurrent && (
-                                <span className="size-2 rounded-full bg-[#1447e6] shrink-0" title={t('common.selected', 'Đang chọn')} />
+                              {onRemoveAccount && linkedAccounts.length > 1 && (
+                                <button
+                                  type="button"
+                                  onPointerDown={(e) => e.stopPropagation()}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    onRemoveAccount(acc.user);
+                                  }}
+                                  title={t('parent.hero.logoutChild', 'Đăng xuất tài khoản {{name}}', {
+                                    name: cName,
+                                  })}
+                                  aria-label={t('parent.hero.logoutChild', 'Đăng xuất tài khoản {{name}}', {
+                                    name: cName,
+                                  })}
+                                  className="size-7 flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-none transition-colors shrink-0 cursor-pointer"
+                                >
+                                  <LogOut className="size-3.5" />
+                                </button>
                               )}
                             </DropdownMenuItem>
                           );
@@ -277,7 +317,11 @@ export function ParentChildHero({
                       ) : (
                         <div className="flex items-center gap-2.5 p-2 rounded-none bg-blue-50/80 border border-blue-200/80 dark:bg-blue-950/40 dark:border-blue-900">
                           <div className="size-8 rounded-none border border-border/80 bg-muted overflow-hidden shrink-0">
-                            <img src={avatarUrl} alt={studentName} className="size-full object-cover" />
+                            <img
+                              src={avatarUrl}
+                              alt={studentName}
+                              className="size-full object-cover"
+                            />
                           </div>
                           <div className="flex flex-col min-w-0 flex-1">
                             <span className="text-[12.5px] font-semibold text-[#1447e6] dark:text-blue-400 truncate leading-tight">
@@ -287,7 +331,6 @@ export function ParentChildHero({
                               {studentCode} · {className}
                             </span>
                           </div>
-                          <span className="size-2 rounded-full bg-[#1447e6] shrink-0" title={t('common.selected', 'Đang chọn')} />
                         </div>
                       )}
                     </div>
@@ -300,13 +343,15 @@ export function ParentChildHero({
                           onClick={onOpenLinkChildModal}
                           className="flex items-center px-3 py-2 text-[12.5px] cursor-pointer rounded-none hover:bg-muted/60 text-[#1447e6] dark:text-blue-400 font-medium transition-colors"
                         >
-                          <span>{t('parent.hero.linkChildAccount', '+ Liên kết tài khoản con')}</span>
+                          <span>
+                            {t('parent.hero.linkChildAccount', '+ Liên kết tài khoản con')}
+                          </span>
                         </DropdownMenuItem>
                       </>
                     )}
 
-                    {/* Logout */}
-                    {onLogout && (
+                    {/* Logout (only shown when single account; multi-child uses per-row logout) */}
+                    {onLogout && linkedAccounts.length <= 1 && (
                       <>
                         <DropdownMenuSeparator className="my-1 border-t border-border/60" />
                         <DropdownMenuItem
@@ -349,8 +394,8 @@ export function ParentChildHero({
               <h1 className="text-[20px] sm:text-[22px] font-semibold text-foreground tracking-tight leading-tight truncate">
                 {studentName}
               </h1>
-              <p className="text-[12.5px] text-muted-foreground font-normal truncate">
-                <span className="font-mono font-medium text-foreground">{studentCode}</span> · {className} · {age}
+              <p className="text-[12.5px] font-mono font-medium text-muted-foreground truncate">
+                {studentCode}
               </p>
             </div>
           </div>
@@ -358,6 +403,7 @@ export function ParentChildHero({
           {/* Right: Info Strip with 1px Borders */}
           <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-3 md:pt-0 border-t md:border-t-0 border-border/60">
             {/* Homeroom Teacher */}
+            {/* Teacher */}
             <div className="flex flex-col gap-1">
               <span className="text-[11px] text-muted-foreground font-normal">
                 {t('parent.hero.inChargeTeacher', 'Giáo viên')}
@@ -366,14 +412,15 @@ export function ParentChildHero({
                 <button
                   type="button"
                   onClick={() => setIsTeacherModalOpen(true)}
-                  className="group inline-flex items-center gap-2 h-7.5 px-2.5 border border-border bg-background hover:bg-muted/70 transition-colors cursor-pointer rounded-none text-left select-none shadow-2xs"
-                  title={t('parent.hero.viewTeacherInfo', 'Xem thông tin giáo viên lớp')}
+                  className="group inline-flex items-center gap-2 h-8 px-2.5 border border-border bg-background hover:bg-blue-50/60 hover:border-blue-200 dark:hover:bg-blue-950/30 transition-colors cursor-pointer rounded-none text-left select-none shadow-2xs"
+                  title={t('parent.hero.viewTeacherInfo', 'Xem thông tin & liên hệ giáo viên')}
                 >
-                  <span className="text-[12.5px] font-semibold text-foreground group-hover:text-primary transition-colors">
+                  <span className="text-[12.5px] font-semibold text-foreground group-hover:text-[#1447e6] dark:group-hover:text-blue-400 transition-colors">
                     {teacherName}
                   </span>
-                  <span className="text-border">|</span>
-                  <Info className="size-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                  <span className="inline-flex items-center justify-center size-5 bg-blue-50 text-[#1447e6] dark:bg-blue-950/60 dark:text-blue-400 shrink-0">
+                    <Phone className="size-3" />
+                  </span>
                 </button>
               </div>
             </div>
@@ -387,16 +434,16 @@ export function ParentChildHero({
                 {t('common.status', 'Tình trạng')}
               </span>
               <div className="h-8 flex items-center">
-                <div
+                <span
                   className={cn(
-                    'inline-flex items-center px-2.5 h-7.5 border text-[12px] font-medium rounded-none select-none',
+                    'inline-flex items-center px-2.5 h-8 text-[12px] font-medium select-none border rounded-none',
                     isHistorical
-                      ? 'bg-amber-50/80 border-amber-200 text-amber-800 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-300'
-                      : 'bg-blue-50/80 border-blue-200 text-[#1447e6] dark:bg-blue-950/40 dark:border-blue-800 dark:text-blue-400',
+                      ? 'bg-amber-50/70 border-amber-200/80 text-amber-800 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-300'
+                      : 'bg-emerald-50/70 border-emerald-200/80 text-emerald-700 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300',
                   )}
                 >
                   <span>{status}</span>
-                </div>
+                </span>
               </div>
             </div>
 
@@ -408,23 +455,28 @@ export function ParentChildHero({
               <span className="text-[11px] text-muted-foreground font-normal">
                 {t('parent.hero.classAndYear', 'Lớp & Năm học')}
               </span>
-              {enrollments && enrollments.length > 1 ? (
+              {enrollments && enrollments.length > 0 ? (
                 <div className="h-8 flex items-center">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        className="inline-flex items-center gap-2 px-3 h-8 border border-border bg-background hover:bg-muted/50 text-[13px] font-medium text-foreground cursor-pointer transition-colors shadow-2xs select-none"
+                        className="inline-flex items-center gap-2 px-2.5 h-8 border border-border bg-background hover:bg-muted/50 text-[12.5px] font-medium text-foreground cursor-pointer transition-colors shadow-2xs select-none"
                       >
                         <ClassVisual
                           grade={className}
-                          size={22}
+                          size={20}
                           className="border border-border/80 shadow-2xs shrink-0"
                           alt={className}
                         />
-                        <span className="font-semibold text-foreground tracking-tight">{className}</span>
-                        <span className="text-[12px] text-muted-foreground font-normal font-mono">
-                          ({String(schoolYear || '').replace(/^(Năm\s*học\s*)+/gi, '').trim() || '2026–2027'})
+                        <span className="font-semibold text-foreground tracking-tight">
+                          {className}
+                        </span>
+                        <span className="text-[12px] text-muted-foreground font-normal">
+                          ·{' '}
+                          {String(schoolYear || '')
+                            .replace(/^(Năm\s*học\s*)+/gi, '')
+                            .trim() || '2026–2027'}
                         </span>
                         <ChevronDown className="size-3.5 text-muted-foreground ml-0.5" />
                       </button>
@@ -436,7 +488,10 @@ export function ParentChildHero({
                       <div className="px-2.5 py-1.5 text-[11px] font-semibold text-muted-foreground tracking-wider uppercase flex items-center justify-between border-b border-border/60 mb-1">
                         <span>{t('parent.hero.classHistory', 'Lịch sử lớp học của bé')}</span>
                         <span className="text-[10px] text-muted-foreground font-normal">
-                          {t('parent.hero.classesCount', { count: enrollments.length, defaultValue: `${enrollments.length} lớp học` })}
+                          {t('parent.hero.classesCount', {
+                            count: enrollments.length,
+                            defaultValue: `${enrollments.length} lớp học`,
+                          })}
                         </span>
                       </div>
 
@@ -487,9 +542,7 @@ export function ParentChildHero({
                                   </span>
                                 )}
                                 <div className="w-4 flex items-center justify-center shrink-0">
-                                  {isSelected && (
-                                    <Check className="size-4 text-primary shrink-0" />
-                                  )}
+                                  {isSelected && <Check className="size-4 text-primary shrink-0" />}
                                 </div>
                               </div>
                             </DropdownMenuItem>
@@ -510,7 +563,11 @@ export function ParentChildHero({
                     />
                     <span>{className}</span>
                     <span className="text-[12px] text-muted-foreground font-normal font-mono">
-                      ({String(schoolYear || '').replace(/^(Năm\s*học\s*)+/gi, '').trim() || '2026–2027'})
+                      (
+                      {String(schoolYear || '')
+                        .replace(/^(Năm\s*học\s*)+/gi, '')
+                        .trim() || '2026–2027'}
+                      )
                     </span>
                   </div>
                 </div>
@@ -594,11 +651,15 @@ export function ParentChildHero({
                   {t('parent.hero.teachersModalTitle', 'Giáo viên lớp')}
                 </h3>
                 <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground font-normal">
-                  <span className="font-medium text-foreground">{t('classes.class', 'Lớp')} {className}</span>
+                  <span className="font-medium text-foreground">
+                    {t('classes.class', 'Lớp')} {className}
+                  </span>
                   {cleanSchoolYear && (
                     <>
                       <span>•</span>
-                      <span>{t('schoolYear.title', 'Năm học')} {cleanSchoolYear}</span>
+                      <span>
+                        {t('schoolYear.title', 'Năm học')} {cleanSchoolYear}
+                      </span>
                     </>
                   )}
                 </div>
@@ -638,7 +699,9 @@ export function ParentChildHero({
                             <span>{staff.phone}</span>
                           </a>
                         ) : (
-                          <span className="text-[12px] text-muted-foreground">{t('parent.hero.noPhone', 'Chưa có số điện thoại')}</span>
+                          <span className="text-[12px] text-muted-foreground">
+                            {t('parent.hero.noPhone', 'Chưa có số điện thoại')}
+                          </span>
                         )}
                       </div>
 
@@ -656,7 +719,10 @@ export function ParentChildHero({
                 })
               ) : (
                 <div className="py-6 text-center text-muted-foreground text-[13px]">
-                  {t('parent.hero.noTeachersAssigned', 'Lớp học hiện chưa có thông tin phân công giáo viên trong hệ thống.')}
+                  {t(
+                    'parent.hero.noTeachersAssigned',
+                    'Lớp học hiện chưa có thông tin phân công giáo viên trong hệ thống.',
+                  )}
                 </div>
               )}
             </div>
