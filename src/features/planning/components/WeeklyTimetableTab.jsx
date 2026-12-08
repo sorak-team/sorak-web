@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/shared/lib/utils';
 import { toast } from 'sonner';
+import { handleConcurrencyConflictError } from '@/shared/utils/concurrency';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { planningApi } from '../planning.api';
 import { PlanningTabLoading } from './PlanningTabLoading';
@@ -886,14 +887,22 @@ export function WeeklyTimetableTab({
     }
     setIsDrawerOpen(false);
     try {
-      await planningApi.saveWeeklySlot(classId, updatedSlot);
+      const saved = await planningApi.saveWeeklySlot(classId, updatedSlot);
+      if (saved?.updatedAt) {
+        setSlots((prev) =>
+          prev.map((s) => (s.id === updatedSlot.id ? { ...s, updatedAt: saved.updatedAt } : s)),
+        );
+      }
       toast.success(
         t('planning.updateSlotSuccess', {
           title: updatedSlot.title,
           defaultValue: `Đã cập nhật bài dạy "${updatedSlot.title}"`,
         }),
       );
-    } catch {
+    } catch (err) {
+      if (handleConcurrencyConflictError(err, loadTimetable)) {
+        return;
+      }
       toast.error(t('planning.updateSlotError', 'Không thể lưu thay đổi vào cơ sở dữ liệu'));
     }
   };

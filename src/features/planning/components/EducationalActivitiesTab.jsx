@@ -19,6 +19,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { cn } from '@/shared/lib/utils';
 import { toast } from 'sonner';
+import { handleConcurrencyConflictError } from '@/shared/utils/concurrency';
 import { useAuthStore } from '@/features/auth';
 import { planningApi } from '../planning.api';
 import { ActivitySlotDrawer } from './ActivitySlotDrawer';
@@ -729,6 +730,7 @@ export function EducationalActivitiesTab({
         preparation: formData.preparation,
         procedure: formData.procedure,
         evaluationCriteria: formData.evaluationCriteria,
+        updatedAt: formData.updatedAt || undefined,
       };
 
       await planningApi.saveEducationalActivity(classId, payload);
@@ -741,6 +743,9 @@ export function EducationalActivitiesTab({
       await loadData();
     } catch (err) {
       console.error('Save activity error:', err);
+      if (handleConcurrencyConflictError(err, loadData)) {
+        return;
+      }
       toast.error(
         err.response?.data?.message ||
           err.message ||
