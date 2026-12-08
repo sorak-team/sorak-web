@@ -36,6 +36,7 @@ import {
 import { planningApi } from '@/features/planning/planning.api';
 import { cn } from '@/shared/lib/utils';
 import { toast } from 'sonner';
+import { handleConcurrencyConflictError } from '@/shared/utils/concurrency';
 import { useAuthStore, isTeacherRole } from '@/features/auth';
 import { useAcademicYearStore } from '@/features/academic-years';
 import { academicYearsApi } from '@/features/academic-years/academic-years.api';
@@ -564,6 +565,7 @@ export function CurriculumThemeDetailPage() {
   const [updatedAt, setUpdatedAt] = useState(() => new Date());
   const [holidays, setHolidays] = useState([]);
   const topicNameInputRef = React.useRef(null);
+  const knownThemeIdsRef = React.useRef([]);
 
   // Interactive calendar scheduling state for sub-themes (Two-Click Range Selection)
   const [activeSubThemeIndex, setActiveSubThemeIndex] = useState(null); // index of sub-theme currently being scheduled on calendar
@@ -629,6 +631,7 @@ export function CurriculumThemeDetailPage() {
           themeList = themeList.map((t) => ({ ...t, status: localStatus }));
         }
         setThemes(themeList);
+        knownThemeIdsRef.current = themeList.map((t) => t.id).filter(Boolean);
         if (themeList.length > 0) {
           const idx = 0;
           setSelectedTopicIndex(idx);
@@ -2079,9 +2082,11 @@ export function CurriculumThemeDetailPage() {
           year: yearId.replace('-', '–'),
           ageGroup,
           themes: updatedThemes,
+          knownThemeIds: knownThemeIdsRef.current,
         });
         if (res?.themes && Array.isArray(res.themes)) {
           setThemes(res.themes);
+          knownThemeIdsRef.current = res.themes.map((t) => t.id).filter(Boolean);
         }
         setLastSavedAt(new Date());
         if (!isSilent) {
@@ -2093,6 +2098,9 @@ export function CurriculumThemeDetailPage() {
         }
       } catch (err) {
         console.warn('Failed to save themes on server:', err);
+        if (handleConcurrencyConflictError(err, () => window.location.reload())) {
+          return;
+        }
         if (!isSilent) {
           toast.error(
             err?.response?.data?.message ||
@@ -2359,16 +2367,24 @@ export function CurriculumThemeDetailPage() {
     }
 
     try {
-      await curriculumApi.updateThemeSetDetail({
+      const res = await curriculumApi.updateThemeSetDetail({
         year: yearId.replace('-', '–'),
         ageGroup,
         themes: reindexed,
+        knownThemeIds: knownThemeIdsRef.current,
       });
+      if (res?.themes && Array.isArray(res.themes)) {
+        setThemes(res.themes);
+        knownThemeIdsRef.current = res.themes.map((t) => t.id).filter(Boolean);
+      }
       toast.success(
         isVi ? `Đã xóa "${topicToDeleteName}"` : `Deleted "${topicToDeleteName}"`,
       );
     } catch (err) {
       console.warn('Failed to sync deleted topic to server:', err);
+      if (handleConcurrencyConflictError(err, () => window.location.reload())) {
+        return;
+      }
       toast.error(
         isVi ? 'Không thể xóa chủ đề. Vui lòng thử lại.' : 'Failed to delete theme. Please try again.',
       );
@@ -2472,13 +2488,16 @@ export function CurriculumThemeDetailPage() {
         year: yearId.replace('-', '–'),
         ageGroup,
         themes: updated,
+        knownThemeIds: knownThemeIdsRef.current,
       });
       if (res?.themes && Array.isArray(res.themes)) {
         setThemes(res.themes);
+        knownThemeIdsRef.current = res.themes.map((t) => t.id).filter(Boolean);
       }
       setLastSavedAt(new Date());
     } catch (err) {
       console.warn('Failed to sync new topic to server:', err);
+      handleConcurrencyConflictError(err, () => window.location.reload());
     } finally {
       setIsSaving(false);
     }

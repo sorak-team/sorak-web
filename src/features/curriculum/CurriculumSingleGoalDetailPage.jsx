@@ -15,6 +15,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { toast } from 'sonner';
+import { handleConcurrencyConflictError } from '@/shared/utils/concurrency';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { curriculumApi } from './curriculum.api';
 import { GoalItemDrawer } from './components/GoalItemDrawer';
@@ -623,16 +624,23 @@ export function CurriculumSingleGoalDetailPage() {
         ageGroup,
         goalId: goal.id,
         contents: validContents,
+        updatedAt: goal.updatedAt,
       });
 
       const updatedContents = res?.contents || validContents;
       setContents(updatedContents);
       setOriginalContents(JSON.parse(JSON.stringify(updatedContents)));
+      if (res?.goalUpdatedAt) {
+        setGoal((prev) => (prev ? { ...prev, updatedAt: res.goalUpdatedAt } : prev));
+      }
       setLastSavedTime(new Date());
 
       toast.success(t('curriculum.saveContentSuccess', 'Đã lưu nội dung giáo dục thành công!'));
     } catch (err) {
       console.error('Failed to save contents:', err);
+      if (handleConcurrencyConflictError(err, () => window.location.reload())) {
+        return;
+      }
       const errMsg =
         err?.response?.data?.message ||
         err?.message ||
@@ -672,11 +680,12 @@ export function CurriculumSingleGoalDetailPage() {
       return;
     }
     try {
-      await curriculumApi.updateGoal({
+      const res = await curriculumApi.updateGoal({
         year: yearId.replace('-', '–'),
         ageGroup,
         goalId: goal.id,
         data: goalData,
+        updatedAt: goal.updatedAt,
       });
 
       const updatedGoal = {
@@ -685,6 +694,7 @@ export function CurriculumSingleGoalDetailPage() {
         indicatorCode: goalData.indicatorCode,
         domain: goalData.domain,
         domainLabel: getDomainDisplayLabel(goalData.domain, goal.domainLabel),
+        updatedAt: res?.goal?.updatedAt || goal.updatedAt,
       };
 
       setGoal(updatedGoal);
@@ -696,6 +706,9 @@ export function CurriculumSingleGoalDetailPage() {
       );
     } catch (err) {
       console.error('Failed to update goal info:', err);
+      if (handleConcurrencyConflictError(err, () => window.location.reload())) {
+        return;
+      }
       toast.error(t('curriculum.updateGoalError', 'Lỗi khi cập nhật mục tiêu'));
     }
   };
@@ -717,6 +730,7 @@ export function CurriculumSingleGoalDetailPage() {
         year: yearId.replace('-', '–'),
         ageGroup,
         goalId: goal.id,
+        updatedAt: goal.updatedAt,
       });
 
       toast.success(
@@ -728,6 +742,9 @@ export function CurriculumSingleGoalDetailPage() {
       navigate(`/curriculum/goals/${yearId}/${ageGroup}`);
     } catch (err) {
       console.error('Failed to delete goal:', err);
+      if (handleConcurrencyConflictError(err, () => window.location.reload())) {
+        return;
+      }
       toast.error(t('curriculum.deleteGoalError', 'Lỗi khi xóa mục tiêu'));
     }
   };
