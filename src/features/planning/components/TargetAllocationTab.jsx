@@ -239,6 +239,7 @@ export function TargetAllocationTab({
   const saveTimeoutRef = useRef(null);
   const pendingSaveRef = useRef(null);
   const prevPropThemeIdRef = useRef(selectedThemeId);
+  const serverContentIdsByThemeRef = useRef({});
 
   // Calendar year & month state
   const [calendarYear, setCalendarYear] = useState(2026);
@@ -265,6 +266,11 @@ export function TargetAllocationTab({
             .catch((e) => console.warn('Failed to load holidays:', e));
         }
         const fetchedThemes = data.publishedThemes || [];
+        const nextServerMap = {};
+        fetchedThemes.forEach((th) => {
+          nextServerMap[th.id] = new Set(th.allocatedContentIds || []);
+        });
+        serverContentIdsByThemeRef.current = nextServerMap;
         setThemes(fetchedThemes);
         if (fetchedThemes.length > 0) {
           const urlThemeId =
@@ -600,6 +606,9 @@ export function TargetAllocationTab({
       setIsSaving(true);
       try {
         await planningApi.saveTargetAllocation(classId, payload);
+        if (payload.themeId && Array.isArray(payload.contentIds)) {
+          serverContentIdsByThemeRef.current[payload.themeId] = new Set(payload.contentIds);
+        }
         setLastSavedTime(new Date());
         setHasChanges(false);
       } catch (err) {
@@ -614,10 +623,17 @@ export function TargetAllocationTab({
   const queueAutosave = useCallback(
     (theme, contentIds, goals) => {
       setHasChanges(true);
+      const nextSet = new Set(contentIds);
+      const prevSet = serverContentIdsByThemeRef.current[theme.id] || new Set();
+      const addedContentIds = Array.from(nextSet).filter((id) => !prevSet.has(id));
+      const removedContentIds = Array.from(prevSet).filter((id) => !nextSet.has(id));
+
       pendingSaveRef.current = {
         themeId: theme.id,
         themeCode: theme.code,
-        contentIds: Array.from(contentIds),
+        contentIds: Array.from(nextSet),
+        addedContentIds,
+        removedContentIds,
         goalIds: goals.map((g) => g.id),
       };
 
@@ -632,6 +648,9 @@ export function TargetAllocationTab({
         setIsSaving(true);
         try {
           await planningApi.saveTargetAllocation(classId, payload);
+          if (payload.themeId && Array.isArray(payload.contentIds)) {
+            serverContentIdsByThemeRef.current[payload.themeId] = new Set(payload.contentIds);
+          }
           setLastSavedTime(new Date());
           setHasChanges(false);
         } catch (err) {

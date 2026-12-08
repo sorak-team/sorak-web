@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/shared/lib/utils';
 import { toast } from 'sonner';
+import { handleConcurrencyConflictError } from '@/shared/utils/concurrency';
 import { curriculumApi } from './curriculum.api';
 import { GoalItemDrawer } from './components/GoalItemDrawer';
 import { GoalImportDrawer } from './components/GoalImportDrawer';
@@ -628,14 +629,21 @@ export function CurriculumGoalDetailPage() {
       );
       return;
     }
+    const targetGoal = (goalTree || [])
+      .flatMap((d) => d.children || [])
+      .find((g) => g.id === goalId);
     try {
       await curriculumApi.deleteGoal({
         year: yearId.replace('-', '–'),
         ageGroup,
         goalId,
+        updatedAt: targetGoal?.updatedAt,
       });
     } catch (err) {
       console.warn('API deleteGoal error:', err);
+      if (handleConcurrencyConflictError(err, () => window.location.reload())) {
+        return;
+      }
     }
     setGoalTree((prev) => {
       const updated = prev.map((domain) => {
@@ -717,15 +725,20 @@ export function CurriculumGoalDetailPage() {
     };
 
     if (editingGoal) {
+      let savedGoalRes;
       try {
-        await curriculumApi.updateGoal({
+        savedGoalRes = await curriculumApi.updateGoal({
           year: yearId.replace('-', '–'),
           ageGroup,
           goalId: editingGoal.id,
           data: goalData,
+          updatedAt: editingGoal.updatedAt,
         });
       } catch (err) {
         console.error('API updateGoal failed:', err);
+        if (handleConcurrencyConflictError(err, () => window.location.reload())) {
+          return;
+        }
         const errMsg =
           err?.response?.data?.message ||
           err?.message ||
@@ -743,6 +756,7 @@ export function CurriculumGoalDetailPage() {
           indicatorCode: goalData.indicatorCode,
           domain: targetDomainKey,
           domainLabel: DOMAIN_DEFS[targetDomainKey]?.domainLabel || targetDomainKey,
+          updatedAt: savedGoalRes?.goal?.updatedAt || editingGoal.updatedAt,
         };
 
         let updatedTree = [];
